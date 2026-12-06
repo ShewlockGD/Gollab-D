@@ -1,1 +1,542 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gollab-D — Geometry Dash Community</title>
+<meta name="theme-color" content="#101b2b">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#101827; --panel:#19263a; --panel2:#21334b;
+  --text:#f2f6ff; --muted:#9aabc2; --cyan:#42e6d0;
+  --blue:#4098ed; --line:#34465d; --yellow:#ffd45a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.topbar{height:66px;background:#111e30;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:900;letter-spacing:-1px;color:white}
+.logo span{color:var(--cyan)}
+.search{background:#1d2d43;border:1px solid var(--line);border-radius:9px;padding:10px 14px;color:white;width:min(340px,40vw)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 66px)}
+.sidebar{background:#121f31;border-right:1px solid var(--line);padding:20px 12px}
+.navtitle{font-size:10px;letter-spacing:2px;color:#70839c;margin:17px 10px 8px}
+.navbtn{width:100%;border:0;background:transparent;color:#bac9da;padding:11px 12px;text-align:left;border-radius:8px;margin:2px 0;font-weight:600}
+.navbtn:hover,.navbtn.active{background:#253b53;color:var(--cyan)}
+.main{padding:25px;max-width:1400px;width:100%;margin:auto}
+.hero{border:1px solid #45617a;border-radius:15px;overflow:hidden;position:relative;min-height:245px;background:linear-gradient(180deg,#39b9d0 0%,#91e1d3 55%,#354d70 56%,#1a2b48 100%);padding:28px;display:flex;align-items:center}
+.hero:before{content:"";position:absolute;bottom:0;left:0;right:0;height:85px;background:linear-gradient(135deg,transparent 25%,#172b48 25% 50%,transparent 50%) 0 0/90px 85px,linear-gradient(45deg,#213a5b 25%,transparent 25% 75%,#213a5b 75%) 0 0/100px 85px;opacity:.85}
+.sun{position:absolute;right:12%;top:35px;width:68px;height:68px;background:#ffe68b;box-shadow:0 0 45px #fff2a1;border-radius:10px}
+.hero-content{position:relative;z-index:1;color:#10283b}
+.hero h1{font-size:clamp(32px,5vw,56px);line-height:1;margin:0 0 12px;font-weight:1000;letter-spacing:-2px}
+.hero p{font-weight:700;letter-spacing:2px}
+.btn{border:0;border-radius:8px;padding:11px 16px;font-weight:800;background:var(--cyan);color:#102b37}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.secondary{background:#2a4059;color:white;border:1px solid #49627d}
+.btn.google{background:white;color:#25364a}
+.btn.github{background:#202a39;color:white;border:1px solid #53647a}
+.btn.danger{background:#8c3546;color:white}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:27px 0 13px}
+.sectionhead h2{font-size:19px;margin:0}
+.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;min-width:0}
+.card h3{margin:0 0 8px}
+.card p{color:var(--muted);line-height:1.5}
+.tile{min-height:115px}
+.tile .symbol{font-size:25px;margin-bottom:12px}
+.feed{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;margin-top:18px}
+.post{margin-bottom:12px}
+.posthead{display:flex;gap:10px;align-items:center}
+.avatar{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#43e6cf,#4088e8);display:grid;place-items:center;color:#112d40;font-weight:900;flex-shrink:0}
+.post p{white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{display:inline-block;background:#263e56;color:#a9eee4;border-radius:5px;padding:4px 7px;font-size:11px}
+input,textarea,select{width:100%;background:#101c2d;color:white;border:1px solid #3a506b;border-radius:8px;padding:11px;margin:5px 0 12px}
+textarea{min-height:90px;resize:vertical}
+label{font-size:12px;color:#b8c8dc;font-weight:700}
+.formbox{max-width:460px;margin:35px auto}
+.authswitch{display:flex;gap:8px;margin-bottom:18px}
+.authswitch button{flex:1}
+.hidden{display:none!important}
+.notice{padding:12px;border-radius:8px;background:#263c51;color:#c7f6ed;margin:12px 0;line-height:1.5}
+.error{background:#542e3b;color:#ffd5dc}
+.empty{text-align:center;padding:35px;color:var(--muted)}
+.wallet{background:linear-gradient(135deg,#273c56,#19283d);border:1px solid #48617b;border-radius:12px;padding:18px}
+.wallet strong{font-size:27px;color:var(--yellow)}
+.page{display:none}
+.page.active{display:block}
+.mobilemenu{display:none}
+footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
+@media(max-width:850px){
+ .layout{grid-template-columns:1fr}
+ .sidebar{display:flex;overflow-x:auto;gap:4px;padding:8px;position:sticky;top:66px;z-index:4}
+ .navtitle{display:none}
+ .navbtn{white-space:nowrap;width:auto;margin:0;padding:10px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .feed{grid-template-columns:1fr}
+ .main{padding:15px}
+}
+@media(max-width:480px){
+ .grid{grid-template-columns:1fr}
+ .topbar{padding:0 12px}
+ .search{width:42vw}
+ .hero{padding:20px;min-height:220px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">GOLLAB<span>-D</span></div>
+  <input class="search" id="search" placeholder="Buscar creadores y proyectos...">
+  <button class="btn secondary" id="accountBtn" onclick="showAuth()">Iniciar sesión</button>
+</header>
+
+<div class="layout">
+<aside class="sidebar">
+  <button class="navbtn active" data-page="home">⌂ Inicio</button>
+  <button class="navbtn" data-page="explore">⌕ Explorar</button>
+  <button class="navbtn" data-page="projects">▣ Proyectos</button>
+  <button class="navbtn" data-page="creators">♟ Creadores</button>
+  <button class="navbtn" data-page="messages">✉ Mensajes</button>
+  <button class="navbtn" data-page="groups">◈ Grupos</button>
+  <button class="navbtn" data-page="collection">✧ Colección</button>
+  <button class="navbtn" data-page="shop">◆ Tienda</button>
+  <button class="navbtn" data-page="rewards">★ Recompensas</button>
+  <button class="navbtn" data-page="profile">● Mi perfil</button>
+</aside>
+
+<main class="main">
+
+<section class="page active" id="home">
+  <div class="hero">
+    <div class="sun"></div>
+    <div class="hero-content">
+      <h1>CREATE.<br>COLLABORATE.<br>SHARE.</h1>
+      <p>YOUR GEOMETRY DASH COMMUNITY</p>
+      <div class="actions">
+        <button class="btn" onclick="go('projects')">Explorar proyectos</button>
+        <button class="btn secondary" onclick="go('creators')">Conocer creadores</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sectionhead"><h2>Tu comunidad empieza aquí</h2><span class="tag">GOLLAB-D</span></div>
+  <div class="grid">
+    <div class="card tile" onclick="go('projects')"><div class="symbol">▣</div><h3>Proyectos</h3><p>Encuentra niveles y participa en colaboraciones.</p></div>
+    <div class="card tile" onclick="go('creators')"><div class="symbol">♟</div><h3>Creadores</h3><p>Conecta con decoradores, layouters y verificadores.</p></div>
+    <div class="card tile" onclick="go('collection')"><div class="symbol">✧</div><h3>Colección</h3><p>Descubre los objetos y personalizaciones que podrás desbloquear.</p></div>
+  </div>
+
+  <div class="feed">
+    <div>
+      <div class="sectionhead"><h2>Actividad de la comunidad</h2><button class="btn secondary" onclick="showAuth()">Publicar</button></div>
+      <div id="feedList"><div class="empty">Cargando publicaciones...</div></div>
+    </div>
+    <div>
+      <div class="wallet"><span class="muted">Tu cartera</span><br><strong>0 GD Orbs</strong><p class="muted">Las recompensas llegarán con el sistema de progresión.</p></div>
+      <div class="card" style="margin-top:13px"><h3>Proyectos recientes</h3><div id="sideProjects" class="muted">Cargando...</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="explore">
+  <div class="sectionhead"><h2>Explorar Gollab-D</h2></div>
+  <p class="muted">Descubre proyectos y actividad de la comunidad.</p>
+  <div id="exploreList"></div>
+</section>
+
+<section class="page" id="projects">
+  <div class="sectionhead"><h2>Proyectos</h2><button class="btn" onclick="newProject()">+ Crear proyecto</button></div>
+  <div id="projectList"><div class="empty">Cargando proyectos...</div></div>
+</section>
+
+<section class="page" id="creators">
+  <div class="sectionhead"><h2>Creadores</h2></div>
+  <p class="muted">Próximamente: búsqueda por especialidades, disponibilidad y portafolios.</p>
+  <div class="card"><h3>Encuentra tu próximo colaborador</h3><p>Decoradores · Layouters · Effects · Triggers · Verificadores · Artistas · Músicos · Testers</p></div>
+  <div id="creatorList"></div>
+</section>
+
+<section class="page" id="messages">
+  <div class="sectionhead"><h2>Mensajes</h2></div>
+  <div class="card"><h3>Conversaciones privadas</h3><p>El sistema de mensajería se conectará en una próxima etapa. Todavía no envía mensajes.</p></div>
+</section>
+
+<section class="page" id="groups">
+  <div class="sectionhead"><h2>Grupos</h2></div>
+  <div class="card"><h3>Comunidades y equipos</h3><p>Estamos preparando espacios para equipos, canales y proyectos compartidos.</p></div>
+</section>
+
+<section class="page" id="collection">
+  <div class="sectionhead"><h2>Mi colección</h2></div>
+  <div class="card"><h3>Personaliza Gollab-D</h3><p>Temas, fondos, tipografías, stickers, marcos y efectos. Los objetos se desbloquearán mediante participación y logros, sin compras con dinero real.</p><span class="tag">Sistema en desarrollo</span></div>
+</section>
+
+<section class="page" id="shop">
+  <div class="sectionhead"><h2>Tienda de GD Orbs</h2></div>
+  <div class="wallet"><span class="muted">Saldo disponible</span><br><strong>0 GD Orbs</strong></div>
+  <div class="card" style="margin-top:14px"><h3>Próximamente</h3><p>Objetos rotativos, temas y personalizaciones que podrás conseguir con GD Orbs ganados en la comunidad.</p></div>
+</section>
+
+<section class="page" id="rewards">
+  <div class="sectionhead"><h2>Recompensas</h2></div>
+  <div class="card"><h3>Nivel 1 · Nuevo creador</h3><p>Tu progreso, experiencia, antigüedad y logros aparecerán aquí.</p><span class="tag">Sistema en desarrollo</span></div>
+</section>
+
+<section class="page" id="profile">
+  <div class="sectionhead"><h2>Mi perfil</h2></div>
+  <div id="profileContent"><div class="empty">Inicia sesión para ver tu perfil.</div></div>
+</section>
+
+<section class="page" id="auth">
+  <div class="formbox card">
+    <h2 id="authTitle">Bienvenido a Gollab-D</h2>
+    <p class="muted">Conecta con la comunidad de Geometry Dash.</p>
+    <div class="authswitch">
+      <button class="btn" id="loginTab" onclick="setAuthMode('login')">Iniciar sesión</button>
+      <button class="btn secondary" id="signupTab" onclick="setAuthMode('signup')">Registrarse</button>
+    </div>
+    <form id="authForm">
+      <div id="signupFields" class="hidden">
+        <label>Nombre de usuario de Gollab-D</label>
+        <input id="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="TuNombre" autocomplete="username">
+        <label>Usuario de Geometry Dash (opcional)</label>
+        <input id="gdusername" maxlength="30" placeholder="Tu usuario de GD">
+      </div>
+      <label>Correo electrónico</label>
+      <input id="email" type="email" required placeholder="correo@ejemplo.com" autocomplete="email">
+      <label>Contraseña</label>
+      <input id="password" type="password" required minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="current-password">
+      <button class="btn" style="width:100%" type="submit" id="submitAuth">Iniciar sesión</button>
+    </form>
+    <div class="notice hidden" id="authMessage"></div>
+    <div class="sectionhead"><span class="muted">O continúa con</span></div>
+    <div class="actions">
+      <button class="btn google" onclick="oauth('google')">Google</button>
+      <button class="btn github" onclick="oauth('github')">GitHub</button>
+    </div>
+    <button class="navbtn" onclick="go('home')" style="text-align:center;margin-top:12px">← Volver al inicio</button>
+  </div>
+</section>
+
+<footer>Gollab-D · Una comunidad hecha para creadores de Geometry Dash.</footer>
+</main>
+</div>
+
+<script>
+/* =========================================
+   CONFIGURACIÓN DE SUPABASE
+   Sustituye estos dos valores por los tuyos.
+   Usa solamente la clave PUBLICABLE.
+========================================= */
+const SUPABASE_URL = "PEGA_AQUI_TU_PROJECT_URL";
+const SUPABASE_KEY = "PEGA_AQUI_TU_PUBLISHABLE_KEY";
+
+let db = null;
+let currentUser = null;
+let authMode = "login";
+
+const configured =
+  SUPABASE_URL.startsWith("https://") &&
+  SUPABASE_KEY.length > 20 &&
+  !SUPABASE_KEY.startsWith("PEGA_AQUI");
+
+if (configured && window.supabase) {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  })[char]);
+}
+
+function go(page) {
+  document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+  const target = document.getElementById(page);
+  if (target) target.classList.add("active");
+  document.querySelectorAll(".navbtn[data-page]").forEach(el =>
+    el.classList.toggle("active", el.dataset.page === page)
+  );
+  window.scrollTo({top:0,behavior:"smooth"});
+  if (page === "projects" || page === "explore") loadProjects();
+  if (page === "profile") loadProfile();
+}
+
+document.querySelectorAll(".navbtn[data-page]").forEach(button => {
+  button.addEventListener("click", () => go(button.dataset.page));
+});
+
+function showAuth() {
+  go("auth");
+  setAuthMode("login");
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById("authTitle").textContent =
+    mode === "login" ? "Bienvenido a Gollab-D" : "Únete a Gollab-D";
+  document.getElementById("signupFields").classList.toggle("hidden", mode !== "signup");
+  document.getElementById("submitAuth").textContent =
+    mode === "login" ? "Iniciar sesión" : "Crear cuenta";
+  document.getElementById("loginTab").className =
+    mode === "login" ? "btn" : "btn secondary";
+  document.getElementById("signupTab").className =
+    mode === "signup" ? "btn" : "btn secondary";
+  document.getElementById("authMessage").classList.add("hidden");
+}
+
+function message(text, isError=false) {
+  const el = document.getElementById("authMessage");
+  el.textContent = text;
+  el.className = "notice" + (isError ? " error" : "");
+}
+
+document.getElementById("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!db) return message("Primero configura la URL y la clave publicable de Supabase en el código.", true);
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const submit = document.getElementById("submitAuth");
+  submit.disabled = true;
+
+  try {
+    if (authMode === "signup") {
+      const username = document.getElementById("username").value.trim();
+      const gdusername = document.getElementById("gdusername").value.trim();
+
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+        throw new Error("El nombre debe tener entre 3 y 20 caracteres: letras, números o guion bajo.");
+      }
+
+      const {data,error} = await db.auth.signUp({
+        email,password,
+        options:{
+          data:{username,gd_username:gdusername},
+          emailRedirectTo:window.location.href
+        }
+      });
+      if (error) throw error;
+
+      if (data.session) {
+        message("¡Cuenta creada! Bienvenido a Gollab-D.");
+      } else {
+        message("¡Registro enviado! Revisa tu correo para confirmar la cuenta antes de iniciar sesión.");
+      }
+    } else {
+      const {error} = await db.auth.signInWithPassword({email,password});
+      if (error) throw error;
+      message("¡Has iniciado sesión!");
+    }
+  } catch(error) {
+    message(error.message || "No se pudo completar la operación.", true);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+async function oauth(provider) {
+  if (!db) return message("Primero configura Supabase en el código.", true);
+  try {
+    const {error} = await db.auth.signInWithOAuth({
+      provider,
+      options:{redirectTo:window.location.href}
+    });
+    if (error) throw error;
+  } catch(error) {
+    message(error.message || "No se pudo iniciar sesión.", true);
+  }
+}
+
+async function logout() {
+  if (!db) return;
+  const {error} = await db.auth.signOut();
+  if (error) alert(error.message);
+}
+
+function updateAccountButton() {
+  const button = document.getElementById("accountBtn");
+  if (currentUser) {
+    button.textContent = "Cerrar sesión";
+    button.onclick = logout;
+  } else {
+    button.textContent = "Iniciar sesión";
+    button.onclick = showAuth;
+  }
+}
+
+async function loadFeed() {
+  const container = document.getElementById("feedList");
+  if (!db) {
+    container.innerHTML = '<div class="empty">Configura Supabase para cargar publicaciones reales.</div>';
+    return;
+  }
+  const {data,error} = await db
+    .from("posts")
+    .select("id,content,created_at,profiles(username)")
+    .order("created_at",{ascending:false}).limit(12);
+
+  if (error) {
+    container.innerHTML = '<div class="empty">No se pudieron cargar las publicaciones.</div>';
+    return;
+  }
+  if (!data.length) {
+    container.innerHTML = '<div class="empty">Todavía no hay publicaciones. ¡Sé de los primeros en compartir algo!</div>';
+    return;
+  }
+  container.innerHTML = data.map(post => `
+    <article class="card post">
+      <div class="posthead">
+        <div class="avatar">${escapeHTML((post.profiles?.username || "?").slice(0,1).toUpperCase())}</div>
+        <div><strong>${escapeHTML(post.profiles?.username || "Creador")}</strong><br>
+        <span class="muted">${new Date(post.created_at).toLocaleDateString("es-MX")}</span></div>
+      </div>
+      <p>${escapeHTML(post.content)}</p>
+      <span class="tag">Comunidad</span>
+    </article>`).join("");
+}
+
+async function loadProjects() {
+  const container = document.getElementById("projectList");
+  const side = document.getElementById("sideProjects");
+  if (!db) {
+    container.innerHTML = '<div class="empty">Conecta Supabase para mostrar proyectos.</div>';
+    side.textContent = "Conecta Supabase para cargar proyectos.";
+    return;
+  }
+  const {data,error} = await db.from("projects")
+    .select("id,title,description,status,created_at,profiles(username)")
+    .eq("is_public",true)
+    .order("created_at",{ascending:false}).limit(30);
+
+  if (error) {
+    container.innerHTML = '<div class="empty">No se pudieron cargar los proyectos.</div>';
+    side.textContent = "No se pudieron cargar.";
+    return;
+  }
+  if (!data.length) {
+    container.innerHTML = '<div class="empty">Todavía no hay proyectos públicos. ¡Puedes crear el primero!</div>';
+    side.textContent = "Aún no hay proyectos.";
+    return;
+  }
+  container.innerHTML = data.map(project => `
+    <article class="card" style="margin-bottom:12px">
+      <span class="tag">${escapeHTML(project.status)}</span>
+      <h3>${escapeHTML(project.title)}</h3>
+      <p>${escapeHTML(project.description || "Sin descripción.")}</p>
+      <span class="muted">Por ${escapeHTML(project.profiles?.username || "Creador")}</span>
+    </article>`).join("");
+
+  document.getElementById("exploreList").innerHTML = container.innerHTML;
+  side.innerHTML = data.slice(0,4).map(p =>
+    `<p><strong>${escapeHTML(p.title)}</strong><br><span class="muted">${escapeHTML(p.status)}</span></p>`
+  ).join("");
+}
+
+async function newProject() {
+  if (!currentUser) return showAuth();
+  const title = prompt("Nombre del proyecto:");
+  if (!title || !title.trim()) return;
+  const description = prompt("Descripción del proyecto:") || "";
+  if (!db) return alert("Supabase no está conectado.");
+  const {error} = await db.from("projects").insert({
+    owner_id:currentUser.id,
+    title:title.trim(),
+    description:description.trim(),
+    status:"seeking",
+    is_public:true
+  });
+  if (error) return alert("No se pudo crear el proyecto: " + error.message);
+  alert("¡Proyecto creado!");
+  loadProjects();
+}
+
+async function loadProfile() {
+  const container = document.getElementById("profileContent");
+  if (!currentUser) {
+    container.innerHTML = '<div class="empty">Inicia sesión para ver tu perfil.</div>';
+    return;
+  }
+  const {data,error} = await db.from("profiles")
+    .select("username,gd_username,bio,created_at")
+    .eq("id",currentUser.id).single();
+
+  if (error) {
+    container.innerHTML = '<div class="empty">No se pudo cargar el perfil. ' + escapeHTML(error.message) + '</div>';
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="avatar" style="width:70px;height:70px;font-size:26px">${escapeHTML(data.username.slice(0,1).toUpperCase())}</div>
+      <h2>${escapeHTML(data.username)}</h2>
+      <p class="muted">Geometry Dash: ${escapeHTML(data.gd_username || "No vinculado")}</p>
+      <p>${escapeHTML(data.bio || "Aún no has escrito una biografía.")}</p>
+      <p class="muted">Miembro desde ${new Date(data.created_at).toLocaleDateString("es-MX")}</p>
+      <button class="btn secondary" onclick="editBio()">Editar biografía</button>
+    </div>`;
+}
+
+async function editBio() {
+  const bio = prompt("Escribe tu biografía (máximo 300 caracteres):");
+  if (bio === null) return;
+  if (bio.length > 300) return alert("La biografía no puede superar 300 caracteres.");
+  const {error} = await db.from("profiles").update({bio}).eq("id",currentUser.id);
+  if (error) return alert("No se pudo actualizar: " + error.message);
+  loadProfile();
+}
+
+document.getElementById("search").addEventListener("keydown", async event => {
+  if (event.key !== "Enter") return;
+  const query = event.target.value.trim();
+  if (!query) return;
+  go("explore");
+  if (!db) return;
+  const {data,error} = await db.from("projects")
+    .select("id,title,description,status,profiles(username)")
+    .eq("is_public",true)
+    .ilike("title","%" + query.replace(/[%_]/g,"") + "%")
+    .limit(20);
+  if (error) {
+    document.getElementById("exploreList").textContent = "Error al buscar proyectos.";
+    return;
+  }
+  document.getElementById("exploreList").innerHTML = data.length
+    ? data.map(p => `<article class="card" style="margin-bottom:12px"><h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description)}</p><span class="muted">${escapeHTML(p.profiles?.username || "Creador")}</span></article>`).join("")
+    : '<div class="empty">No encontramos proyectos con ese nombre.</div>';
+});
+
+async function startApp() {
+  if (!db) {
+    updateAccountButton();
+    loadFeed();
+    loadProjects();
+    return;
+  }
+
+  const {data} = await db.auth.getSession();
+  currentUser = data.session?.user || null;
+  updateAccountButton();
+  loadFeed();
+  loadProjects();
+
+  db.auth.onAuthStateChange((_event,session) => {
+    currentUser = session?.user || null;
+    updateAccountButton();
+    loadFeed();
+    loadProjects();
+    if (document.getElementById("profile").classList.contains("active")) loadProfile();
+  });
+}
+
+startApp();
+</script>
+</body>
+</html>
