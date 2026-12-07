@@ -686,7 +686,35 @@ async function loadFeed() {
     container.innerHTML = '<div class="empty">Todavía no hay publicaciones. ¡Sé de los primeros en compartir algo!</div>';
     return;
   }
+  await hydratePostLikes(data);
   container.innerHTML = data.map(post => renderPostCard(post)).join("");
+}
+
+window.gollabdPostLikes={};
+async function hydratePostLikes(posts){
+  const ids=posts.map(p=>p.id);
+  if(!ids.length)return;
+  const {data,error}=await db.from("post_likes").select("post_id,user_id").in("post_id",ids);
+  if(error){window.gollabdPostLikes={};return;}
+  const map={};
+  (data||[]).forEach(row=>{
+    if(!map[row.post_id])map[row.post_id]={count:0,liked:false};
+    map[row.post_id].count++;
+    if(row.user_id===currentUser?.id)map[row.post_id].liked=true;
+  });
+  window.gollabdPostLikes=map;
+}
+async function likePost(postId){
+  if(!currentUser)return showAuth();
+  const existing=await db.from("post_likes").select("post_id")
+    .eq("post_id",postId).eq("user_id",currentUser.id).maybeSingle();
+  if(existing.error){alert("No se pudo consultar el like: "+existing.error.message);return;}
+  const result=existing.data
+    ? await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",currentUser.id)
+    : await db.from("post_likes").insert({post_id:postId,user_id:currentUser.id});
+  if(result.error){alert("No se pudo actualizar el like: "+result.error.message);return;}
+  await loadFeed();
+  if(document.getElementById("profile").classList.contains("active"))await loadProfile();
 }
 
 function renderPostCard(post) {
@@ -710,6 +738,7 @@ function renderPostCard(post) {
     ${mediaHtml}
     <div>${tags.map(tag => `<span class="tag">#${escapeHTML(tag)}</span>`).join(" ")}</div>
     <div class="actions">
+      <button class="btn secondary" onclick="likePost('${escapeHTML(post.id)}')">${window.gollabdPostLikes?.[post.id]?.liked?"♥":"♡"} Me gusta (${window.gollabdPostLikes?.[post.id]?.count||0})</button>
       <button class="btn secondary" onclick="togglePostComments('${escapeHTML(post.id)}')">Comentarios</button>
     </div>
     <div id="comments-${escapeHTML(post.id)}" class="hidden"></div>
@@ -1046,6 +1075,7 @@ async function loadProfile() {
   ]);
   const posts = postsResult.data || [];
   const projects = projectsResult.data || [];
+  await hydratePostLikes(posts);
   container.innerHTML = `
     <div class="card">
       <div class="avatar" style="width:70px;height:70px;font-size:26px">${escapeHTML((data.username||"?").slice(0,1).toUpperCase())}</div>
@@ -1075,6 +1105,21 @@ async function loadCreators() {
     .neq("id",currentUser.id).order("username").limit(80);
   if(error){box.innerHTML='<div class="empty">No se pudieron cargar los creadores: '+escapeHTML(error.message)+'</div>';return;}
   window.gollabdCreators=data||[];
+  const {data:following,error:followError}=await db.from("user_follows")
+    .select("following_id").eq("follower_id",currentUser.id);
+  if(followError){box.innerHTML='<div class="empty">No se pudieron cargar seguimientos.</div>';return;}
+  window.gollabdFollowing=new Set((following||[]).map(x=>x.following_id));
+  filterCreators();
+}
+async function toggleFollow(userId){
+  if(!currentUser)return showAuth();
+  const following=window.gollabdFollowing||new Set();
+  const result=following.has(userId)
+    ? await db.from("user_follows").delete().eq("follower_id",currentUser.id).eq("following_id",userId)
+    : await db.from("user_follows").insert({follower_id:currentUser.id,following_id:userId});
+  if(result.error){alert("No se pudo actualizar el seguimiento: "+result.error.message);return;}
+  if(following.has(userId))following.delete(userId);else following.add(userId);
+  window.gollabdFollowing=following;
   filterCreators();
 }
 function filterCreators(){
@@ -1088,7 +1133,10 @@ function filterCreators(){
       <h3>${escapeHTML(u.username)}</h3><p class="muted">${escapeHTML(u.subtitle||u.gd_username||"Creador de Geometry Dash")}</p>
       <p>${escapeHTML(u.bio||"Sin biografía.")}</p>
       <div>${(u.specialties||[]).map(s=>'<span class="tag">'+escapeHTML(s)+'</span>').join(" ")}</div>
-      <button class="btn" onclick="startConversation('${escapeHTML(u.id)}')">Enviar mensaje</button>
+      <div class="actions">
+        <button class="btn secondary" onclick="toggleFollow('${escapeHTML(u.id)}')">${window.gollabdFollowing?.has(u.id)?"Siguiendo":"Seguir"}</button>
+        <button class="btn" onclick="startConversation('${escapeHTML(u.id)}')">Enviar mensaje</button>
+      </div>
     </article>`).join(""):'<div class="empty">No encontramos creadores con esa búsqueda.</div>';
 }
 
