@@ -217,6 +217,71 @@ create trigger gollabd_post_comment_notification
 after insert on public.post_comments
 for each row execute function public.gollabd_notify_post_comment();
 
+
+-- Solicitudes para participar en proyectos.
+create table if not exists public.project_applications (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  applicant_id uuid not null references auth.users(id) on delete cascade,
+  message text not null default '' check (char_length(message) <= 1500),
+  status text not null default 'pending'
+    check (status in ('pending','accepted','rejected')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(project_id, applicant_id)
+);
+create index if not exists project_applications_project_idx
+  on public.project_applications(project_id, created_at desc);
+
+alter table public.project_applications enable row level security;
+drop policy if exists "Applicants and owners read applications" on public.project_applications;
+create policy "Applicants and owners read applications" on public.project_applications for select
+  using (applicant_id = auth.uid() or exists (
+    select 1 from public.projects p where p.id = project_id and p.owner_id = auth.uid()
+  ));
+drop policy if exists "Users apply to public projects" on public.project_applications;
+create policy "Users apply to public projects" on public.project_applications for insert
+  with check (applicant_id = auth.uid() and exists (
+    select 1 from public.projects p
+    where p.id = project_id and p.is_public and p.owner_id <> auth.uid()
+  ));
+drop policy if exists "Project owners review applications" on public.project_applications;
+create policy "Project owners review applications" on public.project_applications for update
+  using (exists (select 1 from public.projects p
+    where p.id = project_id and p.owner_id = auth.uid()))
+  with check (exists (select 1 from public.projects p
+    where p.id = project_id and p.owner_id = auth.uid()));
+drop policy if exists "Applicants withdraw own applications" on public.project_applications;
+create policy "Applicants withdraw own applications" on public.project_applications for delete
+  using (applicant_id = auth.uid() and status = 'pending');
+
+create or replace function public.gollabd_notify_project_application()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+declare
+  project_owner uuid;
+begin
+  select p.owner_id into project_owner
+  from public.projects p where p.id = new.project_id;
+  if project_owner is not null and project_owner <> new.applicant_id then
+    insert into public.notifications
+      (recipient_id, actor_id, kind, entity_type, entity_id, message)
+    values
+      (project_owner, new.applicant_id, 'project_application', 'project', new.project_id,
+       'Alguien ha solicitado colaborar en tu proyecto.');
+  end if;
+  return new;
+end;
+$gollabd$;
+
+drop trigger if exists gollabd_project_application_notification on public.project_applications;
+create trigger gollabd_project_application_notification
+after insert on public.project_applications
+for each row execute function public.gollabd_notify_project_application();
+
 -- Índices para consultas habituales.
 create index if not exists posts_created_at_idx on public.posts(created_at desc);
 create index if not exists post_comments_post_created_idx on public.post_comments(post_id, created_at);
