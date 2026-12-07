@@ -791,6 +791,7 @@ async function submitPostComment(event,postId) {
   if (error) return alert("No se pudo publicar el comentario: " + error.message);
   await togglePostComments(postId);
   await togglePostComments(postId);
+  await loadWallet();
 }
 function openPostModal() {
   if (!currentUser) {
@@ -857,6 +858,7 @@ document.getElementById("postForm").addEventListener("submit", async event => {
     document.getElementById("postForm").reset();
 
     await loadFeed();
+    await loadWallet();
 
     setTimeout(closePostModal, 900);
 
@@ -1045,6 +1047,7 @@ document.getElementById("projectForm").addEventListener("submit", async event =>
     messageBox.classList.remove("hidden");
 
     await loadProjects();
+    await loadWallet();
 
     setTimeout(() => {
       closeProjectModal();
