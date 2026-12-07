@@ -2578,7 +2578,7 @@ $("projectList")?.addEventListener("click",event=>{
  window.gdOpenDetail(p.title,body);
 });
 let activeNotificationTab="all";
-function dmPageShell(){
+function dmPageShell(initialTab="all"){
  const section=$("messages");if(!section)return;
  section.innerHTML='<div class="sectionhead"><h2>Notificaciones</h2><button class="btn secondary" type="button" id="gdNotifReadAll">Marcar todo como leído</button></div>'+
   '<div class="gd-notif-tabs" role="tablist" aria-label="Tipos de notificación">'+
@@ -2590,7 +2590,7 @@ function dmPageShell(){
   '<div id="gdNotifContent"><div class="empty">Cargando notificaciones...</div></div>';
  section.querySelectorAll("[data-notif-tab]").forEach(b=>b.addEventListener("click",()=>showNotificationTab(b.dataset.notifTab)));
  $("gdNotifReadAll").addEventListener("click",markAllNotificationsRead);
- showNotificationTab("all");
+ showNotificationTab(initialTab);
 }
 async function showNotificationTab(type){
  const content=$("gdNotifContent");if(!content)return;
@@ -2686,13 +2686,15 @@ async function sendDm(event){
  }catch(error){toast("No se pudo enviar: "+error.message,true);}
  finally{button.disabled=false;}
 }
+const originalGo=window.go;
 window.gdStartMessage=async function(userId,username){
  if(!currentUser){showAuth();return;}
- go("messages");if(!$("gdNotifContent"))dmPageShell();
- await showNotificationTab("messages");
+ // Navega sin disparar el cambio automático a "Todo" del wrapper window.go.
+ originalGo("messages");
+ if(!$("gdNotifContent"))dmPageShell("messages");
+ else await showNotificationTab("messages");
  await openDm(userId,username||"Creador");
 };
-const originalGo=window.go;
 window.go=function(page){
  originalGo(page);
  if(page==="messages"){if(!$("gdNotifContent"))dmPageShell();else showNotificationTab("all");}
