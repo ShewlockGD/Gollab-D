@@ -2612,11 +2612,12 @@ async function showNotificationTab(type){
  document.querySelectorAll("[data-notif-tab]").forEach(b=>b.classList.toggle("active",b.dataset.notifTab===type));
  if(!currentUser){content.innerHTML='<div class="empty-state">Inicia sesión para consultar tus notificaciones.</div>';return;}
  if(type==="messages"){
-  content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div class="gd-dm-chat-head"><strong id="gdDmTitle">Selecciona una conversación</strong><div><button type="button" class="btn secondary" id="gdDmBlock" disabled>Bloquear</button> <button type="button" class="btn secondary" id="gdDmReport" disabled>Denunciar</button></div></div><p id="gdDmSafetyStatus" class="gd-dm-safety" aria-live="polite"></p><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><label class="btn secondary gd-dm-attach" for="gdDmFiles" title="Adjuntar archivos">＋ Archivo</label><input id="gdDmFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain" hidden><button class="btn" type="submit">Enviar</button></form><small class="muted">Hasta 10 archivos por mensaje · 50 MB cada uno</small></div></div>';
+  content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div class="gd-dm-chat-head"><strong id="gdDmTitle">Selecciona una conversación</strong><div><button type="button" class="btn secondary" id="gdDmBlock" disabled>Bloquear</button> <button type="button" class="btn secondary" id="gdDmReport" disabled>Denunciar</button></div></div><p id="gdDmSafetyStatus" class="gd-dm-safety" aria-live="polite"></p><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn secondary gd-dm-attach" type="button" id="gdDmPickFiles" title="Adjuntar archivos">＋ Archivo</button><input id="gdDmFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain" hidden><button class="btn" type="submit">Enviar</button><small id="gdDmFileStatus" class="muted" style="grid-column:1/-1">Sin archivos adjuntos</small></form><small class="muted">Hasta 10 archivos por mensaje · 50 MB cada uno</small></div></div>';
   $("gdDmForm").addEventListener("submit",sendDm);
   $("gdDmBlock").addEventListener("click",toggleDmBlock);
   $("gdDmReport").addEventListener("click",reportActiveDm);
-  $("gdDmFiles").addEventListener("change",()=>{const files=Array.from($("gdDmFiles").files||[]);if(files.length>10||files.some(f=>f.size>50*1024*1024)){toast("Máximo 10 archivos de hasta 50 MB cada uno.",true);$("gdDmFiles").value="";}});
+  $("gdDmPickFiles").addEventListener("click",()=> $("gdDmFiles").click());
+  $("gdDmFiles").addEventListener("change",()=>{const files=Array.from($("gdDmFiles").files||[]),status=$("gdDmFileStatus");if(files.length>10||files.some(f=>f.size>50*1024*1024)){toast("Máximo 10 archivos de hasta 50 MB cada uno.",true);$("gdDmFiles").value="";if(status)status.textContent="Sin archivos adjuntos";return;}if(status)status.textContent=files.length?files.length+" archivo(s): "+files.map(f=>f.name).join(", "):"Sin archivos adjuntos";});
   await loadDmList();return;
  }
  await loadNotificationItems(type);
@@ -2695,7 +2696,7 @@ async function refreshDmSafetyControls(){
  const iBlocked=(data||[]).some(x=>x.blocker_id===currentUser.id);
  if(status)status.textContent=activeDmBlocked?(iBlocked?"Has bloqueado a este contacto.":"Este contacto te ha bloqueado."):"";
  if(form){form.querySelectorAll("input,button").forEach(el=>el.disabled=activeDmBlocked);}
- if(blockBtn){blockBtn.textContent=iBlocked?"Desbloquear":"Bloquear";blockBtn.disabled=false;}
+ if(blockBtn){blockBtn.textContent=iBlocked?"Desbloquear":(activeDmBlocked?"Te bloqueó":"Bloquear");blockBtn.disabled=activeDmBlocked&&!iBlocked;}
  if(reportBtn)reportBtn.disabled=iBlocked;
 }
 async function openDm(userId,username){
@@ -2751,7 +2752,7 @@ async function sendDm(event){
    const saved=await db.from("direct_message_media").insert({message_id:message.id,uploader_id:currentUser.id,bucket_id:"gollabd-private-messages",object_path:path,file_name:file.name,mime_type:mime,media_type:kind,size_bytes:file.size});
    if(saved.error)throw saved.error;
   }
-  input.value="";if(fileInput)fileInput.value="";
+  input.value="";if(fileInput)fileInput.value="";const fileStatus=$("gdDmFileStatus");if(fileStatus)fileStatus.textContent="Sin archivos adjuntos";
   await loadDmThread();await loadDmList();
  }catch(error){toast("No se pudo enviar el mensaje o algún archivo: "+error.message,true);await loadDmThread();}
  finally{button.disabled=false;}
