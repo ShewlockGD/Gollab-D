@@ -2612,8 +2612,11 @@ async function showNotificationTab(type){
  document.querySelectorAll("[data-notif-tab]").forEach(b=>b.classList.toggle("active",b.dataset.notifTab===type));
  if(!currentUser){content.innerHTML='<div class="empty-state">Inicia sesión para consultar tus notificaciones.</div>';return;}
  if(type==="messages"){
-  content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div id="gdDmTitle">Selecciona una conversación</div><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn" type="submit">Enviar</button></form></div></div>';
+  content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div class="gd-dm-chat-head"><strong id="gdDmTitle">Selecciona una conversación</strong><div><button type="button" class="btn secondary" id="gdDmBlock" disabled>Bloquear</button> <button type="button" class="btn secondary" id="gdDmReport" disabled>Denunciar</button></div></div><p id="gdDmSafetyStatus" class="gd-dm-safety" aria-live="polite"></p><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><label class="btn secondary gd-dm-attach" for="gdDmFiles" title="Adjuntar archivos">＋ Archivo</label><input id="gdDmFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain" hidden><button class="btn" type="submit">Enviar</button></form><small class="muted">Hasta 10 archivos por mensaje · 50 MB cada uno</small></div></div>';
   $("gdDmForm").addEventListener("submit",sendDm);
+  $("gdDmBlock").addEventListener("click",toggleDmBlock);
+  $("gdDmReport").addEventListener("click",reportActiveDm);
+  $("gdDmFiles").addEventListener("change",()=>{const files=Array.from($("gdDmFiles").files||[]);if(files.length>10||files.some(f=>f.size>50*1024*1024)){toast("Máximo 10 archivos de hasta 50 MB cada uno.",true);$("gdDmFiles").value="";}});
   await loadDmList();return;
  }
  await loadNotificationItems(type);
