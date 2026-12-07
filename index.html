@@ -1155,17 +1155,23 @@ document.getElementById("search").addEventListener("keydown", async event => {
   results.innerHTML = '<div class="empty">Buscando en la comunidad...</div>';
   const safeQuery = query.replace(/[%_]/g,"");
   const [projects,creators] = await Promise.all([
-    db.from("projects").select("id,title,description,status,profiles(username)")
+    db.from("projects").select("id,owner_id,title,description,status")
       .eq("is_public",true).ilike("title","%" + safeQuery + "%").limit(20),
-    db.from("profiles").select("username,gd_username,bio")
+    db.from("profiles").select("id,username,gd_username,bio")
       .ilike("username","%" + safeQuery + "%").limit(20)
   ]);
   if (projects.error || creators.error) {
     results.innerHTML = '<div class="empty-state">No se pudo completar la búsqueda. Inténtalo de nuevo.</div>';
     return;
   }
+  const searchOwnerIds=[...new Set((projects.data||[]).map(p=>p.owner_id).filter(Boolean))];
+  const searchOwners=searchOwnerIds.length
+    ? await db.from("profiles").select("id,username").in("id",searchOwnerIds)
+    : {data:[],error:null};
+  if(searchOwners.error){results.innerHTML='<div class="empty-state">No se pudieron cargar los autores de los proyectos.</div>';return;}
+  const ownerLookup={};(searchOwners.data||[]).forEach(person=>ownerLookup[person.id]=person);
   const projectHTML = (projects.data || []).map(p =>
-    `<article class="card" style="margin-bottom:12px"><span class="tag">Proyecto</span><h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description || "Sin descripción.")}</p><span class="muted">Por ${escapeHTML(p.profiles?.username || "Creador")}</span></article>`
+    `<article class="card" style="margin-bottom:12px"><span class="tag">Proyecto</span><h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description || "Sin descripción.")}</p><span class="muted">Por ${escapeHTML(ownerLookup[p.owner_id]?.username || "Creador")}</span></article>`
   ).join("");
   const creatorHTML = (creators.data || []).map(person =>
     `<article class="card creator-card" style="margin-bottom:12px"><div class="avatar">${escapeHTML((person.username || "?").slice(0,1).toUpperCase())}</div><div><span class="tag">Creador</span><h3>${escapeHTML(person.username || "Creador")}</h3><p class="muted">GD: ${escapeHTML(person.gd_username || "Sin usuario vinculado")}</p><p>${escapeHTML(person.bio || "")}</p></div></article>`
@@ -1847,10 +1853,17 @@ startApp();
     container.innerHTML = '<div class="empty">Cargando proyectos...</div>';
     try{
       const {data,error} = await db.from("projects")
-        .select("id,title,description,status,required_roles,created_at,profiles(username)")
+        .select("id,owner_id,title,description,status,required_roles,created_at")
         .eq("is_public",true).order("created_at",{ascending:false}).limit(60);
       if(error) throw error;
-      projectCache12 = data || [];
+      const ownerIds=[...new Set((data||[]).map(project=>project.owner_id).filter(Boolean))];
+      const profileResult=ownerIds.length
+        ? await db.from("profiles").select("id,username").in("id",ownerIds)
+        : {data:[],error:null};
+      if(profileResult.error) throw profileResult.error;
+      const ownersById={};
+      (profileResult.data||[]).forEach(profile=>ownersById[profile.id]=profile);
+      projectCache12=(data||[]).map(project=>({...project,profiles:ownersById[project.owner_id]||null}));
       if(side){
         side.innerHTML = projectCache12.slice(0,4).map(project=>
           '<p><strong>'+safe(project.title)+'</strong><br><span class="muted">'+safe(statusInfo[project.status]?.label || project.status || "Sin estado")+'</span></p>'
