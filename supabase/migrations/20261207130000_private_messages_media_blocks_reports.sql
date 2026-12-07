@@ -60,11 +60,7 @@ CREATE POLICY user_blocks_read_participant ON public.user_blocks
 DROP POLICY IF EXISTS user_blocks_insert_own ON public.user_blocks;
 CREATE POLICY user_blocks_insert_own ON public.user_blocks
   FOR INSERT TO authenticated
-  WITH CHECK (blocker_id = auth.uid() AND NOT EXISTS (
-    SELECT 1 FROM public.user_blocks b
-    WHERE b.blocker_id = auth.uid() AND b.blocked_id = user_blocks.blocker_id
-      AND b.blocked_id = user_blocks.blocked_id
-  ));
+  WITH CHECK (blocker_id = auth.uid() AND blocked_id <> auth.uid());
 
 DROP POLICY IF EXISTS user_blocks_delete_own ON public.user_blocks;
 CREATE POLICY user_blocks_delete_own ON public.user_blocks
