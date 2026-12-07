@@ -282,6 +282,61 @@ create trigger gollabd_project_application_notification
 after insert on public.project_applications
 for each row execute function public.gollabd_notify_project_application();
 
+
+-- Seguimientos y reacciones a publicaciones.
+create table if not exists public.user_follows (
+  follower_id uuid not null references auth.users(id) on delete cascade,
+  following_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, following_id),
+  check (follower_id <> following_id)
+);
+create table if not exists public.post_likes (
+  post_id uuid not null references public.posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+alter table public.user_follows enable row level security;
+alter table public.post_likes enable row level security;
+drop policy if exists "Follow relationships are public" on public.user_follows;
+create policy "Follow relationships are public" on public.user_follows for select using (true);
+drop policy if exists "Users follow from their own account" on public.user_follows;
+create policy "Users follow from their own account" on public.user_follows for insert
+  with check (follower_id = auth.uid());
+drop policy if exists "Users unfollow from their own account" on public.user_follows;
+create policy "Users unfollow from their own account" on public.user_follows for delete
+  using (follower_id = auth.uid());
+drop policy if exists "Post likes are public" on public.post_likes;
+create policy "Post likes are public" on public.post_likes for select using (true);
+drop policy if exists "Users like posts from their own account" on public.post_likes;
+create policy "Users like posts from their own account" on public.post_likes for insert
+  with check (user_id = auth.uid());
+drop policy if exists "Users remove their own post likes" on public.post_likes;
+create policy "Users remove their own post likes" on public.post_likes for delete
+  using (user_id = auth.uid());
+
+create or replace function public.gollabd_notify_new_follow()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+begin
+  insert into public.notifications
+    (recipient_id, actor_id, kind, entity_type, entity_id, message)
+  values
+    (new.following_id, new.follower_id, 'follow', 'profile', new.follower_id,
+     'Alguien comenzó a seguirte.');
+  return new;
+end;
+$gollabd$;
+
+drop trigger if exists gollabd_new_follow_notification on public.user_follows;
+create trigger gollabd_new_follow_notification
+after insert on public.user_follows
+for each row execute function public.gollabd_notify_new_follow();
+
 -- Índices para consultas habituales.
 create index if not exists posts_created_at_idx on public.posts(created_at desc);
 create index if not exists post_comments_post_created_idx on public.post_comments(post_id, created_at);
