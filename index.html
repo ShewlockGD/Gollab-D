@@ -397,6 +397,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
 .gd-char-count{text-align:right;color:var(--gd-muted);font-size:11px;margin-top:-8px}
 .gd-theme-toggle{white-space:nowrap}
 .gd-light-theme{
+  --bg:#edf3fa;--panel:#ffffff;--panel2:#e5edf6;--text:#17263a;--muted:#60748d;--line:#d3dfeb;
   --gd-bg:#edf3fa;--gd-panel:#fff;--gd-panel-raised:#fff;--gd-panel-soft:#e5edf6;
   --gd-border:#d3dfeb;--gd-text:#17263a;--gd-muted:#60748d;
   background:#edf3fa;color:#17263a;
@@ -1864,6 +1865,7 @@ startApp();
     }
   };
 
+  window.applyProjectFilters = renderProjectCards;
   byId("projectFilterText")?.addEventListener("input",renderProjectCards);
   byId("projectFilterStatus")?.addEventListener("change",renderProjectCards);
   if(projectTools){
