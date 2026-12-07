@@ -320,6 +320,8 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
       <label for="projectDescription">Descripción</label>
       <textarea id="projectDescription" rows="4" maxlength="1500"
         placeholder="¿De qué trata tu proyecto?"></textarea>
+      <label for="projectMedia">Imagen o video del proyecto (opcional, máximo 50 MB)</label>
+      <input id="projectMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
 
       <label for="projectStatus">Estado del proyecto</label>
       <select id="projectStatus">
@@ -380,6 +382,8 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
         placeholder="Muestra tus avances, busca colaboradores o comparte tus ideas..."
         required
       ></textarea>
+      <label for="postMedia">Imagen o video (opcional, máximo 50 MB)</label>
+      <input id="postMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
 
       <div class="project-form-actions">
         <button
@@ -640,7 +644,7 @@ async function loadFeed() {
     return;
   }
   const {data,error} = await db.from("posts")
-    .select("id,author_id,content,post_type,tags,created_at,profiles(username)")
+    .select("id,author_id,content,post_type,tags,media_path,media_type,created_at,profiles(username)")
     .order("created_at",{ascending:false}).limit(20);
   if (error) {
     container.innerHTML = '<div class="empty">No se pudieron cargar las publicaciones: ' + escapeHTML(error.message) + '</div>';
@@ -656,6 +660,13 @@ async function loadFeed() {
 function renderPostCard(post) {
   const typeLabels = {showcase:"Showcase",progress:"Avance",collaboration:"Busco colaboradores",resource:"Recurso"};
   const tags = Array.isArray(post.tags) ? post.tags : [];
+  let mediaHtml = "";
+  if(post.media_path && db){
+    const {data}=db.storage.from("gollabd-media").getPublicUrl(post.media_path);
+    const url=data?.publicUrl;
+    if(url && (post.media_type||"").startsWith("image/")) mediaHtml=`<img src="${escapeHTML(url)}" alt="Archivo adjunto" style="width:100%;max-height:420px;object-fit:contain;border-radius:10px;margin-top:10px">`;
+    else if(url && (post.media_type||"").startsWith("video/")) mediaHtml=`<video src="${escapeHTML(url)}" controls playsinline style="width:100%;max-height:420px;border-radius:10px;margin-top:10px"></video>`;
+  }
   return `<article class="card post" id="post-${escapeHTML(post.id)}">
     <div class="posthead">
       <div class="avatar">${escapeHTML((post.profiles?.username || "?").slice(0,1).toUpperCase())}</div>
@@ -664,6 +675,7 @@ function renderPostCard(post) {
     </div>
     <span class="tag">${escapeHTML(typeLabels[post.post_type] || "Comunidad")}</span>
     <p>${escapeHTML(post.content)}</p>
+    ${mediaHtml}
     <div>${tags.map(tag => `<span class="tag">#${escapeHTML(tag)}</span>`).join(" ")}</div>
     <div class="actions">
       <button class="btn secondary" onclick="togglePostComments('${escapeHTML(post.id)}')">Comentarios</button>
@@ -750,11 +762,24 @@ document.getElementById("postForm").addEventListener("submit", async event => {
   button.textContent = "Publicando...";
 
   try {
+    let media_path=null, media_type=null;
+    const file=document.getElementById("postMedia").files[0];
+    if(file){
+      if(file.size>50*1024*1024) throw new Error("El archivo supera el límite de 50 MB.");
+      if(!/^(image\\/(jpeg|png|webp|gif)|video\\/(mp4|webm))$/.test(file.type)) throw new Error("Formato no permitido.");
+      const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+      media_path=currentUser.id+"/posts/"+crypto.randomUUID()+"."+ext;
+      media_type=file.type;
+      const {error:uploadError}=await db.storage.from("gollabd-media").upload(media_path,file,{contentType:file.type,upsert:false});
+      if(uploadError) throw uploadError;
+    }
     const { error } = await db.from("posts").insert({
       author_id: currentUser.id,
       content: content,
       post_type,
-      tags
+      tags,
+      media_path,
+      media_type
     });
 
     if (error) throw error;
@@ -789,7 +814,7 @@ async function loadProjects(view = "public") {
     return;
   }
   const query = db.from("projects")
-    .select("id,title,description,status,created_at,owner_id,required_roles,profiles(username)")
+    .select("id,title,description,status,created_at,owner_id,required_roles,profiles(username),project_attachments(file_path,media_type)")
     .order("created_at",{ascending:false}).limit(40);
   if (view === "mine") query.eq("owner_id",currentUser.id);
   else query.eq("is_public",true);
@@ -814,6 +839,7 @@ async function loadProjects(view = "public") {
       <h3>${escapeHTML(project.title)}</h3>
       <p>${escapeHTML(project.description || "Sin descripción.")}</p>
       <div>${(project.required_roles||[]).map(role=>'<span class="tag">'+escapeHTML(role)+'</span>').join(" ")}</div>
+      ${(project.project_attachments||[]).map(a=>{const u=db.storage.from("gollabd-media").getPublicUrl(a.file_path).data.publicUrl;return a.media_type.startsWith("image/")?`<img src="${escapeHTML(u)}" alt="Archivo del proyecto" style="max-width:100%;max-height:280px;border-radius:9px">`:a.media_type.startsWith("video/")?`<video src="${escapeHTML(u)}" controls style="max-width:100%;max-height:280px;border-radius:9px"></video>`:"";}).join("")}
       <span class="muted">Por ${escapeHTML(project.profiles?.username || "Creador")}</span>
     </article>`).join("");
   if (view==="public") {
@@ -866,16 +892,29 @@ document.getElementById("projectForm").addEventListener("submit", async event =>
   messageBox.classList.add("hidden");
 
   try {
-    const { error } = await db.from("projects").insert({
+    const { data:project, error } = await db.from("projects").insert({
       owner_id: currentUser.id,
       title,
       description,
       status,
       is_public: true,
       required_roles
-    });
+    }).select("id").single();
 
     if (error) throw error;
+    const file=document.getElementById("projectMedia").files[0];
+    if(file){
+      if(file.size>50*1024*1024) throw new Error("El proyecto se creó, pero el archivo supera 50 MB.");
+      if(!/^(image\\/(jpeg|png|webp|gif)|video\\/(mp4|webm))$/.test(file.type)) throw new Error("El proyecto se creó, pero el formato del archivo no está permitido.");
+      const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+      const path=currentUser.id+"/projects/"+project.id+"/"+crypto.randomUUID()+"."+ext;
+      const {error:uploadError}=await db.storage.from("gollabd-media").upload(path,file,{contentType:file.type,upsert:false});
+      if(uploadError) throw new Error("El proyecto se creó, pero no se pudo subir el archivo: "+uploadError.message);
+      const {error:attachmentError}=await db.from("project_attachments").insert({
+        project_id:project.id,uploaded_by:currentUser.id,file_path:path,media_type:file.type
+      });
+      if(attachmentError) throw new Error("El proyecto se creó, pero no se pudo registrar el archivo: "+attachmentError.message);
+    }
 
     messageBox.textContent = "¡Proyecto creado correctamente!";
     messageBox.classList.remove("hidden");
