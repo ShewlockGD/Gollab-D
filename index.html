@@ -1210,7 +1210,7 @@ async function startApp() {
 startApp();
 </script>
   <footer style="text-align:center;padding:18px;color:#8293a8;font-size:11px;opacity:.7">
-  Gollab-D · Versión 1.4
+  Gollab-D · Versión 1.5
 </footer>
   
 <style>
@@ -2557,7 +2557,7 @@ async function loadDmThread(){
 async function sendDm(event){
  event.preventDefault();if(!currentUser||!activeDmUser){toast("Selecciona un creador primero.",true);return;}
  const input=$("gdDmInput"),content=input.value.trim();if(!content)return;
- const button=event.submitter;button.disabled=true;
+ const button=$("gdDmForm").querySelector("button[type=submit]");button.disabled=true;
  try{
   const {error}=await db.from("direct_messages").insert({sender_id:currentUser.id,receiver_id:activeDmUser,content});
   if(error)throw error;input.value="";await loadDmThread();await loadDmList();
