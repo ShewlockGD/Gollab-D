@@ -547,5 +547,443 @@ startApp();
   <footer style="text-align:center;padding:18px;color:#8293a8;font-size:11px;opacity:.7">
   Gollab-D · Version 1.1
 </footer>
+  
+<style>
+#gdTutorial {
+  --tut-accent: #27b9ff;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 7, 18, .88);
+  backdrop-filter: blur(12px);
+  font-family: inherit;
+}
+#gdTutorial.show { display: flex; }
+#gdTutorial .tut-window {
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  color: #f5f7ff;
+  background: #101a2c;
+  border: 1px solid var(--tut-accent);
+  border-radius: 22px;
+  box-shadow: 0 0 45px color-mix(in srgb, var(--tut-accent) 25%, transparent);
+  transition: border-color .35s, box-shadow .35s;
+}
+#gdTutorial .tut-top {
+  padding: 24px 24px 14px;
+  text-align: center;
+  border-bottom: 1px solid #ffffff18;
+}
+#gdTutorial .tut-symbol {
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 13px;
+  border-radius: 19px;
+  color: var(--tut-accent);
+  background: color-mix(in srgb, var(--tut-accent) 15%, #101a2c);
+  font-size: 32px;
+  font-weight: 900;
+  transition: color .35s, background .35s;
+}
+#gdTutorial .tut-title {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 900;
+}
+#gdTutorial .tut-subtitle {
+  color: #aab8ce;
+  font-size: 13px;
+  margin-top: 7px;
+}
+#gdTutorial .tut-content { padding: 24px; }
+#gdTutorial .tut-description {
+  color: #d5deed;
+  font-size: 15px;
+  line-height: 1.7;
+  min-height: 90px;
+}
+#gdTutorial .tut-example {
+  padding: 15px;
+  margin-top: 17px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--tut-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--tut-accent) 9%, #101a2c);
+  color: #eaf3ff;
+  font-size: 13px;
+  line-height: 1.6;
+}
+#gdTutorial .tut-progress {
+  height: 6px;
+  background: #ffffff18;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-top: 22px;
+}
+#gdTutorial .tut-progress > div {
+  height: 100%;
+  width: 0;
+  background: var(--tut-accent);
+  transition: width .35s, background .35s;
+}
+#gdTutorial .tut-count {
+  color: #9eacc2;
+  font-size: 11px;
+  margin-top: 9px;
+  text-align: right;
+}
+#gdTutorial .tut-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 17px 24px 22px;
+  border-top: 1px solid #ffffff18;
+}
+#gdTutorial .tut-btn {
+  border: 0;
+  border-radius: 11px;
+  padding: 12px 16px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  color: white;
+  background: #26364f;
+}
+#gdTutorial .tut-btn.primary {
+  flex: 1;
+  background: var(--tut-accent);
+  color: #07111f;
+  transition: background .35s;
+}
+#gdTutorial .tut-btn:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+#gdTutorial .tut-welcome {
+  text-align: center;
+  padding: 28px 24px;
+}
+#gdTutorial .tut-welcome h2 {
+  font-size: 27px;
+  margin: 8px 0;
+}
+#gdTutorial .tut-welcome p {
+  color: #b8c5d8;
+  line-height: 1.65;
+  font-size: 14px;
+}
+#gdTutorial .tut-choice {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--tut-accent);
+  border-radius: 13px;
+  color: white;
+  background: color-mix(in srgb, var(--tut-accent) 16%, #101a2c);
+  font-weight: 850;
+  cursor: pointer;
+}
+#gdTutorial .tut-choice.secondary {
+  background: #26364f;
+  border-color: #52617a;
+}
+#gdTutorial .tut-error {
+  color: #ff9b9b;
+  font-size: 12px;
+  padding: 0 24px 15px;
+}
+@media(max-width:480px) {
+  #gdTutorial .tut-title { font-size: 21px; }
+  #gdTutorial .tut-content { padding: 19px; }
+  #gdTutorial .tut-actions { padding: 14px; }
+}
+</style>
+
+<div id="gdTutorial" aria-hidden="true">
+  <div class="tut-window">
+    <div id="tutWelcome" class="tut-welcome">
+      <div class="tut-symbol">GD</div>
+      <h2>¡Bienvenido a Gollab-D!</h2>
+      <p>Tu espacio para crear niveles, encontrar colaboradores, compartir tus proyectos y formar parte de la comunidad de Geometry Dash.</p>
+      <p><strong>¿Cómo quieres conocer Gollab-D?</strong></p>
+      <button class="tut-choice" onclick="gdTutorialStart()">
+        Tutorial
+        <br><small>Conoce todas las funciones paso a paso</small>
+      </button>
+      <button class="tut-choice secondary" onclick="gdTutorialFinish()">
+        Lo averiguaré por mi cuenta
+      </button>
+    </div>
+
+    <div id="tutLesson" style="display:none">
+      <div class="tut-top">
+        <div class="tut-symbol" id="tutSymbol">⌂</div>
+        <h2 class="tut-title" id="tutTitle">Inicio</h2>
+        <div class="tut-subtitle" id="tutSubtitle">Conoce Gollab-D</div>
+      </div>
+      <div class="tut-content">
+        <div class="tut-description" id="tutDescription"></div>
+        <div class="tut-example" id="tutExample"></div>
+        <div class="tut-progress"><div id="tutProgressBar"></div></div>
+        <div class="tut-count" id="tutCount"></div>
+      </div>
+      <div class="tut-actions">
+        <button class="tut-btn" onclick="gdTutorialPrevious()" id="tutPrevious">Anterior</button>
+        <button class="tut-btn" onclick="gdTutorialFinish()">Saltar tutorial</button>
+        <button class="tut-btn primary" onclick="gdTutorialNext()" id="tutNext">Siguiente</button>
+      </div>
+    </div>
+    <div id="tutError" class="tut-error"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const lessons = [
+    {
+      title: "Inicio",
+      subtitle: "Tu centro de actividad",
+      symbol: "⌂",
+      color: "#27b9ff",
+      description: "En Inicio encontrarás las novedades de Gollab-D. Aquí podrás descubrir publicaciones recientes, avances de proyectos y actividad de otros creadores.",
+      example: "Aquí podrás enterarte de lo que sucede en la comunidad sin tener que buscar cada publicación por separado."
+    },
+    {
+      title: "Explorar",
+      subtitle: "Descubre nuevas creaciones",
+      symbol: "⌕",
+      color: "#36d98b",
+      description: "Explorar te permitirá encontrar proyectos, niveles y creadores. Podrás descubrir personas con habilidades que complementen tus ideas.",
+      example: "Por ejemplo: busca un decorator, un creador de layouts o un músico para tu próximo nivel."
+    },
+    {
+      title: "Proyectos",
+      subtitle: "Construye algo en equipo",
+      symbol: "◇",
+      color: "#aa79ff",
+      description: "Crea proyectos con nombre, descripción, portada, imágenes, roles disponibles y objetivos. Cada proyecto tendrá su propia página para organizar a sus participantes.",
+      example: "Podrás publicar que necesitas un decorator, recibir solicitudes, invitar colaboradores y mostrar el progreso del nivel."
+    },
+    {
+      title: "Mis niveles",
+      subtitle: "Tu espacio como creador",
+      symbol: "▣",
+      color: "#ff9c48",
+      description: "Aquí podrás organizar y mostrar tus niveles y creaciones de Geometry Dash. La idea es que tu trabajo tenga un lugar propio dentro de tu perfil.",
+      example: "Podrás presentar tus niveles, añadir imágenes y compartir tus creaciones con otros usuarios."
+    },
+    {
+      title: "Creadores y perfiles",
+      subtitle: "Conoce a la comunidad",
+      symbol: "◉",
+      color: "#ff6e91",
+      description: "Cada creador tendrá un perfil personalizable con avatar, banner, biografía, usuario de Geometry Dash, especialidades, portafolio, estadísticas e insignias.",
+      example: "Podrás seguir a otros usuarios, consultar sus trabajos y descubrir qué tipo de colaboraciones buscan."
+    },
+    {
+      title: "Mensajes",
+      subtitle: "Habla con otros creadores",
+      symbol: "✉",
+      color: "#f16bc9",
+      description: "El apartado de mensajes estará pensado para conversaciones privadas y coordinación de proyectos. Podrás iniciar conversaciones desde ventanas internas.",
+      example: "Podrás hablar sobre una colaboración, compartir información y mantener organizadas tus conversaciones."
+    },
+    {
+      title: "Grupos",
+      subtitle: "Reúne a tu equipo",
+      symbol: "♧",
+      color: "#31d5c4",
+      description: "Los grupos permitirán reunir a varios usuarios en un mismo espacio. Podrás organizar comunidades, equipos y conversaciones grupales.",
+      example: "Un equipo que esté creando un nivel podrá tener su propio grupo para organizarse."
+    },
+    {
+      title: "Archivos",
+      subtitle: "Organiza tus recursos",
+      symbol: "▤",
+      color: "#70a6ff",
+      description: "Este espacio servirá para organizar archivos relacionados con tus proyectos y colaboraciones.",
+      example: "Podrás compartir recursos e imágenes de referencia y mantener los materiales de trabajo más ordenados."
+    },
+    {
+      title: "Multimedia",
+      subtitle: "Comparte contenido visual",
+      symbol: "▧",
+      color: "#ffb65c",
+      description: "Aquí se reunirán imágenes, capturas, videos y otros contenidos multimedia que quieras compartir con la comunidad.",
+      example: "Podrás mostrar avances visuales, galerías y presentaciones de tus niveles."
+    },
+    {
+      title: "Colección",
+      subtitle: "Personaliza tu experiencia",
+      symbol: "✧",
+      color: "#d69aff",
+      description: "Tu colección reunirá los cosméticos que hayas conseguido: fondos, marcos de avatar, stickers, fuentes, efectos y otros elementos de personalización.",
+      example: "Podrás revisar tus objetos y equipar los que quieras utilizar en tu perfil."
+    },
+    {
+      title: "Tienda",
+      subtitle: "Descubre nuevos cosméticos",
+      symbol: "✦",
+      color: "#f2cc4b",
+      description: "La tienda tendrá artículos cosméticos y una selección rotativa. Podrás utilizar GD Orbs, la moneda virtual de la comunidad.",
+      example: "Los artículos serán elementos de personalización; las funciones esenciales de la comunidad no dependerán de comprar cosméticos."
+    },
+    {
+      title: "Recompensas y notificaciones",
+      subtitle: "Tu actividad tiene reconocimiento",
+      symbol: "★",
+      color: "#ff825d",
+      description: "Podrás ganar experiencia, subir de nivel y conseguir insignias por participar y contribuir. Las notificaciones te avisarán de mensajes, invitaciones, solicitudes y novedades.",
+      example: "Ayudar en proyectos, participar en la comunidad y conseguir logros podrá formar parte de tu progreso."
+    }
+  ];
+
+  let currentStep = 0;
+  let activeUserId = null;
+  let checkedUsers = new Set();
+
+  const overlay = document.getElementById("gdTutorial");
+
+  function showOverlay() {
+    overlay.classList.add("show");
+    overlay.setAttribute("aria-hidden", "false");
+  }
+
+  function hideOverlay() {
+    overlay.classList.remove("show");
+    overlay.setAttribute("aria-hidden", "true");
+  }
+
+  async function finishTutorial() {
+    const errorBox = document.getElementById("tutError");
+    errorBox.textContent = "";
+
+    if (!activeUserId || typeof db === "undefined" || !db) {
+      errorBox.textContent = "No se pudo comprobar la sesión. Vuelve a iniciar sesión.";
+      return;
+    }
+
+    const { error } = await db
+      .from("profiles")
+      .update({ tutorial_completed: true })
+      .eq("id", activeUserId);
+
+    if (error) {
+      errorBox.textContent = "No se pudo guardar tu progreso. Inténtalo de nuevo.";
+      console.error("Error guardando tutorial:", error);
+      return;
+    }
+
+    checkedUsers.add(activeUserId);
+    hideOverlay();
+  }
+
+  function renderLesson() {
+    const lesson = lessons[currentStep];
+    overlay.style.setProperty("--tut-accent", lesson.color);
+
+    document.getElementById("tutWelcome").style.display = "none";
+    document.getElementById("tutLesson").style.display = "block";
+
+    document.getElementById("tutSymbol").textContent = lesson.symbol;
+    document.getElementById("tutTitle").textContent = lesson.title;
+    document.getElementById("tutSubtitle").textContent = lesson.subtitle;
+    document.getElementById("tutDescription").textContent = lesson.description;
+    document.getElementById("tutExample").textContent = lesson.example;
+
+    document.getElementById("tutCount").textContent =
+      "Apartado " + (currentStep + 1) + " de " + lessons.length;
+
+    document.getElementById("tutProgressBar").style.width =
+      ((currentStep + 1) / lessons.length * 100) + "%";
+
+    document.getElementById("tutPrevious").disabled = currentStep === 0;
+
+    document.getElementById("tutNext").textContent =
+      currentStep === lessons.length - 1 ? "Terminar" : "Siguiente";
+  }
+
+  async function checkFirstLogin(user) {
+    if (!user || checkedUsers.has(user.id)) return;
+    activeUserId = user.id;
+
+    const { data, error } = await db
+      .from("profiles")
+      .select("tutorial_completed")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("No se pudo comprobar el tutorial:", error);
+      return;
+    }
+
+    if (!data || data.tutorial_completed !== true) {
+      currentStep = 0;
+      document.getElementById("tutError").textContent = "";
+      document.getElementById("tutWelcome").style.display = "block";
+      document.getElementById("tutLesson").style.display = "none";
+      overlay.style.setProperty("--tut-accent", "#27b9ff");
+      showOverlay();
+    } else {
+      checkedUsers.add(user.id);
+    }
+  }
+
+  window.gdTutorialStart = function () {
+    currentStep = 0;
+    renderLesson();
+  };
+
+  window.gdTutorialNext = async function () {
+    if (currentStep < lessons.length - 1) {
+      currentStep++;
+      renderLesson();
+    } else {
+      await finishTutorial();
+    }
+  };
+
+  window.gdTutorialPrevious = function () {
+    if (currentStep > 0) {
+      currentStep--;
+      renderLesson();
+    }
+  };
+
+  window.gdTutorialFinish = finishTutorial;
+
+  async function initializeTutorial() {
+    if (typeof db === "undefined" || !db) return;
+
+    const { data, error } = await db.auth.getSession();
+    if (!error && data.session) {
+      await checkFirstLogin(data.session.user);
+    }
+
+    db.auth.onAuthStateChange(function (event, session) {
+      if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
+        setTimeout(function () {
+          checkFirstLogin(session.user);
+        }, 0);
+      }
+
+      if (event === "SIGNED_OUT") {
+        activeUserId = null;
+      }
+    });
+  }
+
+  initializeTutorial();
+})();
+</script>
+
 </body>
 </html>
