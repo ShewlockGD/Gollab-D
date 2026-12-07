@@ -128,14 +128,14 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $gollabd$
 begin
   insert into public.conversation_members (conversation_id, user_id)
   values (new.id, new.created_by)
   on conflict do nothing;
   return new;
 end;
-$;
+$gollabd$;
 
 drop trigger if exists gollabd_conversation_creator_member on public.conversations;
 create trigger gollabd_conversation_creator_member
@@ -147,14 +147,14 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $gollabd$
 begin
   insert into public.group_members (group_id, user_id, role)
   values (new.id, new.owner_id, 'owner')
   on conflict do nothing;
   return new;
 end;
-$;
+$gollabd$;
 
 drop trigger if exists gollabd_group_owner_member on public.community_groups;
 create trigger gollabd_group_owner_member
@@ -194,7 +194,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $gollabd$
 declare
   post_owner uuid;
 begin
@@ -210,7 +210,7 @@ begin
   end if;
   return new;
 end;
-$;
+$gollabd$;
 
 drop trigger if exists gollabd_post_comment_notification on public.post_comments;
 create trigger gollabd_post_comment_notification
