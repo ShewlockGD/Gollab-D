@@ -2165,18 +2165,27 @@ window.loadFeed=async function(){
  if(!db){container.innerHTML='<div class="empty">Conecta Supabase para cargar publicaciones.</div>';return;}
  container.innerHTML='<div class="empty">Cargando publicaciones...</div>';
  try{
-  let query=db.from("posts").select("id,content,category,created_at,profiles(username,avatar_path)");
+  let query=db.from("posts").select("id,author_id,content,category,created_at");
   const category=$("gd13FeedCategory")?.value||"";
   if(category)query=query.eq("category",category);
   const {data,error}=await query.order("created_at",{ascending:false}).limit(40);
   if(error)throw error;
   if(!data?.length){container.innerHTML='<div class="empty-state">Todavía no hay publicaciones en esta categoría.</div>';return;}
+  // Obtener perfiles por separado evita relaciones ambiguas de Supabase
+  // cuando posts tiene más de una FK hacia profiles.
+  const authorIds=[...new Set(data.map(p=>p.author_id).filter(Boolean))];
+  const profilesResult=authorIds.length
+   ? await db.from("profiles").select("id,username,avatar_path").in("id",authorIds)
+   : {data:[],error:null};
+  if(profilesResult.error)throw profilesResult.error;
+  const profilesById={};
+  (profilesResult.data||[]).forEach(profile=>profilesById[profile.id]=profile);
   const ids=data.map(p=>p.id);
   const mediaResult=await db.from("post_media").select("id,post_id,bucket_id,object_path,file_name,mime_type,media_type,caption,position").in("post_id",ids).order("position",{ascending:true});
   if(mediaResult.error)throw mediaResult.error;
   const grouped={};(mediaResult.data||[]).forEach(item=>(grouped[item.post_id]??=[]).push(item));
   container.innerHTML=data.map(post=>{
-   const person=post.profiles||{},name=person.username||"Creador";
+   const person=profilesById[post.author_id]||{},name=person.username||"Creador";
    return '<article class="card post"><div class="posthead">'+avatar(person.avatar_path,name,"44px")+
     '<div><strong>'+esc(name)+'</strong><br><span class="muted">'+esc(new Date(post.created_at).toLocaleString("es-MX"))+'</span></div></div>'+
     (post.content?'<p>'+esc(post.content)+'</p>':'')+
