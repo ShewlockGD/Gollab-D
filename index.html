@@ -2425,6 +2425,18 @@ if(db){window.loadFeed();}
 .gd-dm-bubble.mine{margin-left:auto;background:#155b62}
 .gd-dm-compose{display:flex;gap:8px;margin-top:10px}
 .gd-dm-compose input{flex:1;min-width:0}
+.gd-dm-chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.gd-dm-safety{color:#d8a23c;font-size:.9rem;min-height:1em}
+.gd-dm-attachment{display:block;margin:8px 0;max-width:min(100%,360px)}
+.gd-dm-attachment img,.gd-dm-attachment video{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px;background:#091421}
+.gd-dm-attachment audio{width:100%;max-width:320px}
+.gd-dm-attachment small,.gd-dm-bubble>small{display:block;color:#b7c7d8;font-size:.72rem;margin-top:5px}
+.gd-dm-file{display:block;padding:10px;border-radius:8px;background:#102238;color:inherit;overflow-wrap:anywhere}
+.gd-dm-attach{white-space:nowrap;cursor:pointer}
+.gd-dm-compose{align-items:center}
+.gd-dm-bubble>div{white-space:pre-wrap}
+@media(max-width:520px){.gd-dm-chat-head{align-items:flex-start}.gd-dm-chat-head>div{display:flex;gap:6px}.gd-dm-chat-head .btn{padding:7px 9px;font-size:.8rem}}
+
 .gd-project-upload{padding:14px;border:1px dashed #52718f;border-radius:12px;background:#14243a;margin:12px 0}
 .gd-project-upload input{margin-top:8px}
 @media(max-width:650px){.gd-dm-layout{grid-template-columns:1fr}.gd-dm-list{max-height:180px}.gd-dm-thread{max-height:45vh}}
@@ -2439,6 +2451,8 @@ const toast=(m,e=false)=>window.gdToast?window.gdToast(m,e):alert(m);
 const publicUrl=p=>db.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
 const statusText={seeking:"Buscando colaboradores",development:"En desarrollo",paused:"Pausado",completed:"Completado"};
 let activeDmUser=null;
+let activeDmUsername="Creador";
+let activeDmBlocked=false;
 let creatorCacheSocial=[];
 let projectCacheSocial=[];
 let dmRefreshTimer=null;
@@ -2664,27 +2678,101 @@ async function loadDmList(){
  box.innerHTML=people.length?people.map(id=>'<button type="button" class="gd-dm-person '+(activeDmUser===id?"active":"")+'" data-dm-user="'+esc(id)+'"><strong>'+esc(users[id]?.username||"Usuario")+'</strong><br><small>'+esc(latest[id].content.slice(0,55))+'</small></button>').join(""):'<p class="muted">Todavía no tienes conversaciones. Abre el perfil de un creador para enviarle un mensaje.</p>';
  box.querySelectorAll("[data-dm-user]").forEach(b=>b.addEventListener("click",()=>openDm(b.dataset.dmUser,users[b.dataset.dmUser]?.username||"Usuario")));
 }
+async function refreshDmSafetyControls(){
+ const status=$("gdDmSafetyStatus"),form=$("gdDmForm"),blockBtn=$("gdDmBlock"),reportBtn=$("gdDmReport");
+ if(!activeDmUser||!currentUser)return;
+ const {data,error}=await db.from("user_blocks").select("blocker_id,blocked_id")
+  .or("and(blocker_id.eq."+currentUser.id+",blocked_id.eq."+activeDmUser+"),and(blocker_id.eq."+activeDmUser+",blocked_id.eq."+currentUser.id+")");
+ if(error){if(status)status.textContent="No se pudo verificar el estado del contacto.";return;}
+ activeDmBlocked=!!(data&&data.length);
+ const iBlocked=(data||[]).some(x=>x.blocker_id===currentUser.id);
+ if(status)status.textContent=activeDmBlocked?(iBlocked?"Has bloqueado a este contacto.":"Este contacto te ha bloqueado."):"";
+ if(form){form.querySelectorAll("input,button").forEach(el=>el.disabled=activeDmBlocked);}
+ if(blockBtn){blockBtn.textContent=iBlocked?"Desbloquear":"Bloquear";blockBtn.disabled=false;}
+ if(reportBtn)reportBtn.disabled=iBlocked;
+}
 async function openDm(userId,username){
  if(!currentUser){showAuth();return;}
- activeDmUser=userId;$("gdDmTitle").textContent="Conversación con "+username;
+ activeDmUser=userId;activeDmUsername=username||"Creador";
+ $("gdDmTitle").textContent="Conversación con "+activeDmUsername;
+ await refreshDmSafetyControls();
  await loadDmThread();await loadDmList();
 }
 async function loadDmThread(){
  const box=$("gdDmThread");if(!box||!activeDmUser||!currentUser)return;
+ if(activeDmBlocked){box.innerHTML='<p class="empty-state">La conversación está pausada porque uno de los dos contactos bloqueó al otro.</p>';return;}
  const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,created_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+activeDmUser+"),and(sender_id.eq."+activeDmUser+",receiver_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(200);
  if(error){box.textContent="No se pudo cargar la conversación: "+error.message;return;}
- box.innerHTML=(data||[]).map(m=>'<div class="gd-dm-bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+esc(m.content)+'<br><small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+'</small></div>').join("")||'<p class="muted">Inicia la conversación.</p>';
+ const messages=data||[],ids=messages.map(m=>m.id);
+ const mediaResult=ids.length?await db.from("direct_message_media").select("id,message_id,object_path,file_name,mime_type,media_type,size_bytes").in("message_id",ids):{data:[],error:null};
+ if(mediaResult.error){box.textContent="No se pudieron cargar los archivos: "+mediaResult.error.message;return;}
+ const attachments={};
+ for(const item of (mediaResult.data||[])){
+  const signed=await db.storage.from("gollabd-private-messages").createSignedUrl(item.object_path,3600);
+  if(signed.error)continue;
+  (attachments[item.message_id]||(attachments[item.message_id]=[])).push({...item,url:signed.data.signedUrl});
+ }
+ box.innerHTML=messages.map(m=>{
+  const files=(attachments[m.id]||[]).map(a=>{
+   const url=esc(a.url),name=esc(a.file_name);
+   if(a.media_type==="image")return '<a class="gd-dm-attachment" href="'+url+'" target="_blank" rel="noopener"><img src="'+url+'" alt="'+name+'"><small>'+name+'</small></a>';
+   if(a.media_type==="video")return '<div class="gd-dm-attachment"><video controls preload="metadata" src="'+url+'"></video><small>'+name+'</small></div>';
+   if(a.media_type==="audio")return '<div class="gd-dm-attachment"><audio controls preload="none" src="'+url+'"></audio><small>'+name+'</small></div>';
+   return '<a class="gd-dm-file" href="'+url+'" target="_blank" rel="noopener">▤ '+name+' · Descargar</a>';
+  }).join("");
+  return '<div class="gd-dm-bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+(m.content?'<div>'+esc(m.content)+'</div>':'')+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+'</small></div>';
+ }).join("")||'<p class="muted">Inicia la conversación.</p>';
  box.scrollTop=box.scrollHeight;
 }
 async function sendDm(event){
- event.preventDefault();if(!currentUser||!activeDmUser){toast("Selecciona un creador primero.",true);return;}
- const input=$("gdDmInput"),content=input.value.trim();if(!content)return;
+ event.preventDefault();if(!currentUser||!activeDmUser||activeDmBlocked){toast("No puedes enviar mensajes a este contacto.",true);return;}
+ const input=$("gdDmInput"),fileInput=$("gdDmFiles"),content=input.value.trim(),files=Array.from(fileInput?.files||[]);
+ if(!content&&!files.length)return;
+ if(files.length>10){toast("Puedes adjuntar hasta 10 archivos por mensaje.",true);return;}
+ const allowed=["image/jpeg","image/png","image/webp","image/gif","image/avif","video/mp4","video/webm","video/quicktime","audio/mpeg","audio/wav","audio/ogg","audio/mp4","audio/aac","application/pdf","application/zip","text/plain"];
+ for(const file of files){if(!allowed.includes(file.type)){toast("Tipo de archivo no permitido: "+file.name,true);return;}if(file.size>50*1024*1024){toast("Cada archivo debe pesar 50 MB o menos.",true);return;}}
  const button=$("gdDmForm").querySelector("button[type=submit]");button.disabled=true;
  try{
-  const {error}=await db.from("direct_messages").insert({sender_id:currentUser.id,receiver_id:activeDmUser,content});
-  if(error)throw error;input.value="";await loadDmThread();await loadDmList();
- }catch(error){toast("No se pudo enviar: "+error.message,true);}
+  const {data:message,error}=await db.from("direct_messages").insert({sender_id:currentUser.id,receiver_id:activeDmUser,content}).select("id").single();
+  if(error)throw error;
+  for(const file of files){
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"archivo";
+   const path=currentUser.id+"/"+message.id+"/"+crypto.randomUUID()+"_"+safeName;
+   const upload=await db.storage.from("gollabd-private-messages").upload(path,file,{contentType:file.type,upsert:false});
+   if(upload.error)throw upload.error;
+   const mime=file.type,kind=mime.startsWith("image/")?"image":mime.startsWith("video/")?"video":mime.startsWith("audio/")?"audio":"file";
+   const saved=await db.from("direct_message_media").insert({message_id:message.id,uploader_id:currentUser.id,bucket_id:"gollabd-private-messages",object_path:path,file_name:file.name,mime_type:mime,media_type:kind,size_bytes:file.size});
+   if(saved.error)throw saved.error;
+  }
+  input.value="";if(fileInput)fileInput.value="";
+  await loadDmThread();await loadDmList();
+ }catch(error){toast("No se pudo enviar el mensaje o algún archivo: "+error.message,true);await loadDmThread();}
  finally{button.disabled=false;}
+}
+async function toggleDmBlock(){
+ if(!activeDmUser||!currentUser)return;
+ const {data,error}=await db.from("user_blocks").select("blocker_id,blocked_id").eq("blocker_id",currentUser.id).eq("blocked_id",activeDmUser).maybeSingle();
+ if(error){toast("No se pudo comprobar el bloqueo: "+error.message,true);return;}
+ if(data){
+  const removed=await db.from("user_blocks").delete().eq("blocker_id",currentUser.id).eq("blocked_id",activeDmUser);
+  if(removed.error){toast("No se pudo desbloquear: "+removed.error.message,true);return;}
+  toast("Contacto desbloqueado.");
+ }else{
+  if(!confirm("¿Bloquear a "+activeDmUsername+"? No podrá enviarte mensajes y la conversación quedará pausada."))return;
+  const added=await db.from("user_blocks").insert({blocker_id:currentUser.id,blocked_id:activeDmUser});
+  if(added.error){toast("No se pudo bloquear: "+added.error.message,true);return;}
+  toast("Contacto bloqueado.");
+ }
+ await refreshDmSafetyControls();await loadDmThread();await loadDmList();
+}
+async function reportActiveDm(){
+ if(!activeDmUser||!currentUser||activeDmBlocked)return;
+ const reason=prompt("¿Por qué quieres denunciar a este usuario?\nEscribe una razón breve (por ejemplo: acoso, spam, suplantación o contenido inapropiado).");
+ if(!reason||reason.trim().length<3)return;
+ const details=prompt("¿Quieres añadir detalles? (Opcional)")||"";
+ const {error}=await db.from("user_reports").insert({reporter_id:currentUser.id,reported_id:activeDmUser,reason:reason.trim().slice(0,80),details:details.trim().slice(0,1500)});
+ if(error){toast("No se pudo enviar la denuncia: "+error.message,true);return;}
+ toast("Denuncia enviada. Gracias por ayudar a mantener segura la comunidad.");
 }
 const originalGo=window.go;
 window.gdStartMessage=async function(userId,username){
