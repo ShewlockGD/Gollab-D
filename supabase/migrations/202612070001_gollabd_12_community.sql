@@ -179,8 +179,7 @@ create policy "Authenticated create conversations" on public.conversations for i
   with check (created_by = auth.uid());
 drop policy if exists "Members read conversation members" on public.conversation_members;
 create policy "Members read conversation members" on public.conversation_members for select
-  using (exists (select 1 from public.conversation_members mine
-    where mine.conversation_id = conversation_id and mine.user_id = auth.uid()));
+  using (user_id = auth.uid());
 drop policy if exists "Conversation creator adds members" on public.conversation_members;
 create policy "Conversation creator adds members" on public.conversation_members for insert
   with check (exists (select 1 from public.conversations c
@@ -213,11 +212,10 @@ create policy "Owners update groups" on public.community_groups for update
   using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 drop policy if exists "Members read group members" on public.group_members;
 create policy "Members read group members" on public.group_members for select
-  using (exists (select 1 from public.community_groups g
-    where g.id = group_id and (g.is_public or exists (
-      select 1 from public.group_members mine
-      where mine.group_id = group_id and mine.user_id = auth.uid()
-    ))));
+  using (user_id = auth.uid() or exists (
+    select 1 from public.community_groups g
+    where g.id = group_id and g.is_public
+  ));
 drop policy if exists "Users join public groups" on public.group_members;
 create policy "Users join public groups" on public.group_members for insert
   with check (user_id = auth.uid() and exists (
@@ -245,7 +243,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values (
   'gollabd-media',
   'gollabd-media',
-  false,
+  true,
   52428800,
   array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm']
 )
@@ -262,7 +260,10 @@ create policy "Users upload own Gollab-D media" on storage.objects for insert
 
 drop policy if exists "Users read Gollab-D media" on storage.objects;
 create policy "Users read Gollab-D media" on storage.objects for select
-  to authenticated using (bucket_id = 'gollabd-media');
+  to authenticated using (
+    bucket_id = 'gollabd-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
 
 drop policy if exists "Users update own Gollab-D media" on storage.objects;
 create policy "Users update own Gollab-D media" on storage.objects for update
