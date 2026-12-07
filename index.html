@@ -250,6 +250,7 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
   <button class="navbtn" data-page="collection">✧ Colección</button>
   <button class="navbtn" data-page="shop">◆ Tienda</button>
   <button class="navbtn" data-page="rewards">★ Recompensas</button>
+  <button class="navbtn" data-page="notifications">♧ Notificaciones</button>
   <button class="navbtn" data-page="profile">● Mi perfil</button>
 </aside>
 
@@ -295,6 +296,10 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
 
 <section class="page" id="projects">
   <div class="sectionhead"><h2>Proyectos</h2><button class="btn" onclick="newProject()">+ Crear proyecto</button></div>
+  <div class="actions" style="margin:0 0 16px">
+    <button class="btn" id="allProjectsTab" onclick="loadProjects('public')">Explorar proyectos</button>
+    <button class="btn secondary" id="myProjectsTab" onclick="loadProjects('mine')">Mis proyectos</button>
+  </div>
   <div id="projectList"><div class="empty">Cargando proyectos...</div></div>
 </section>
 
@@ -358,6 +363,15 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
     <p class="muted">Comparte algo con la comunidad de Gollab-D.</p>
 
     <form id="postForm">
+      <label for="postType">Tipo de publicación</label>
+      <select id="postType">
+        <option value="showcase">Showcase / nivel</option>
+        <option value="progress">Avance de proyecto</option>
+        <option value="collaboration">Busco colaboradores</option>
+        <option value="resource">Recurso para creadores</option>
+      </select>
+      <label for="postTags">Etiquetas (separadas por comas)</label>
+      <input id="postTags" maxlength="180" placeholder="Decorator, Layout, 2.2, Música">
       <label for="postContent">¿Qué quieres compartir?</label>
       <textarea
         id="postContent"
@@ -415,6 +429,11 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
 <section class="page" id="rewards">
   <div class="sectionhead"><h2>Recompensas</h2></div>
   <div class="card"><h3>Nivel 1 · Nuevo creador</h3><p>Tu progreso, experiencia, antigüedad y logros aparecerán aquí.</p><span class="tag">Sistema en desarrollo</span></div>
+</section>
+
+<section class="page" id="notifications">
+  <div class="sectionhead"><h2>Notificaciones</h2><button class="btn secondary" onclick="loadNotifications()">Actualizar</button></div>
+  <div id="notificationList"><div class="empty">Inicia sesión para consultar tus notificaciones.</div></div>
 </section>
 
 <section class="page" id="profile">
@@ -496,6 +515,7 @@ function go(page) {
   window.scrollTo({top:0,behavior:"smooth"});
   if (page === "projects" || page === "explore") loadProjects();
   if (page === "profile") loadProfile();
+  if (page === "notifications") loadNotifications();
 }
 
 document.querySelectorAll(".navbtn[data-page]").forEach(button => {
@@ -613,29 +633,79 @@ async function loadFeed() {
     container.innerHTML = '<div class="empty">Configura Supabase para cargar publicaciones reales.</div>';
     return;
   }
-  const {data,error} = await db
-    .from("posts")
-    .select("id,content,created_at,profiles(username)")
-    .order("created_at",{ascending:false}).limit(12);
-
+  const {data,error} = await db.from("posts")
+    .select("id,author_id,content,post_type,tags,created_at,profiles(username)")
+    .order("created_at",{ascending:false}).limit(20);
   if (error) {
-    container.innerHTML = '<div class="empty">No se pudieron cargar las publicaciones.</div>';
+    container.innerHTML = '<div class="empty">No se pudieron cargar las publicaciones: ' + escapeHTML(error.message) + '</div>';
     return;
   }
   if (!data.length) {
     container.innerHTML = '<div class="empty">Todavía no hay publicaciones. ¡Sé de los primeros en compartir algo!</div>';
     return;
   }
-  container.innerHTML = data.map(post => `
-    <article class="card post">
-      <div class="posthead">
-        <div class="avatar">${escapeHTML((post.profiles?.username || "?").slice(0,1).toUpperCase())}</div>
-        <div><strong>${escapeHTML(post.profiles?.username || "Creador")}</strong><br>
-        <span class="muted">${new Date(post.created_at).toLocaleDateString("es-MX")}</span></div>
-      </div>
-      <p>${escapeHTML(post.content)}</p>
-      <span class="tag">Comunidad</span>
-    </article>`).join("");
+  container.innerHTML = data.map(post => renderPostCard(post)).join("");
+}
+
+function renderPostCard(post) {
+  const typeLabels = {showcase:"Showcase",progress:"Avance",collaboration:"Busco colaboradores",resource:"Recurso"};
+  const tags = Array.isArray(post.tags) ? post.tags : [];
+  return `<article class="card post" id="post-${escapeHTML(post.id)}">
+    <div class="posthead">
+      <div class="avatar">${escapeHTML((post.profiles?.username || "?").slice(0,1).toUpperCase())}</div>
+      <div><strong>${escapeHTML(post.profiles?.username || "Creador")}</strong><br>
+      <span class="muted">${new Date(post.created_at).toLocaleDateString("es-MX")}</span></div>
+    </div>
+    <span class="tag">${escapeHTML(typeLabels[post.post_type] || "Comunidad")}</span>
+    <p>${escapeHTML(post.content)}</p>
+    <div>${tags.map(tag => `<span class="tag">#${escapeHTML(tag)}</span>`).join(" ")}</div>
+    <div class="actions">
+      <button class="btn secondary" onclick="togglePostComments('${escapeHTML(post.id)}')">Comentarios</button>
+    </div>
+    <div id="comments-${escapeHTML(post.id)}" class="hidden"></div>
+  </article>`;
+}
+
+async function togglePostComments(postId) {
+  const area = document.getElementById("comments-" + postId);
+  if (!area) return;
+  if (!area.classList.contains("hidden")) {
+    area.classList.add("hidden");
+    return;
+  }
+  area.classList.remove("hidden");
+  area.innerHTML = '<div class="muted">Cargando comentarios...</div>';
+  const {data,error} = await db.from("post_comments")
+    .select("id,author_id,content,created_at")
+    .eq("post_id",postId).order("created_at",{ascending:true}).limit(50);
+  if (error) {
+    area.innerHTML = '<div class="notice error">No se pudieron cargar los comentarios. ' + escapeHTML(error.message) + '</div>';
+    return;
+  }
+  area.innerHTML = (data || []).map(comment => `
+    <div class="card" style="margin:8px 0;padding:10px">
+      <strong>${comment.author_id === currentUser?.id ? "Tú" : "Creador"}</strong>
+      <p>${escapeHTML(comment.content)}</p>
+      <span class="muted">${new Date(comment.created_at).toLocaleString("es-MX")}</span>
+    </div>`).join("") +
+    (currentUser ? `<form onsubmit="submitPostComment(event,'${escapeHTML(postId)}')">
+      <textarea name="comment" maxlength="2000" required placeholder="Escribe un comentario..."></textarea>
+      <button class="btn" type="submit">Comentar</button>
+    </form>` : '<p class="muted">Inicia sesión para comentar.</p>');
+}
+
+async function submitPostComment(event,postId) {
+  event.preventDefault();
+  if (!currentUser) return showAuth();
+  const form = event.currentTarget;
+  const content = form.elements.comment.value.trim();
+  if (!content) return;
+  const {error} = await db.from("post_comments").insert({
+    post_id:postId, author_id:currentUser.id, content
+  });
+  if (error) return alert("No se pudo publicar el comentario: " + error.message);
+  await togglePostComments(postId);
+  await togglePostComments(postId);
 }
 function openPostModal() {
   if (!currentUser) {
@@ -663,6 +733,10 @@ document.getElementById("postForm").addEventListener("submit", async event => {
   const button = document.getElementById("publishPostBtn");
   const messageBox = document.getElementById("postFormMessage");
   const content = document.getElementById("postContent").value.trim();
+  const post_type = document.getElementById("postType").value;
+  const tags = document.getElementById("postTags").value.split(",")
+    .map(tag => tag.trim().replace(/^#/, "").slice(0,24))
+    .filter(Boolean).slice(0,8);
 
   if (!content) return;
 
@@ -672,7 +746,9 @@ document.getElementById("postForm").addEventListener("submit", async event => {
   try {
     const { error } = await db.from("posts").insert({
       author_id: currentUser.id,
-      content: content
+      content: content,
+      post_type,
+      tags
     });
 
     if (error) throw error;
@@ -694,27 +770,36 @@ document.getElementById("postForm").addEventListener("submit", async event => {
     button.textContent = "Publicar";
   }
 });
-async function loadProjects() {
+async function loadProjects(view = "public") {
   const container = document.getElementById("projectList");
   const side = document.getElementById("sideProjects");
   if (!db) {
     container.innerHTML = '<div class="empty">Conecta Supabase para mostrar proyectos.</div>';
-    side.textContent = "Conecta Supabase para cargar proyectos.";
+    if (side) side.textContent = "Conecta Supabase para cargar proyectos.";
     return;
   }
-  const {data,error} = await db.from("projects")
-    .select("id,title,description,status,created_at,profiles(username)")
-    .eq("is_public",true)
-    .order("created_at",{ascending:false}).limit(30);
-
+  if (view === "mine" && !currentUser) {
+    container.innerHTML = '<div class="empty">Inicia sesión para ver tus proyectos.</div>';
+    return;
+  }
+  const query = db.from("projects")
+    .select("id,title,description,status,created_at,owner_id,required_roles,profiles(username)")
+    .order("created_at",{ascending:false}).limit(40);
+  if (view === "mine") query.eq("owner_id",currentUser.id);
+  else query.eq("is_public",true);
+  const {data,error} = await query;
   if (error) {
-    container.innerHTML = '<div class="empty">No se pudieron cargar los proyectos.</div>';
-    side.textContent = "No se pudieron cargar.";
+    container.innerHTML = '<div class="empty">No se pudieron cargar los proyectos: ' + escapeHTML(error.message) + '</div>';
     return;
   }
+  const allTab=document.getElementById("allProjectsTab");
+  const myTab=document.getElementById("myProjectsTab");
+  if(allTab) allTab.className=view==="public"?"btn":"btn secondary";
+  if(myTab) myTab.className=view==="mine"?"btn":"btn secondary";
   if (!data.length) {
-    container.innerHTML = '<div class="empty">Todavía no hay proyectos públicos. ¡Puedes crear el primero!</div>';
-    side.textContent = "Aún no hay proyectos.";
+    container.innerHTML = '<div class="empty">' + (view==="mine" ? "Todavía no has creado proyectos." : "Todavía no hay proyectos públicos.") + '</div>';
+    if (view==="public") document.getElementById("exploreList").innerHTML=container.innerHTML;
+    if (side && view==="public") side.textContent = "Aún no hay proyectos.";
     return;
   }
   container.innerHTML = data.map(project => `
@@ -722,13 +807,15 @@ async function loadProjects() {
       <span class="tag">${escapeHTML(project.status)}</span>
       <h3>${escapeHTML(project.title)}</h3>
       <p>${escapeHTML(project.description || "Sin descripción.")}</p>
+      <div>${(project.required_roles||[]).map(role=>'<span class="tag">'+escapeHTML(role)+'</span>').join(" ")}</div>
       <span class="muted">Por ${escapeHTML(project.profiles?.username || "Creador")}</span>
     </article>`).join("");
-
-  document.getElementById("exploreList").innerHTML = container.innerHTML;
-  side.innerHTML = data.slice(0,4).map(p =>
-    `<p><strong>${escapeHTML(p.title)}</strong><br><span class="muted">${escapeHTML(p.status)}</span></p>`
-  ).join("");
+  if (view==="public") {
+    document.getElementById("exploreList").innerHTML = container.innerHTML;
+    if(side) side.innerHTML = data.slice(0,4).map(p =>
+      `<p><strong>${escapeHTML(p.title)}</strong><br><span class="muted">${escapeHTML(p.status)}</span></p>`
+    ).join("");
+  }
 }
 
 
@@ -810,23 +897,60 @@ async function loadProfile() {
     return;
   }
   const {data,error} = await db.from("profiles")
-    .select("username,gd_username,bio,created_at")
+    .select("username,gd_username,bio,created_at,display_name,subtitle,specialties")
     .eq("id",currentUser.id).single();
-
   if (error) {
     container.innerHTML = '<div class="empty">No se pudo cargar el perfil. ' + escapeHTML(error.message) + '</div>';
     return;
   }
-
+  const [postsResult,projectsResult] = await Promise.all([
+    db.from("posts").select("id,author_id,content,post_type,tags,created_at")
+      .eq("author_id",currentUser.id).order("created_at",{ascending:false}).limit(30),
+    db.from("projects").select("id,title,description,status,created_at,required_roles")
+      .eq("owner_id",currentUser.id).order("created_at",{ascending:false}).limit(30)
+  ]);
+  const posts = postsResult.data || [];
+  const projects = projectsResult.data || [];
   container.innerHTML = `
     <div class="card">
-      <div class="avatar" style="width:70px;height:70px;font-size:26px">${escapeHTML(data.username.slice(0,1).toUpperCase())}</div>
-      <h2>${escapeHTML(data.username)}</h2>
+      <div class="avatar" style="width:70px;height:70px;font-size:26px">${escapeHTML((data.username||"?").slice(0,1).toUpperCase())}</div>
+      <h2>${escapeHTML(data.display_name || data.username)}</h2>
+      <p class="muted">@${escapeHTML(data.username)}</p>
+      <p class="muted">${escapeHTML(data.subtitle || "Creador de Geometry Dash")}</p>
       <p class="muted">Geometry Dash: ${escapeHTML(data.gd_username || "No vinculado")}</p>
       <p>${escapeHTML(data.bio || "Aún no has escrito una biografía.")}</p>
       <p class="muted">Miembro desde ${new Date(data.created_at).toLocaleDateString("es-MX")}</p>
+      <p>${(data.specialties||[]).map(s=>'<span class="tag">'+escapeHTML(s)+'</span>').join(" ")}</p>
       <button class="btn secondary" onclick="editBio()">Editar biografía</button>
-    </div>`;
+    </div>
+    <div class="sectionhead"><h2>Mis proyectos (${projects.length})</h2><button class="btn secondary" onclick="go('projects');loadProjects('mine')">Ver todos</button></div>
+    ${projects.length ? projects.map(p=>`<article class="card" style="margin-bottom:10px"><span class="tag">${escapeHTML(p.status)}</span><h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description||"Sin descripción.")}</p></article>`).join("") : '<div class="empty">Todavía no has creado proyectos.</div>'}
+    <div class="sectionhead"><h2>Mis publicaciones (${posts.length})</h2></div>
+    ${posts.length ? posts.map(p=>renderPostCard(p)).join("") : '<div class="empty">Todavía no has publicado nada.</div>'}
+    ${postsResult.error ? '<p class="muted">No se pudieron cargar tus publicaciones.</p>' : ''}
+    ${projectsResult.error ? '<p class="muted">No se pudieron cargar tus proyectos.</p>' : ''}
+  `;
+}
+
+async function loadNotifications() {
+  const box=document.getElementById("notificationList");
+  if(!currentUser){box.innerHTML='<div class="empty">Inicia sesión para consultar tus notificaciones.</div>';return;}
+  const {data,error}=await db.from("notifications")
+    .select("id,kind,message,entity_type,entity_id,read_at,created_at")
+    .order("created_at",{ascending:false}).limit(40);
+  if(error){box.innerHTML='<div class="empty">No se pudieron cargar las notificaciones: '+escapeHTML(error.message)+'</div>';return;}
+  if(!data.length){box.innerHTML='<div class="empty">Aún no tienes notificaciones.</div>';return;}
+  box.innerHTML=data.map(n=>`<article class="card" style="margin-bottom:10px">
+    <strong>${escapeHTML(n.kind)}</strong><p>${escapeHTML(n.message)}</p>
+    <span class="muted">${new Date(n.created_at).toLocaleString("es-MX")}</span>
+    ${n.read_at?'':'<button class="btn secondary" onclick="markNotificationRead(\''+escapeHTML(n.id)+'\')">Marcar como leída</button>'}
+  </article>`).join("");
+}
+
+async function markNotificationRead(id) {
+  const {error}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",id);
+  if(error) return alert("No se pudo actualizar: "+error.message);
+  loadNotifications();
 }
 
 async function editBio() {
@@ -871,6 +995,7 @@ async function startApp() {
   updateAccountButton();
   loadFeed();
   loadProjects();
+  loadNotifications();
 
   db.auth.onAuthStateChange((_event,session) => {
     currentUser = session?.user || null;
@@ -878,13 +1003,14 @@ async function startApp() {
     loadFeed();
     loadProjects();
     if (document.getElementById("profile").classList.contains("active")) loadProfile();
+    if (document.getElementById("notifications").classList.contains("active")) loadNotifications();
   });
 }
 
 startApp();
 </script>
   <footer style="text-align:center;padding:18px;color:#8293a8;font-size:11px;opacity:.7">
-  Gollab-D · Version 1.1
+  Gollab-D · Version 1.2 (en desarrollo)
 </footer>
   
 <style>
