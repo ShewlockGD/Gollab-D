@@ -1,0 +1,282 @@
+-- Gollab-D 1.2 · expansión de comunidad
+-- Ejecutar UNA sola vez en Supabase > SQL Editor.
+-- Esta migración es aditiva: no elimina tablas ni publicaciones existentes.
+
+begin;
+
+-- Publicaciones: clasificación y adjuntos.
+alter table public.posts
+  add column if not exists post_type text not null default 'showcase',
+  add column if not exists tags text[] not null default '{}',
+  add column if not exists media_path text,
+  add column if not exists media_type text;
+
+alter table public.posts
+  drop constraint if exists posts_post_type_check;
+alter table public.posts
+  add constraint posts_post_type_check
+  check (post_type in ('showcase','progress','collaboration','resource'));
+
+-- Proyectos: información adicional para su ficha.
+alter table public.projects
+  add column if not exists banner_path text,
+  add column if not exists level_id text,
+  add column if not exists video_url text,
+  add column if not exists updated_at timestamptz not null default now();
+
+-- Perfil ampliado. Se mantienen los campos existentes.
+alter table public.profiles
+  add column if not exists display_name text,
+  add column if not exists subtitle text,
+  add column if not exists avatar_path text,
+  add column if not exists banner_path text,
+  add column if not exists specialties text[] not null default '{}',
+  add column if not exists gd_player_id text,
+  add column if not exists is_private boolean not null default false;
+
+-- Habilidades/roles públicos de cada creador.
+create table if not exists public.creator_skills (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  skill text not null,
+  experience_level text not null default 'intermediate'
+    check (experience_level in ('beginner','intermediate','advanced')),
+  created_at timestamptz not null default now(),
+  unique(user_id, skill)
+);
+
+-- Comentarios de publicaciones.
+create table if not exists public.post_comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts(id) on delete cascade,
+  author_id uuid not null references auth.users(id) on delete cascade,
+  parent_id uuid references public.post_comments(id) on delete cascade,
+  content text not null check (char_length(trim(content)) between 1 and 2000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Notificaciones. La app podrá leerlas; su creación se hará desde acciones
+-- verificadas en el backend para evitar que un usuario fabrique avisos.
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  actor_id uuid references auth.users(id) on delete set null,
+  kind text not null,
+  entity_type text,
+  entity_id uuid,
+  message text not null default '',
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- Conversaciones privadas y participantes.
+create table if not exists public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  created_by uuid not null references auth.users(id) on delete cascade,
+  is_group boolean not null default false,
+  title text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.conversation_members (
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (conversation_id, user_id)
+);
+
+create table if not exists public.direct_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  content text not null check (char_length(trim(content)) between 1 and 5000),
+  created_at timestamptz not null default now(),
+  edited_at timestamptz
+);
+
+-- Grupos/comunidades.
+create table if not exists public.community_groups (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  name text not null check (char_length(trim(name)) between 2 and 60),
+  description text not null default '',
+  is_public boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.group_members (
+  group_id uuid not null references public.community_groups(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role text not null default 'member' check (role in ('owner','moderator','member')),
+  joined_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+
+create table if not exists public.group_messages (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.community_groups(id) on delete cascade,
+  author_id uuid not null references auth.users(id) on delete cascade,
+  content text not null check (char_length(trim(content)) between 1 and 5000),
+  created_at timestamptz not null default now()
+);
+
+-- Índices para consultas habituales.
+create index if not exists posts_created_at_idx on public.posts(created_at desc);
+create index if not exists post_comments_post_created_idx on public.post_comments(post_id, created_at);
+create index if not exists notifications_recipient_created_idx on public.notifications(recipient_id, created_at desc);
+create index if not exists direct_messages_conversation_created_idx on public.direct_messages(conversation_id, created_at);
+create index if not exists group_messages_group_created_idx on public.group_messages(group_id, created_at);
+create index if not exists creator_skills_skill_idx on public.creator_skills(skill);
+
+-- RLS.
+alter table public.creator_skills enable row level security;
+alter table public.post_comments enable row level security;
+alter table public.notifications enable row level security;
+alter table public.conversations enable row level security;
+alter table public.conversation_members enable row level security;
+alter table public.direct_messages enable row level security;
+alter table public.community_groups enable row level security;
+alter table public.group_members enable row level security;
+alter table public.group_messages enable row level security;
+
+-- Skills: visibles públicamente; cada persona administra las propias.
+drop policy if exists "Skills are public" on public.creator_skills;
+create policy "Skills are public" on public.creator_skills for select using (true);
+drop policy if exists "Users manage own skills" on public.creator_skills;
+create policy "Users manage own skills" on public.creator_skills for all
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Comentarios: lectura pública; cada usuario crea, edita o borra los propios.
+drop policy if exists "Comments are public" on public.post_comments;
+create policy "Comments are public" on public.post_comments for select using (true);
+drop policy if exists "Users create own comments" on public.post_comments;
+create policy "Users create own comments" on public.post_comments for insert
+  with check (author_id = auth.uid());
+drop policy if exists "Users update own comments" on public.post_comments;
+create policy "Users update own comments" on public.post_comments for update
+  using (author_id = auth.uid()) with check (author_id = auth.uid());
+drop policy if exists "Users delete own comments" on public.post_comments;
+create policy "Users delete own comments" on public.post_comments for delete
+  using (author_id = auth.uid());
+
+-- Notificaciones: cada usuario ve y marca las suyas. No se permite insertarlas
+-- desde el navegador; se añadirán mediante backend/funciones verificadas.
+drop policy if exists "Users read own notifications" on public.notifications;
+create policy "Users read own notifications" on public.notifications for select
+  using (recipient_id = auth.uid());
+drop policy if exists "Users mark own notifications" on public.notifications;
+create policy "Users mark own notifications" on public.notifications for update
+  using (recipient_id = auth.uid()) with check (recipient_id = auth.uid());
+
+-- Conversaciones: solo participantes pueden verlas y añadir mensajes.
+drop policy if exists "Members read conversations" on public.conversations;
+create policy "Members read conversations" on public.conversations for select
+  using (exists (select 1 from public.conversation_members cm
+    where cm.conversation_id = id and cm.user_id = auth.uid()));
+drop policy if exists "Authenticated create conversations" on public.conversations;
+create policy "Authenticated create conversations" on public.conversations for insert
+  with check (created_by = auth.uid());
+drop policy if exists "Members read conversation members" on public.conversation_members;
+create policy "Members read conversation members" on public.conversation_members for select
+  using (exists (select 1 from public.conversation_members mine
+    where mine.conversation_id = conversation_id and mine.user_id = auth.uid()));
+drop policy if exists "Conversation creator adds members" on public.conversation_members;
+create policy "Conversation creator adds members" on public.conversation_members for insert
+  with check (exists (select 1 from public.conversations c
+    where c.id = conversation_id and c.created_by = auth.uid()));
+drop policy if exists "Members read direct messages" on public.direct_messages;
+create policy "Members read direct messages" on public.direct_messages for select
+  using (exists (select 1 from public.conversation_members cm
+    where cm.conversation_id = conversation_id and cm.user_id = auth.uid()));
+drop policy if exists "Members send direct messages" on public.direct_messages;
+create policy "Members send direct messages" on public.direct_messages for insert
+  with check (sender_id = auth.uid() and exists (
+    select 1 from public.conversation_members cm
+    where cm.conversation_id = conversation_id and cm.user_id = auth.uid()
+  ));
+drop policy if exists "Authors delete own direct messages" on public.direct_messages;
+create policy "Authors delete own direct messages" on public.direct_messages for delete
+  using (sender_id = auth.uid());
+
+-- Grupos: públicos visibles; privados solo miembros. Alta y administración
+-- inicial del grupo por su creador.
+drop policy if exists "Public groups or memberships" on public.community_groups;
+create policy "Public groups or memberships" on public.community_groups for select
+  using (is_public or exists (select 1 from public.group_members gm
+    where gm.group_id = id and gm.user_id = auth.uid()));
+drop policy if exists "Users create groups" on public.community_groups;
+create policy "Users create groups" on public.community_groups for insert
+  with check (owner_id = auth.uid());
+drop policy if exists "Owners update groups" on public.community_groups;
+create policy "Owners update groups" on public.community_groups for update
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+drop policy if exists "Members read group members" on public.group_members;
+create policy "Members read group members" on public.group_members for select
+  using (exists (select 1 from public.community_groups g
+    where g.id = group_id and (g.is_public or exists (
+      select 1 from public.group_members mine
+      where mine.group_id = group_id and mine.user_id = auth.uid()
+    ))));
+drop policy if exists "Users join public groups" on public.group_members;
+create policy "Users join public groups" on public.group_members for insert
+  with check (user_id = auth.uid() and exists (
+    select 1 from public.community_groups g
+    where g.id = group_id and g.is_public
+  ));
+drop policy if exists "Users leave groups" on public.group_members;
+create policy "Users leave groups" on public.group_members for delete
+  using (user_id = auth.uid());
+drop policy if exists "Members read group messages" on public.group_messages;
+create policy "Members read group messages" on public.group_messages for select
+  using (exists (select 1 from public.group_members gm
+    where gm.group_id = group_id and gm.user_id = auth.uid()));
+drop policy if exists "Members send group messages" on public.group_messages;
+create policy "Members send group messages" on public.group_messages for insert
+  with check (author_id = auth.uid() and exists (
+    select 1 from public.group_members gm
+    where gm.group_id = group_id and gm.user_id = auth.uid()
+  ));
+
+commit;
+
+-- Storage: bucket privado para adjuntos y medios de proyectos/publicaciones.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'gollabd-media',
+  'gollabd-media',
+  false,
+  52428800,
+  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm']
+)
+on conflict (id) do update set
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Users upload own Gollab-D media" on storage.objects;
+create policy "Users upload own Gollab-D media" on storage.objects for insert
+  to authenticated with check (
+    bucket_id = 'gollabd-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Users read Gollab-D media" on storage.objects;
+create policy "Users read Gollab-D media" on storage.objects for select
+  to authenticated using (bucket_id = 'gollabd-media');
+
+drop policy if exists "Users update own Gollab-D media" on storage.objects;
+create policy "Users update own Gollab-D media" on storage.objects for update
+  to authenticated using (
+    bucket_id = 'gollabd-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  ) with check (
+    bucket_id = 'gollabd-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Users delete own Gollab-D media" on storage.objects;
+create policy "Users delete own Gollab-D media" on storage.objects for delete
+  to authenticated using (
+    bucket_id = 'gollabd-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
