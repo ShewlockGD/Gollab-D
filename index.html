@@ -1233,7 +1233,7 @@ async function startApp() {
 startApp();
 </script>
   <footer style="text-align:center;padding:18px;color:#8293a8;font-size:11px;opacity:.7">
-  Gollab-D · Versión 1.6
+  Gollab-D · Versión 1.7
 </footer>
   
 <style>
@@ -2678,7 +2678,7 @@ async function loadDmList(){
  const users={};(prof.data||[]).forEach(p=>users[p.id]=p);
  const latest={};(data||[]).forEach(m=>{const id=m.sender_id===currentUser.id?m.receiver_id:m.sender_id;if(!latest[id])latest[id]=m;});
  const people=Object.keys(latest);
- box.innerHTML=people.length?people.map(id=>'<button type="button" class="gd-dm-person '+(activeDmUser===id?"active":"")+'" data-dm-user="'+esc(id)+'"><strong>'+esc(users[id]?.username||"Usuario")+'</strong><br><small>'+esc(latest[id].content.slice(0,55))+'</small></button>').join(""):'<p class="muted">Todavía no tienes conversaciones. Abre el perfil de un creador para enviarle un mensaje.</p>';
+ box.innerHTML=people.length?people.map(id=>'<button type="button" class="gd-dm-person '+(activeDmUser===id?"active":"")+'" data-dm-user="'+esc(id)+'"><strong>'+esc(users[id]?.username||"Usuario")+'</strong><br><small>'+esc((latest[id].content||"📎 Archivo adjunto").slice(0,55))+'</small></button>').join(""):'<p class="muted">Todavía no tienes conversaciones. Abre el perfil de un creador para enviarle un mensaje.</p>';
  box.querySelectorAll("[data-dm-user]").forEach(b=>b.addEventListener("click",()=>openDm(b.dataset.dmUser,users[b.dataset.dmUser]?.username||"Usuario")));
 }
 async function refreshDmSafetyControls(){
