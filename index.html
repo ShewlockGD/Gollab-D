@@ -2135,16 +2135,35 @@ const avatar=(path,name,size)=>path
  ? '<img class="gd13-avatar" style="width:'+size+';height:'+size+'" src="'+esc(publicUrl(path))+'" alt="Foto de perfil">'
  : '<div class="avatar" style="width:'+size+';height:'+size+'">'+esc((name||"?").slice(0,1).toUpperCase())+'</div>';
 function toast(text,error){if(typeof window.gdToast==="function")window.gdToast(text,!!error);else alert(text);}
-function selectedFiles(input){return Array.from(input?.files||[]);}
+let draftFiles13=[];
+let previewUrls13=[];
+function selectedFiles(){return draftFiles13.slice();}
+function syncFileInput(){
+ const input=$("gd13PostFiles");if(!input)return;
+ try{const transfer=new DataTransfer();draftFiles13.forEach(file=>transfer.items.add(file));input.files=transfer.files;}catch(_){}
+}
 function renderPreview(files,target){
  if(!target)return;
- target.innerHTML=files.map(file=>{
-  const mime=getMime(file),url=URL.createObjectURL(file);
-  if(mime.startsWith("image/"))return '<img src="'+url+'" alt="'+esc(file.name)+'" title="'+esc(file.name)+'">';
-  if(mime.startsWith("video/"))return '<video src="'+url+'" muted></video>';
-  const label=mime.startsWith("audio/")?"♫ ":"▤ ";
-  return '<span class="gd13-file-chip">'+label+esc(file.name)+'</span>';
+ previewUrls13.forEach(url=>URL.revokeObjectURL(url));previewUrls13=[];
+ target.innerHTML=files.map((file,index)=>{
+  const mime=getMime(file),url=URL.createObjectURL(file);previewUrls13.push(url);
+  let visual=mime.startsWith("image/")?'<img src="'+url+'" alt="'+esc(file.name)+'">':
+   mime.startsWith("video/")?'<video src="'+url+'" muted playsinline></video>':
+   '<div class="gd13-file-chip" style="margin:12px;min-height:80px;display:grid;place-items:center">'+(mime.startsWith("audio/")?"♫ Audio":"▤ Archivo")+'</div>';
+  return '<div class="gd13-preview-item">'+visual+
+   '<div class="gd13-preview-name">'+esc(file.name)+'</div>'+
+   '<div class="gd13-preview-actions"><button type="button" data-file-action="up" data-index="'+index+'" '+(index===0?"disabled":"")+' aria-label="Mover antes">↑</button>'+
+   '<button type="button" data-file-action="down" data-index="'+index+'" '+(index===files.length-1?"disabled":"")+' aria-label="Mover después">↓</button>'+
+   '<button type="button" data-file-action="remove" data-index="'+index+'" aria-label="Quitar archivo">✕</button></div></div>';
  }).join("");
+ syncFileInput();
+}
+function addDraftFiles(incoming){
+ const additions=Array.from(incoming||[]);if(!additions.length)return;
+ try{validateFiles(draftFiles13.concat(additions));}
+ catch(error){toast(error.message,true);return;}
+ draftFiles13=draftFiles13.concat(additions);
+ renderPreview(draftFiles13,$("gd13PostPreview"));
 }
 function validateFiles(files){
  if(files.length>MAX_FILES)throw new Error("Puedes adjuntar hasta "+MAX_FILES+" archivos por publicación.");
