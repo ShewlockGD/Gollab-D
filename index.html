@@ -2384,5 +2384,270 @@ if(db){window.loadFeed();}
 })();
 </script>
 
+
+<style id="gollabd-core-social-styles">
+.gd-social-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.gd-social-actions button{font-size:12px;padding:8px 12px}
+.gd-comment-list{display:grid;gap:9px;margin:12px 0}
+.gd-comment{padding:10px 12px;border:1px solid var(--gd-border);border-radius:10px;background:#0e1a2b}
+.gd-comment small{color:var(--gd-muted)}
+.gd-project-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-top:12px}
+.gd-project-gallery img,.gd-project-gallery video{width:100%;max-height:210px;object-fit:cover;border-radius:10px;background:#07111e}
+.gd-project-cover{width:100%;max-height:210px;object-fit:cover;border-radius:12px;margin:10px 0}
+.gd-dm-layout{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:14px}
+.gd-dm-list,.gd-dm-thread{min-height:300px;max-height:62vh;overflow:auto}
+.gd-dm-person{width:100%;text-align:left;margin:4px 0;padding:10px;border-radius:10px;background:#172a40;color:white;border:1px solid #334b67}
+.gd-dm-person.active{border-color:var(--gd-cyan)}
+.gd-dm-bubble{max-width:82%;padding:10px 12px;border-radius:13px;margin:8px 0;background:#20364f;overflow-wrap:anywhere}
+.gd-dm-bubble.mine{margin-left:auto;background:#155b62}
+.gd-dm-compose{display:flex;gap:8px;margin-top:10px}
+.gd-dm-compose input{flex:1;min-width:0}
+.gd-project-upload{padding:14px;border:1px dashed #52718f;border-radius:12px;background:#14243a;margin:12px 0}
+.gd-project-upload input{margin-top:8px}
+@media(max-width:650px){.gd-dm-layout{grid-template-columns:1fr}.gd-dm-list{max-height:180px}.gd-dm-thread{max-height:45vh}}
+</style>
+<script id="gollabd-core-social">
+(function(){
+"use strict";
+const BUCKET="gollabd-media";
+const $=id=>document.getElementById(id);
+const esc=v=>typeof escapeHTML==="function"?escapeHTML(v):String(v??"");
+const toast=(m,e=false)=>window.gdToast?window.gdToast(m,e):alert(m);
+const publicUrl=p=>db.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
+const statusText={seeking:"Buscando colaboradores",development:"En desarrollo",paused:"Pausado",completed:"Completado"};
+let activeDmUser=null;
+let dmRefreshTimer=null;
+let projectFiles=[];
+function fileKind(file){const t=file.type||"";return t.startsWith("image/")?"image":t.startsWith("video/")?"video":null;}
+function addProjectUploadUI(){
+ const form=$("projectForm");if(!form||$("gdProjectFiles"))return;
+ const actions=form.querySelector(".project-form-actions");
+ const box=document.createElement("div");box.className="gd-project-upload";
+ box.innerHTML='<strong>Imágenes y videos del proyecto</strong><p class="muted">Añade capturas, avances o videos cortos. Puedes seleccionar varios.</p><input id="gdProjectFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"><div id="gdProjectPreview" class="gd-project-gallery"></div>';
+ form.insertBefore(box,actions||null);
+ $("gdProjectFiles").addEventListener("change",()=>{
+  projectFiles=Array.from($("gdProjectFiles").files||[]);
+  const invalid=projectFiles.find(f=>!fileKind(f)||f.size>100*1024*1024);
+  if(invalid){projectFiles=[];$("gdProjectFiles").value="";$("gdProjectPreview").innerHTML="";toast("Usa imágenes o videos de hasta 100 MB cada uno.",true);return;}
+  $("gdProjectPreview").innerHTML=projectFiles.map(f=>{
+   const url=URL.createObjectURL(f);
+   return fileKind(f)==="image"?'<img src="'+url+'" alt="Vista previa">':'<video muted playsinline src="'+url+'"></video>';
+  }).join("");
+ });
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();event.stopImmediatePropagation();
+  if(!currentUser||!db){showAuth();return;}
+  const button=$("saveProjectBtn"),msg=$("projectFormMessage");
+  const title=$("projectTitle").value.trim(),description=$("projectDescription").value.trim(),status=$("projectStatus").value;
+  const required_roles=Array.from(document.querySelectorAll("#projectModal .project-roles input:checked")).map(x=>x.value);
+  if(!title){msg.textContent="Escribe un nombre para el proyecto.";msg.classList.remove("hidden");return;}
+  button.disabled=true;button.textContent="Creando proyecto...";
+  let projectId=null,uploaded=[];
+  try{
+   const {data,error}=await db.from("projects").insert({owner_id:currentUser.id,title,description,status,is_public:true,required_roles}).select("id").single();
+   if(error)throw error;projectId=data.id;
+   const mediaRows=[];
+   for(let i=0;i<projectFiles.length;i++){
+    const f=projectFiles[i],ext=(f.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+    const path=currentUser.id+"/projects/"+projectId+"/"+crypto.randomUUID()+"."+ext;
+    const {error:uploadError}=await db.storage.from(BUCKET).upload(path,f,{upsert:false,contentType:f.type||undefined});
+    if(uploadError)throw uploadError;uploaded.push(path);
+    mediaRows.push({project_id:projectId,owner_id:currentUser.id,bucket_id:BUCKET,object_path:path,file_name:f.name,mime_type:f.type||"application/octet-stream",media_type:fileKind(f),position:i});
+   }
+   if(mediaRows.length){const {error:mediaError}=await db.from("project_media").insert(mediaRows);if(mediaError)throw mediaError;}
+   projectFiles=[];form.reset();$("gdProjectPreview").innerHTML="";
+   msg.textContent="Proyecto creado correctamente.";msg.classList.remove("hidden");
+   await window.loadProjects();
+   setTimeout(()=>closeProjectModal(),700);
+  }catch(error){
+   if(uploaded.length)await db.storage.from(BUCKET).remove(uploaded);
+   if(projectId)await db.from("projects").delete().eq("id",projectId);
+   msg.textContent="No se pudo crear el proyecto: "+(error.message||"Error");msg.classList.remove("hidden");toast(msg.textContent,true);
+  }finally{button.disabled=false;button.textContent="Crear proyecto";}
+ },true);
+}
+async function getProjectMedia(ids){
+ if(!ids.length)return {};
+ const {data,error}=await db.from("project_media").select("id,project_id,object_path,file_name,mime_type,media_type,position").in("project_id",ids).order("position",{ascending:true});
+ if(error)throw error;
+ const grouped={};(data||[]).forEach(m=>(grouped[m.project_id]??=[]).push(m));return grouped;
+}
+function projectMediaHtml(items){
+ if(!items?.length)return '<p class="muted">Este proyecto aún no tiene imágenes ni videos.</p>';
+ return '<div class="gd-project-gallery">'+items.map(m=>{
+  const url=esc(publicUrl(m.object_path));
+  return m.media_type==="video"?'<video controls preload="metadata" src="'+url+'"></video>':'<a href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" src="'+url+'" alt="'+esc(m.file_name)+'"></a>';
+ }).join("")+'</div>';
+}
+const oldLoadProjects=window.loadProjects;
+window.loadProjects=async function(){
+ const container=$("projectList"),side=$("sideProjects");if(!container)return;
+ if(!db){container.innerHTML='<div class="empty-state">Conecta Supabase para ver proyectos.</div>';return;}
+ container.innerHTML='<div class="empty">Cargando proyectos...</div>';
+ try{
+  const {data,error}=await db.from("projects").select("id,owner_id,title,description,status,required_roles,created_at").eq("is_public",true).order("created_at",{ascending:false}).limit(60);
+  if(error)throw error;
+  if(!data?.length){container.innerHTML='<div class="empty-state">Aún no hay proyectos públicos. ¡Puedes crear el primero!</div>';if(side)side.textContent="Aún no hay proyectos.";projectCache12=[];return;}
+  const ids=[...new Set(data.map(p=>p.owner_id).filter(Boolean))];
+  const [profileResult,mediaByProject]=await Promise.all([
+   ids.length?db.from("profiles").select("id,username,avatar_path").in("id",ids):Promise.resolve({data:[],error:null}),
+   getProjectMedia(data.map(p=>p.id))
+  ]);
+  if(profileResult.error)throw profileResult.error;
+  const owners={};(profileResult.data||[]).forEach(p=>owners[p.id]=p);
+  projectCache12=data.map(p=>({...p,profiles:owners[p.owner_id]||{},media:mediaByProject[p.id]||[]}));
+  const q=($("projectFilterText")?.value||"").trim().toLowerCase(),st=$("projectFilterStatus")?.value||"";
+  const sort=$("projectSort")?.value||"newest";
+  let results=projectCache12.filter(p=>(!q||[p.title,p.description,p.profiles.username,(p.required_roles||[]).join(" ")].join(" ").toLowerCase().includes(q))&&(!st||p.status===st));
+  results.sort((a,b)=>sort==="az"?String(a.title).localeCompare(String(b.title),"es"):sort==="oldest"?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at));
+  const count=$("gdProjectCount");if(count)count.textContent=results.length+" proyectos visibles";
+  container.innerHTML=results.length?results.map(p=>{
+   const cover=p.media.find(m=>m.media_type==="image");
+   return '<article class="card gd-project-card" style="margin-bottom:13px"><div class="gd-project-top"><span class="gd-status '+esc(p.status)+'">'+esc(statusText[p.status]||p.status||"Sin estado")+'</span><span class="muted">'+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</span></div>'+
+    (cover?'<img class="gd-project-cover" loading="lazy" src="'+esc(publicUrl(cover.object_path))+'" alt="Portada del proyecto">':'')+
+    '<h3>'+esc(p.title)+'</h3><p>'+esc(p.description||"Sin descripción.")+'</p><div class="gd-project-meta"><span>Por '+esc(p.profiles.username||"Creador")+'</span><span>'+p.media.length+' archivos</span><span>'+(p.required_roles||[]).length+' roles solicitados</span></div>'+
+    '<div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><div class="gd-project-actions"><button class="btn secondary" type="button" data-project-detail="'+esc(p.id)+'">Ver detalles y galería</button></div></article>';
+  }).join(""):'<div class="empty-state">No hay proyectos que coincidan con esos filtros.</div>';
+  if(side)side.innerHTML=projectCache12.slice(0,4).map(p=>'<p><strong>'+esc(p.title)+'</strong><br><span class="muted">'+esc(statusText[p.status]||p.status)+'</span></p>').join("")||"Aún no hay proyectos.";
+  const explore=$("exploreList");if(explore)explore.innerHTML=container.innerHTML;
+ }catch(error){
+  container.innerHTML='<div class="empty-state">No se pudieron cargar los proyectos: '+esc(error.message||"Error")+'</div>';
+  if(side)side.textContent="No se pudieron cargar los proyectos.";
+ }
+};
+$("projectList")?.addEventListener("click",event=>{
+ const button=event.target.closest("[data-project-detail]");if(!button)return;
+ const p=projectCache12.find(x=>String(x.id)===button.dataset.projectDetail);if(!p)return;
+ const body='<span class="gd-status '+esc(p.status)+'">'+esc(statusText[p.status]||p.status)+'</span><p>'+esc(p.description||"Sin descripción.")+'</p><p class="muted">Creado por '+esc(p.profiles.username||"Creador")+' · '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p><h3>Colaboradores que busca</h3><div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><h3 style="margin-top:18px">Galería del proyecto</h3>'+projectMediaHtml(p.media);
+ window.gdOpenDetail(p.title,body);
+});
+function dmPageShell(){
+ const section=$("messages");if(!section)return;
+ section.innerHTML='<div class="sectionhead"><h2>Mensajes privados</h2></div><div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card" style="padding:14px"><div id="gdDmTitle">Selecciona una conversación</div><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn" type="submit">Enviar</button></form></div></div>';
+ $("gdDmForm").addEventListener("submit",sendDm);
+}
+async function loadDmList(){
+ if(!currentUser||!db)return;
+ const box=$("gdDmList");if(!box)return;
+ const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,created_at").or("sender_id.eq."+currentUser.id+",receiver_id.eq."+currentUser.id).order("created_at",{ascending:false}).limit(100);
+ if(error){box.textContent="No se pudieron cargar los mensajes: "+error.message;return;}
+ const ids=[...new Set((data||[]).flatMap(m=>[m.sender_id,m.receiver_id]).filter(id=>id!==currentUser.id))];
+ const prof=ids.length?await db.from("profiles").select("id,username,avatar_path").in("id",ids):{data:[],error:null};
+ if(prof.error){box.textContent=prof.error.message;return;}
+ const users={};(prof.data||[]).forEach(p=>users[p.id]=p);
+ const latest={};(data||[]).forEach(m=>{const id=m.sender_id===currentUser.id?m.receiver_id:m.sender_id;if(!latest[id])latest[id]=m;});
+ const people=Object.keys(latest);
+ box.innerHTML=people.length?people.map(id=>'<button type="button" class="gd-dm-person '+(activeDmUser===id?"active":"")+'" data-dm-user="'+esc(id)+'"><strong>'+esc(users[id]?.username||"Usuario")+'</strong><br><small>'+esc(latest[id].content.slice(0,55))+'</small></button>').join(""):'<p class="muted">Todavía no tienes conversaciones. Abre el perfil de un creador para enviarle un mensaje.</p>';
+ box.querySelectorAll("[data-dm-user]").forEach(b=>b.addEventListener("click",()=>openDm(b.dataset.dmUser,users[b.dataset.dmUser]?.username||"Usuario")));
+}
+async function openDm(userId,username){
+ if(!currentUser){showAuth();return;}
+ activeDmUser=userId;$("gdDmTitle").textContent="Conversación con "+username;
+ await loadDmThread();await loadDmList();
+}
+async function loadDmThread(){
+ const box=$("gdDmThread");if(!box||!activeDmUser||!currentUser)return;
+ const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,created_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+activeDmUser+"),and(sender_id.eq."+activeDmUser+",receiver_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(200);
+ if(error){box.textContent="No se pudo cargar la conversación: "+error.message;return;}
+ box.innerHTML=(data||[]).map(m=>'<div class="gd-dm-bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+esc(m.content)+'<br><small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+'</small></div>').join("")||'<p class="muted">Inicia la conversación.</p>';
+ box.scrollTop=box.scrollHeight;
+}
+async function sendDm(event){
+ event.preventDefault();if(!currentUser||!activeDmUser){toast("Selecciona un creador primero.",true);return;}
+ const input=$("gdDmInput"),content=input.value.trim();if(!content)return;
+ const button=event.submitter;button.disabled=true;
+ try{
+  const {error}=await db.from("direct_messages").insert({sender_id:currentUser.id,receiver_id:activeDmUser,content});
+  if(error)throw error;input.value="";await loadDmThread();await loadDmList();
+ }catch(error){toast("No se pudo enviar: "+error.message,true);}
+ finally{button.disabled=false;}
+}
+window.gdStartMessage=async function(userId,username){
+ if(!currentUser){showAuth();return;}
+ go("messages");if(!$("gdDmForm"))dmPageShell();
+ await openDm(userId,username||"Creador");
+};
+const originalGo=window.go;
+window.go=function(page){
+ originalGo(page);
+ if(page==="messages"){if(!$("gdDmForm"))dmPageShell();loadDmList();}
+ if(page==="creators")window.loadCreators();
+};
+window.loadCreators=async function(){
+ const container=$("creatorList");if(!container)return;
+ if(!db){container.textContent="Conecta con Gollab-D para descubrir creadores.";return;}
+ container.innerHTML='<div class="empty">Cargando creadores...</div>';
+ try{
+  const {data,error}=await db.from("profiles").select("id,username,gd_username,bio,created_at,avatar_path,roles").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  creatorCache12=data||[];
+  const query=($("creatorFilter")?.value||"").trim().toLowerCase();
+  const people=creatorCache12.filter(p=>[p.username,p.gd_username,p.bio,...(p.roles||[])].join(" ").toLowerCase().includes(query));
+  container.innerHTML=people.length?'<div class="creator-grid">'+people.map(p=>'<article class="card creator-card">'+(p.avatar_path?'<img class="gd13-avatar" src="'+esc(publicUrl(p.avatar_path))+'" alt="Avatar">':'<div class="avatar">'+esc((p.username||"?").slice(0,1).toUpperCase())+'</div>')+'<div class="creator-meta"><h3>'+esc(p.username||"Creador")+'</h3><span class="muted">GD: '+esc(p.gd_username||"No vinculado")+'</span><p>'+esc(p.bio||"Sin biografía.")+'</p><div class="gd-role-list">'+(p.roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><div class="creator-actions"><button class="btn secondary" data-public-profile="'+esc(p.id)+'">Ver perfil</button>'+(p.id!==currentUser?.id?'<button class="btn" data-message-user="'+esc(p.id)+'" data-message-name="'+esc(p.username||"Creador")+'">Mensaje</button>':'')+'</div></div></article>').join("")+'</div>':'<div class="empty-state">No encontramos creadores.</div>';
+ }catch(error){container.innerHTML='<div class="empty-state">No se pudieron cargar los creadores: '+esc(error.message)+'</div>';}
+};
+$("creatorList")?.addEventListener("click",event=>{
+ const profile=event.target.closest("[data-public-profile]"),message=event.target.closest("[data-message-user]");
+ if(message)window.gdStartMessage(message.dataset.messageUser,message.dataset.messageName);
+ if(profile)window.gdShowPublicProfile(profile.dataset.publicProfile);
+});
+window.gdShowPublicProfile=async function(id){
+ try{
+  const {data:p,error}=await db.from("profiles").select("id,username,gd_username,bio,created_at,avatar_path,roles").eq("id",id).single();if(error)throw error;
+  const [projects,posts]=await Promise.all([
+   db.from("projects").select("id,title,description,status,created_at").eq("owner_id",id).eq("is_public",true).order("created_at",{ascending:false}).limit(20),
+   db.from("posts").select("id,content,category,created_at").eq("author_id",id).order("created_at",{ascending:false}).limit(20)
+  ]);
+  if(projects.error)throw projects.error;if(posts.error)throw posts.error;
+  const isSelf=currentUser?.id===id;
+  const body='<div class="posthead">'+(p.avatar_path?'<img class="gd13-avatar" src="'+esc(publicUrl(p.avatar_path))+'" alt="Avatar">':'<div class="avatar">'+esc((p.username||"?").slice(0,1).toUpperCase())+'</div>')+'<div><h3>'+esc(p.username||"Creador")+'</h3><span class="muted">Geometry Dash: '+esc(p.gd_username||"No vinculado")+'</span></div></div><h3>Biografía</h3><p>'+esc(p.bio||"Este creador todavía no ha escrito una biografía.")+'</p><div class="gd-role-list">'+(p.roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><p class="muted">Miembro desde '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p>'+
+   (!isSelf?'<div class="gd-social-actions"><button class="btn" onclick="gdStartMessage(\''+esc(p.id)+'\',\''+esc(p.username||"Creador")+'\')">Enviar mensaje privado</button></div>':'')+
+   '<h3 style="margin-top:20px">Proyectos públicos ('+(projects.data||[]).length+')</h3>'+((projects.data||[]).map(x=>'<div class="gd-comment"><strong>'+esc(x.title)+'</strong><p>'+esc(x.description||"Sin descripción.")+'</p><small>'+esc(statusText[x.status]||x.status)+'</small></div>').join("")||'<p class="muted">No hay proyectos públicos.</p>')+
+   '<h3 style="margin-top:20px">Publicaciones ('+(posts.data||[]).length+')</h3>'+((posts.data||[]).map(x=>'<div class="gd-comment"><p>'+esc(x.content||"Publicación con archivos")+'</p><small>'+esc(x.category||"Comunidad")+' · '+esc(new Date(x.created_at).toLocaleDateString("es-MX"))+'</small></div>').join("")||'<p class="muted">No hay publicaciones.</p>');
+  window.gdOpenDetail("Perfil público",body);
+ }catch(error){toast("No se pudo abrir el perfil: "+error.message,true);}
+};
+async function renderPostInteractions(post){
+ const likeBox=$("gdPostLikeArea"),comments=$("gdPostComments");if(!likeBox||!comments)return;
+ if(!currentUser){likeBox.innerHTML='<button class="btn secondary" onclick="showAuth()">Inicia sesión para dar like</button>'; }
+ else{
+  const {data:mine,error:mineErr}=await db.from("post_likes").select("post_id").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle();
+  if(mineErr)throw mineErr;
+  const {count,error:countErr}=await db.from("post_likes").select("post_id",{count:"exact",head:true}).eq("post_id",post.id);
+  if(countErr)throw countErr;
+  likeBox.innerHTML='<button class="btn '+(mine?"":"secondary")+'" id="gdToggleLike">'+(mine?"♥ Te gusta":"♡ Me gusta")+' · '+(count||0)+'</button>';
+  $("gdToggleLike").addEventListener("click",async()=>{
+   const result=mine?await db.from("post_likes").delete().eq("post_id",post.id).eq("user_id",currentUser.id):await db.from("post_likes").insert({post_id:post.id,user_id:currentUser.id});
+   if(result.error){toast(result.error.message,true);return;}renderPostInteractions(post);
+  });
+ }
+ const {data,error}=await db.from("post_comments").select("id,author_id,content,created_at").eq("post_id",post.id).order("created_at",{ascending:true}).limit(100);
+ if(error)throw error;
+ const ids=[...new Set((data||[]).map(c=>c.author_id))];
+ const profiles=ids.length?await db.from("profiles").select("id,username").in("id",ids):{data:[],error:null};
+ if(profiles.error)throw profiles.error;
+ const users={};(profiles.data||[]).forEach(p=>users[p.id]=p);
+ comments.innerHTML='<h3>Comentarios ('+(data||[]).length+')</h3><div class="gd-comment-list">'+(data||[]).map(c=>'<div class="gd-comment"><strong>'+esc(users[c.author_id]?.username||"Creador")+'</strong><p>'+esc(c.content)+'</p><small>'+esc(new Date(c.created_at).toLocaleString("es-MX"))+'</small></div>').join("")+'</div>'+
+  (currentUser?'<form id="gdCommentForm"><textarea id="gdCommentText" maxlength="1200" rows="2" placeholder="Escribe un comentario..." required></textarea><button class="btn" type="submit">Comentar</button></form>':'<button class="btn secondary" onclick="showAuth()">Inicia sesión para comentar</button>');
+ if($("gdCommentForm"))$("gdCommentForm").addEventListener("submit",async e=>{
+  e.preventDefault();const content=$("gdCommentText").value.trim();if(!content)return;
+  const {error}=await db.from("post_comments").insert({post_id:post.id,author_id:currentUser.id,content});
+  if(error){toast("No se pudo comentar: "+error.message,true);return;}renderPostInteractions(post);
+ });
+}
+const originalPostDetail=window.gdOpenPostDetail;
+window.gdOpenPostDetail=async function(postId){
+ const post=postCache13.find(x=>String(x.id)===String(postId));if(!post)return;
+ if(typeof originalPostDetail==="function")originalPostDetail(postId);
+ const body=$("gdDetailBody");if(!body)return;
+ body.insertAdjacentHTML("beforeend",'<div class="gd-social-actions" id="gdPostLikeArea"></div><div id="gdPostComments" style="margin-top:20px">Cargando comentarios...</div>');
+ try{await renderPostInteractions(post);}catch(error){$("gdPostComments").textContent="No se pudieron cargar interacciones: "+error.message;}
+};
+addProjectUploadUI();
+if($("creatorFilter"))$("creatorFilter").addEventListener("input",window.loadCreators);
+if(db&&$("projectList"))window.loadProjects();
+})();
+</script>
+
 </body>
 </html>
