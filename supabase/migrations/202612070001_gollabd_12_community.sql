@@ -308,10 +308,7 @@ create policy "Owners update groups" on public.community_groups for update
   using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 drop policy if exists "Members read group members" on public.group_members;
 create policy "Members read group members" on public.group_members for select
-  using (user_id = auth.uid() or exists (
-    select 1 from public.community_groups g
-    where g.id = group_id and g.is_public
-  ));
+  using (user_id = auth.uid());
 drop policy if exists "Users join public groups" on public.group_members;
 create policy "Users join public groups" on public.group_members for insert
   with check (user_id = auth.uid() and exists (
