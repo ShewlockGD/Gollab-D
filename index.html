@@ -331,9 +331,15 @@ document.getElementById("authForm").addEventListener("submit", async event => {
         message("¡Registro enviado! Revisa tu correo para confirmar la cuenta antes de iniciar sesión.");
       }
     } else {
-      const {error} = await db.auth.signInWithPassword({email,password});
-      if (error) throw error;
-      message("¡Has iniciado sesión!");
+      const {data,error} = await db.auth.signInWithPassword({email,password});
+if (error) throw error;
+
+currentUser = data.user;
+updateAccountButton();
+
+message("¡Has iniciado sesión correctamente!");
+loadFeed();
+loadProjects();
     }
   } catch(error) {
     message(error.message || "No se pudo completar la operación.", true);
