@@ -399,20 +399,23 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
 </div>
 
 <section class="page" id="creators">
-  <div class="sectionhead"><h2>Creadores</h2></div>
-  <p class="muted">Próximamente: búsqueda por especialidades, disponibilidad y portafolios.</p>
-  <div class="card"><h3>Encuentra tu próximo colaborador</h3><p>Decoradores · Layouters · Effects · Triggers · Verificadores · Artistas · Músicos · Testers</p></div>
-  <div id="creatorList"></div>
+  <div class="sectionhead"><h2>Creadores</h2><button class="btn secondary" onclick="loadCreators()">Actualizar</button></div>
+  <input id="creatorSearch" placeholder="Buscar por nombre o especialidad..." oninput="filterCreators()">
+  <div id="creatorList"><div class="empty">Inicia sesión para descubrir creadores.</div></div>
 </section>
 
 <section class="page" id="messages">
-  <div class="sectionhead"><h2>Mensajes</h2></div>
-  <div class="card"><h3>Conversaciones privadas</h3><p>El sistema de mensajería se conectará en una próxima etapa. Todavía no envía mensajes.</p></div>
+  <div class="sectionhead"><h2>Mensajes</h2><button class="btn secondary" onclick="loadConversations()">Actualizar</button></div>
+  <div class="grid" style="display:grid;grid-template-columns:minmax(180px, .8fr) minmax(0,2fr);gap:14px">
+    <div class="card"><h3>Conversaciones</h3><div id="conversationList">Inicia sesión para ver tus conversaciones.</div></div>
+    <div class="card"><div id="activeConversation"><p class="muted">Selecciona una conversación para leer y enviar mensajes.</p></div></div>
+  </div>
 </section>
 
 <section class="page" id="groups">
-  <div class="sectionhead"><h2>Grupos</h2></div>
-  <div class="card"><h3>Comunidades y equipos</h3><p>Estamos preparando espacios para equipos, canales y proyectos compartidos.</p></div>
+  <div class="sectionhead"><h2>Grupos</h2><button class="btn" onclick="createGroup()">+ Crear grupo</button></div>
+  <div id="groupList"><div class="empty">Inicia sesión para explorar grupos.</div></div>
+  <div class="card" id="activeGroup" style="display:none;margin-top:14px"></div>
 </section>
 
 <section class="page" id="collection">
@@ -516,6 +519,9 @@ function go(page) {
   if (page === "projects" || page === "explore") loadProjects();
   if (page === "profile") loadProfile();
   if (page === "notifications") loadNotifications();
+  if (page === "creators") loadCreators();
+  if (page === "messages") loadConversations();
+  if (page === "groups") loadGroups();
 }
 
 document.querySelectorAll(".navbtn[data-page]").forEach(button => {
@@ -930,6 +936,136 @@ async function loadProfile() {
     ${postsResult.error ? '<p class="muted">No se pudieron cargar tus publicaciones.</p>' : ''}
     ${projectsResult.error ? '<p class="muted">No se pudieron cargar tus proyectos.</p>' : ''}
   `;
+}
+
+async function loadCreators() {
+  const box=document.getElementById("creatorList");
+  if(!currentUser){box.innerHTML='<div class="empty">Inicia sesión para descubrir creadores.</div>';return;}
+  const {data,error}=await db.from("profiles")
+    .select("id,username,gd_username,bio,specialties,subtitle")
+    .neq("id",currentUser.id).order("username").limit(80);
+  if(error){box.innerHTML='<div class="empty">No se pudieron cargar los creadores: '+escapeHTML(error.message)+'</div>';return;}
+  window.gollabdCreators=data||[];
+  filterCreators();
+}
+function filterCreators(){
+  const box=document.getElementById("creatorList");
+  const q=(document.getElementById("creatorSearch")?.value||"").toLowerCase().trim();
+  const users=(window.gollabdCreators||[]).filter(u=>
+    [u.username,u.gd_username,u.bio,u.subtitle,...(u.specialties||[])].join(" ").toLowerCase().includes(q)
+  );
+  box.innerHTML=users.length?users.map(u=>`
+    <article class="card" style="margin:10px 0">
+      <h3>${escapeHTML(u.username)}</h3><p class="muted">${escapeHTML(u.subtitle||u.gd_username||"Creador de Geometry Dash")}</p>
+      <p>${escapeHTML(u.bio||"Sin biografía.")}</p>
+      <div>${(u.specialties||[]).map(s=>'<span class="tag">'+escapeHTML(s)+'</span>').join(" ")}</div>
+      <button class="btn" onclick="startConversation('${escapeHTML(u.id)}')">Enviar mensaje</button>
+    </article>`).join(""):'<div class="empty">No encontramos creadores con esa búsqueda.</div>';
+}
+
+async function startConversation(otherUserId){
+  if(!currentUser)return showAuth();
+  if(otherUserId===currentUser.id)return;
+  const {data:conv,error}=await db.from("conversations").insert({
+    created_by:currentUser.id,is_group:false
+  }).select("id").single();
+  if(error){alert("No se pudo iniciar la conversación: "+error.message);return;}
+  const {error:memberError}=await db.from("conversation_members").insert({
+    conversation_id:conv.id,user_id:otherUserId
+  });
+  if(memberError){alert("Se creó la conversación, pero no se pudo añadir al destinatario: "+memberError.message);return;}
+  await loadConversations();
+  await openConversation(conv.id);
+  go("messages");
+}
+
+async function loadConversations(){
+  const box=document.getElementById("conversationList");
+  if(!currentUser){box.innerHTML="Inicia sesión para ver tus conversaciones.";return;}
+  const {data,error}=await db.from("conversation_members")
+    .select("conversation_id,conversations(id,title,is_group,created_at)")
+    .eq("user_id",currentUser.id).order("joined_at",{ascending:false});
+  if(error){box.innerHTML='<p class="muted">No se pudieron cargar tus conversaciones: '+escapeHTML(error.message)+'</p>';return;}
+  const rows=(data||[]).map(x=>x.conversations).filter(Boolean);
+  box.innerHTML=rows.length?rows.map(x=>`
+    <button class="btn secondary" style="display:block;width:100%;margin:6px 0;text-align:left" onclick="openConversation('${escapeHTML(x.id)}')">
+      ${escapeHTML(x.title||(x.is_group?"Grupo":"Conversación privada"))}
+    </button>`).join(""):'<p class="muted">Aún no tienes conversaciones. Busca un creador y pulsa “Enviar mensaje”.</p>';
+}
+async function openConversation(id){
+  const box=document.getElementById("activeConversation");
+  box.innerHTML='<p class="muted">Cargando conversación...</p>';
+  const {data:messages,error}=await db.from("direct_messages")
+    .select("id,sender_id,content,created_at")
+    .eq("conversation_id",id).order("created_at",{ascending:true}).limit(100);
+  if(error){box.innerHTML='<p class="muted">No se pudieron cargar mensajes: '+escapeHTML(error.message)+'</p>';return;}
+  window.gollabdActiveConversation=id;
+  box.innerHTML='<h3>Conversación</h3><div id="messageHistory" style="max-height:360px;overflow:auto">'+
+    ((messages||[]).map(m=>`<div class="card" style="margin:7px 0;padding:10px"><strong>${m.sender_id===currentUser.id?"Tú":"Participante"}</strong><p>${escapeHTML(m.content)}</p><small class="muted">${new Date(m.created_at).toLocaleString("es-MX")}</small></div>`).join("")||'<p class="muted">Todavía no hay mensajes.</p>')+
+    '</div><form onsubmit="sendDirectMessage(event)"><textarea name="message" maxlength="5000" required placeholder="Escribe un mensaje..."></textarea><button class="btn" type="submit">Enviar</button></form>';
+}
+async function sendDirectMessage(event){
+  event.preventDefault();
+  if(!currentUser||!window.gollabdActiveConversation)return;
+  const form=event.currentTarget,content=form.elements.message.value.trim();
+  if(!content)return;
+  const {error}=await db.from("direct_messages").insert({
+    conversation_id:window.gollabdActiveConversation,sender_id:currentUser.id,content
+  });
+  if(error){alert("No se pudo enviar el mensaje: "+error.message);return;}
+  await openConversation(window.gollabdActiveConversation);
+}
+
+async function loadGroups(){
+  const box=document.getElementById("groupList");
+  if(!currentUser){box.innerHTML='<div class="empty">Inicia sesión para explorar grupos.</div>';return;}
+  const {data,error}=await db.from("community_groups")
+    .select("id,name,description,is_public,created_at,owner_id")
+    .eq("is_public",true).order("created_at",{ascending:false}).limit(60);
+  if(error){box.innerHTML='<div class="empty">No se pudieron cargar grupos: '+escapeHTML(error.message)+'</div>';return;}
+  box.innerHTML=(data||[]).length?data.map(g=>`
+    <article class="card" style="margin:10px 0">
+      <h3>${escapeHTML(g.name)}</h3><p>${escapeHTML(g.description)}</p>
+      <button class="btn" onclick="joinGroup('${escapeHTML(g.id)}')">Unirme / abrir</button>
+    </article>`).join(""):'<div class="empty">Todavía no hay grupos públicos. ¡Crea el primero!</div>';
+}
+async function createGroup(){
+  if(!currentUser)return showAuth();
+  const name=prompt("Nombre del grupo (2 a 60 caracteres):");
+  if(!name||name.trim().length<2)return;
+  const description=prompt("Descripción del grupo (opcional):")||"";
+  const {data,error}=await db.from("community_groups")
+    .insert({owner_id:currentUser.id,name:name.trim(),description:description.trim(),is_public:true})
+    .select("id").single();
+  if(error){alert("No se pudo crear el grupo: "+error.message);return;}
+  await loadGroups();await openGroup(data.id);
+}
+async function joinGroup(id){
+  const {error}=await db.from("group_members").insert({group_id:id,user_id:currentUser.id});
+  if(error&& !/duplicate key/i.test(error.message)){alert("No se pudo unir al grupo: "+error.message);return;}
+  await openGroup(id);
+}
+async function openGroup(id){
+  const box=document.getElementById("activeGroup");box.style.display="block";
+  box.innerHTML='<p class="muted">Cargando grupo...</p>';
+  const {data:messages,error}=await db.from("group_messages")
+    .select("id,author_id,content,created_at").eq("group_id",id)
+    .order("created_at",{ascending:true}).limit(100);
+  if(error){box.innerHTML='<p class="muted">No se pudo abrir el grupo: '+escapeHTML(error.message)+'</p>';return;}
+  window.gollabdActiveGroup=id;
+  box.innerHTML='<h3>Canal del grupo</h3><div style="max-height:320px;overflow:auto">'+
+    ((messages||[]).map(m=>`<div class="card" style="margin:7px 0;padding:10px"><strong>${m.author_id===currentUser.id?"Tú":"Miembro"}</strong><p>${escapeHTML(m.content)}</p></div>`).join("")||'<p class="muted">Todavía no hay mensajes.</p>')+
+    '</div><form onsubmit="sendGroupMessage(event)"><textarea name="message" maxlength="5000" required placeholder="Escribe al grupo..."></textarea><button class="btn" type="submit">Enviar</button></form>';
+}
+async function sendGroupMessage(event){
+  event.preventDefault();
+  const form=event.currentTarget,content=form.elements.message.value.trim();
+  if(!content||!window.gollabdActiveGroup)return;
+  const {error}=await db.from("group_messages").insert({
+    group_id:window.gollabdActiveGroup,author_id:currentUser.id,content
+  });
+  if(error){alert("No se pudo enviar: "+error.message);return;}
+  await openGroup(window.gollabdActiveGroup);
 }
 
 async function loadNotifications() {
