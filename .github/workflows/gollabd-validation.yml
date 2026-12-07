@@ -1,0 +1,34 @@
+name: Gollab-D validation
+
+on:
+  push:
+    branches: [gollab-d-1.2]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check-inline-javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check inline JavaScript syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script\\b([^>]*)>(.*?)</script\\s*>', html, re.I | re.S)
+          inline = [body for attrs, body in scripts if "src=" not in attrs.lower() and body.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript blocks found")
+          for i, body in enumerate(inline):
+              pathlib.Path(f"/tmp/gollabd-{i}.js").write_text(body, encoding="utf-8")
+          print(f"Found {len(inline)} inline JavaScript blocks")
+          PY
+          for file in /tmp/gollabd-*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
