@@ -2288,8 +2288,9 @@ async function publishPost(event){
  event.preventDefault();
  event.stopImmediatePropagation();
  if(!currentUser||!db){showAuth();return;}
- const button=$("publishPostBtn"),message=$("postFormMessage"),files=selectedFiles($("gd13PostFiles"));
+ const button=$("publishPostBtn"),message=$("postFormMessage"),files=selectedFiles();
  const content=$("postContent").value.trim(),category=$("gd13Category")?.value||"Comunidad";
+ if(!content&&!files.length){toast("Escribe algo o añade al menos un archivo.",true);return;}
  let uploaded=[],postId=null;
  button.disabled=true;button.textContent="Publicando...";
  try{
@@ -2310,7 +2311,7 @@ async function publishPost(event){
   }
   message.textContent="¡Publicación compartida correctamente!";
   message.classList.remove("hidden");
-  $("postForm").reset();$("gd13PostPreview").innerHTML="";
+  $("postForm").reset();draftFiles13=[];renderPreview([],$("gd13PostPreview"));
   await window.loadFeed();
   setTimeout(()=>{if(typeof closePostModal==="function")closePostModal();},700);
  }catch(error){
@@ -2377,6 +2378,7 @@ const originalOpen=window.openPostModal;
 window.openPostModal=function(){if(!currentUser){showAuth();return;}ensurePostFields();if(typeof originalOpen==="function")originalOpen();};
 const originalForm=$("postForm");
 if(originalForm)originalForm.addEventListener("submit",publishPost,true);
+ if(originalForm)originalForm.addEventListener("reset",()=>{draftFiles13=[];renderPreview([],$("gd13PostPreview"));});
 ensurePostFields();ensureFeedFilter();
 if(db){window.loadFeed();}
 })();
