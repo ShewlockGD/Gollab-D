@@ -20,6 +20,8 @@ button{cursor:pointer}
 .topbar{height:66px;background:#111e30;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:5}
 .logo{font-size:23px;font-weight:900;letter-spacing:-1px;color:white}
 .logo span{color:var(--cyan)}
+.logo-home{border:0;background:transparent;padding:8px 0;cursor:pointer;text-align:left}
+.logo-home:hover{filter:brightness(1.18)}
 .search{background:#1d2d43;border:1px solid var(--line);border-radius:9px;padding:10px 14px;color:white;width:min(340px,40vw)}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 66px)}
 .sidebar{background:#121f31;border-right:1px solid var(--line);padding:20px 12px}
@@ -450,7 +452,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
 <body>
 
 <header class="topbar">
-  <div class="logo">GOLLAB<span>-D</span></div>
+  <button class="logo logo-home" type="button" data-page="home" onclick="go(this.dataset.page)" aria-label="Ir al inicio">GOLLAB<span>-D</span></button>
   <input class="search" id="search" type="search" aria-label="Buscar creadores y proyectos" placeholder="Buscar creadores y proyectos..." autocomplete="off">
   <button class="btn secondary" id="accountBtn" onclick="showAuth()">Iniciar sesión</button>
 </header>
@@ -1809,7 +1811,9 @@ startApp();
     const countLine = byId("gdProjectCount");
     if(countLine) countLine.textContent = results.length + (results.length === 1 ? " proyecto visible" : " proyectos visibles");
     if(!results.length){
-      list.innerHTML = '<div class="empty-state"><strong>No encontramos proyectos</strong><br>Prueba cambiando el texto o el estado del filtro.</div>';
+      list.innerHTML = projectCache12.length
+        ? '<div class="empty-state"><strong>No hay proyectos que coincidan</strong><br>Prueba cambiando el texto o el estado del filtro.</div>'
+        : '<div class="empty-state"><strong>Aún no hay proyectos públicos</strong><br>Cuando alguien publique un proyecto, aparecerá aquí. También puedes crear el primero.</div>';
       return;
     }
     list.innerHTML = results.map(project=>{
