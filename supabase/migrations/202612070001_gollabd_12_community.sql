@@ -547,6 +547,90 @@ $gollabd$;
 grant execute on function public.gollabd_purchase_cosmetic(text) to authenticated;
 grant execute on function public.gollabd_equip_cosmetic(text) to authenticated;
 
+
+-- Colaboradores aceptados y chat interno por proyecto.
+create table if not exists public.project_collaborators (
+  project_id uuid not null references public.projects(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role text not null default 'Collaborator',
+  joined_at timestamptz not null default now(),
+  primary key (project_id,user_id)
+);
+create table if not exists public.project_messages (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  author_id uuid not null references auth.users(id) on delete cascade,
+  content text not null check (char_length(trim(content)) between 1 and 5000),
+  created_at timestamptz not null default now()
+);
+alter table public.project_collaborators enable row level security;
+alter table public.project_messages enable row level security;
+drop policy if exists "Public projects show collaborators" on public.project_collaborators;
+create policy "Public projects show collaborators" on public.project_collaborators for select
+  using (user_id = auth.uid() or exists (
+    select 1 from public.projects p where p.id = project_id and p.is_public
+  ));
+drop policy if exists "Owners and collaborators read project chat" on public.project_messages;
+create policy "Owners and collaborators read project chat" on public.project_messages for select
+  using (exists (select 1 from public.projects p
+    where p.id = project_id and p.owner_id = auth.uid())
+    or exists (select 1 from public.project_collaborators pc
+      where pc.project_id = project_messages.project_id and pc.user_id = auth.uid()));
+drop policy if exists "Owners and collaborators send project chat" on public.project_messages;
+create policy "Owners and collaborators send project chat" on public.project_messages for insert
+  with check (author_id = auth.uid() and (
+    exists (select 1 from public.projects p
+      where p.id = project_id and p.owner_id = auth.uid())
+    or exists (select 1 from public.project_collaborators pc
+      where pc.project_id = project_messages.project_id and pc.user_id = auth.uid())
+  ));
+
+create or replace function public.gollabd_protect_application_identity()
+returns trigger
+language plpgsql
+set search_path = ''
+as $gollabd$
+begin
+  if new.project_id <> old.project_id or new.applicant_id <> old.applicant_id then
+    raise exception 'No se puede cambiar la identidad de una solicitud';
+  end if;
+  return new;
+end;
+$gollabd$;
+drop trigger if exists gollabd_application_identity_guard on public.project_applications;
+create trigger gollabd_application_identity_guard
+before update on public.project_applications
+for each row execute function public.gollabd_protect_application_identity();
+
+create or replace function public.gollabd_after_application_review()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+begin
+  if new.status is distinct from old.status then
+    if new.status = 'accepted' then
+      insert into public.project_collaborators(project_id,user_id,role)
+      values (new.project_id,new.applicant_id,'Collaborator')
+      on conflict (project_id,user_id) do nothing;
+    end if;
+    insert into public.notifications
+      (recipient_id,actor_id,kind,entity_type,entity_id,message)
+    values
+      (new.applicant_id,new.applicant_id,'application_' || new.status,'project',new.project_id,
+       case when new.status='accepted' then 'Tu solicitud de colaboración fue aceptada.'
+            when new.status='rejected' then 'Tu solicitud de colaboración no fue aceptada.'
+            else 'El estado de tu solicitud cambió.' end);
+  end if;
+  return new;
+end;
+$gollabd$;
+drop trigger if exists gollabd_application_review_notification on public.project_applications;
+create trigger gollabd_application_review_notification
+after update on public.project_applications
+for each row execute function public.gollabd_after_application_review();
+
 -- Índices para consultas habituales.
 create index if not exists posts_created_at_idx on public.posts(created_at desc);
 create index if not exists post_comments_post_created_idx on public.post_comments(post_id, created_at);
