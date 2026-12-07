@@ -161,6 +161,62 @@ create trigger gollabd_group_owner_member
 after insert on public.community_groups
 for each row execute function public.gollabd_add_group_owner();
 
+
+-- Adjuntos de proyectos.
+create table if not exists public.project_attachments (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  uploaded_by uuid not null references auth.users(id) on delete cascade,
+  file_path text not null,
+  media_type text not null check (media_type in ('image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm')),
+  created_at timestamptz not null default now()
+);
+create index if not exists project_attachments_project_idx
+  on public.project_attachments(project_id, created_at);
+
+alter table public.project_attachments enable row level security;
+drop policy if exists "Public project attachments are visible" on public.project_attachments;
+create policy "Public project attachments are visible" on public.project_attachments for select
+  using (exists (select 1 from public.projects p
+    where p.id = project_id and (p.is_public or p.owner_id = auth.uid())));
+drop policy if exists "Project owners add attachments" on public.project_attachments;
+create policy "Project owners add attachments" on public.project_attachments for insert
+  with check (uploaded_by = auth.uid() and exists (
+    select 1 from public.projects p where p.id = project_id and p.owner_id = auth.uid()
+  ));
+drop policy if exists "Uploaders delete own attachments" on public.project_attachments;
+create policy "Uploaders delete own attachments" on public.project_attachments for delete
+  using (uploaded_by = auth.uid());
+
+-- Crear una notificación cuando alguien comenta una publicación.
+create or replace function public.gollabd_notify_post_comment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  post_owner uuid;
+begin
+  select p.author_id into post_owner
+  from public.posts p where p.id = new.post_id;
+
+  if post_owner is not null and post_owner <> new.author_id then
+    insert into public.notifications
+      (recipient_id, actor_id, kind, entity_type, entity_id, message)
+    values
+      (post_owner, new.author_id, 'comment', 'post', new.post_id,
+       'Alguien comentó tu publicación.');
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists gollabd_post_comment_notification on public.post_comments;
+create trigger gollabd_post_comment_notification
+after insert on public.post_comments
+for each row execute function public.gollabd_notify_post_comment();
+
 -- Índices para consultas habituales.
 create index if not exists posts_created_at_idx on public.posts(created_at desc);
 create index if not exists post_comments_post_created_idx on public.post_comments(post_id, created_at);
