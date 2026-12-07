@@ -403,6 +403,10 @@ insert into public.gollabd_wallets(user_id)
 select id from public.profiles
 on conflict (user_id) do nothing;
 
+insert into public.gollabd_inventory(user_id,cosmetic_id)
+select user_id,'theme-stereo' from public.gollabd_wallets
+on conflict (user_id,cosmetic_id) do nothing;
+
 create or replace function public.gollabd_create_wallet()
 returns trigger
 language plpgsql
@@ -412,6 +416,8 @@ as $gollabd$
 begin
   insert into public.gollabd_wallets(user_id) values (new.id)
   on conflict (user_id) do nothing;
+  insert into public.gollabd_inventory(user_id,cosmetic_id)
+  values (new.id,'theme-stereo') on conflict (user_id,cosmetic_id) do nothing;
   return new;
 end;
 $gollabd$;
