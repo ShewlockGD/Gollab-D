@@ -2684,6 +2684,10 @@ async function loadDmList(){
 async function refreshDmSafetyControls(){
  const status=$("gdDmSafetyStatus"),form=$("gdDmForm"),blockBtn=$("gdDmBlock"),reportBtn=$("gdDmReport");
  if(!activeDmUser||!currentUser)return;
+ activeDmBlocked=true;
+ if(form)form.querySelectorAll("input,button").forEach(el=>el.disabled=true);
+ if(blockBtn)blockBtn.disabled=true;
+ if(reportBtn)reportBtn.disabled=true;
  const {data,error}=await db.from("user_blocks").select("blocker_id,blocked_id")
   .or("and(blocker_id.eq."+currentUser.id+",blocked_id.eq."+activeDmUser+"),and(blocker_id.eq."+activeDmUser+",blocked_id.eq."+currentUser.id+")");
  if(error){if(status)status.textContent="No se pudo verificar el estado del contacto.";return;}
