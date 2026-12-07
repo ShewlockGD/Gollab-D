@@ -1233,7 +1233,7 @@ async function startApp() {
 startApp();
 </script>
   <footer style="text-align:center;padding:18px;color:#8293a8;font-size:11px;opacity:.7">
-  Gollab-D · Versión 1.5
+  Gollab-D · Versión 1.6
 </footer>
   
 <style>
@@ -2594,7 +2594,9 @@ function dmPageShell(){
 }
 async function showNotificationTab(type){
  const content=$("gdNotifContent");if(!content)return;
+ activeNotificationTab=type;
  document.querySelectorAll("[data-notif-tab]").forEach(b=>b.classList.toggle("active",b.dataset.notifTab===type));
+ if(!currentUser){content.innerHTML='<div class="empty-state">Inicia sesión para consultar tus notificaciones.</div>';return;}
  if(type==="messages"){
   content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div id="gdDmTitle">Selecciona una conversación</div><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn" type="submit">Enviar</button></form></div></div>';
   $("gdDmForm").addEventListener("submit",sendDm);
@@ -2613,7 +2615,9 @@ async function markAllNotificationsRead(){
  if(!currentUser)return;
  const {error}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",currentUser.id).is("read_at",null);
  if(error){toast("No se pudieron marcar como leídas: "+error.message,true);return;}
- await window.loadNotificationBadge();await loadNotificationItems(activeNotificationTab||"all");
+ await window.loadNotificationBadge();
+ if(activeNotificationTab==="messages")await loadDmList();
+ else await loadNotificationItems(activeNotificationTab||"all");
 }
 async function loadNotificationItems(type){
  activeNotificationTab=type;
