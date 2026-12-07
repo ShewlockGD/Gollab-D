@@ -71,6 +71,17 @@ label{font-size:12px;color:#b8c8dc;font-weight:700}
 .page.active{display:block}
 .mobilemenu{display:none}
 footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.field-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field-row>*{flex:1;min-width:180px}
+.creator-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px;margin-top:14px}
+.creator-card{display:flex;gap:12px;align-items:flex-start}
+.creator-card .avatar{width:48px;height:48px}
+.creator-card h3{margin:0 0 5px;overflow-wrap:anywhere}
+.creator-card p{margin:6px 0;line-height:1.45}
+.empty-state{border:1px dashed #405773;border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+.search:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 0 3px #42e6d022}
+@media(max-width:480px){.field-row{display:block}.field-row>*{min-width:0}.creator-grid{grid-template-columns:1fr}}
 @media(max-width:850px){
  .layout{grid-template-columns:1fr}
  .sidebar{display:flex;overflow-x:auto;gap:4px;padding:8px;position:sticky;top:66px;z-index:4}
@@ -235,7 +246,7 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
 
 <header class="topbar">
   <div class="logo">GOLLAB<span>-D</span></div>
-  <input class="search" id="search" placeholder="Buscar creadores y proyectos...">
+  <input class="search" id="search" type="search" aria-label="Buscar creadores y proyectos" placeholder="Buscar creadores y proyectos..." autocomplete="off">
   <button class="btn secondary" id="accountBtn" onclick="showAuth()">Iniciar sesión</button>
 </header>
 
@@ -295,6 +306,16 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
 
 <section class="page" id="projects">
   <div class="sectionhead"><h2>Proyectos</h2><button class="btn" onclick="newProject()">+ Crear proyecto</button></div>
+  <div class="field-row">
+    <input id="projectFilterText" type="search" placeholder="Filtrar por nombre o descripción..." aria-label="Filtrar proyectos">
+    <select id="projectFilterStatus" aria-label="Filtrar proyectos por estado">
+      <option value="">Todos los estados</option>
+      <option value="seeking">Buscando colaboradores</option>
+      <option value="development">En desarrollo</option>
+      <option value="paused">Pausado</option>
+      <option value="completed">Completado</option>
+    </select>
+  </div>
   <div id="projectList"><div class="empty">Cargando proyectos...</div></div>
 </section>
 
@@ -386,9 +407,9 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
 
 <section class="page" id="creators">
   <div class="sectionhead"><h2>Creadores</h2></div>
-  <p class="muted">Próximamente: búsqueda por especialidades, disponibilidad y portafolios.</p>
-  <div class="card"><h3>Encuentra tu próximo colaborador</h3><p>Decoradores · Layouters · Effects · Triggers · Verificadores · Artistas · Músicos · Testers</p></div>
-  <div id="creatorList"></div>
+  <p class="muted">Descubre miembros de Gollab-D y encuentra personas para tus próximos niveles.</p>
+  <input id="creatorFilter" type="search" placeholder="Buscar por nombre o usuario de Geometry Dash..." aria-label="Buscar creadores">
+  <div id="creatorList"><div class="empty">Cargando creadores...</div></div>
 </section>
 
 <section class="page" id="messages">
@@ -495,6 +516,7 @@ function go(page) {
   );
   window.scrollTo({top:0,behavior:"smooth"});
   if (page === "projects" || page === "explore") loadProjects();
+  if (page === "creators") loadCreators();
   if (page === "profile") loadProfile();
 }
 
@@ -555,7 +577,11 @@ document.getElementById("authForm").addEventListener("submit", async event => {
       if (error) throw error;
 
       if (data.session) {
+        currentUser = data.user || data.session.user;
+        updateAccountButton();
         message("¡Cuenta creada! Bienvenido a Gollab-D.");
+        loadFeed();
+        loadProjects();
       } else {
         message("¡Registro enviado! Revisa tu correo para confirmar la cuenta antes de iniciar sesión.");
       }
@@ -703,7 +729,7 @@ async function loadProjects() {
     return;
   }
   const {data,error} = await db.from("projects")
-    .select("id,title,description,status,created_at,profiles(username)")
+    .select("id,title,description,status,required_roles,created_at,profiles(username)")
     .eq("is_public",true)
     .order("created_at",{ascending:false}).limit(30);
 
@@ -717,20 +743,93 @@ async function loadProjects() {
     side.textContent = "Aún no hay proyectos.";
     return;
   }
+  const statusLabels = {seeking:"Buscando colaboradores",development:"En desarrollo",paused:"Pausado",completed:"Completado"};
   container.innerHTML = data.map(project => `
     <article class="card" style="margin-bottom:12px">
-      <span class="tag">${escapeHTML(project.status)}</span>
+      <span class="tag status-tag">${escapeHTML(statusLabels[project.status] || project.status || "Sin estado")}</span>
       <h3>${escapeHTML(project.title)}</h3>
       <p>${escapeHTML(project.description || "Sin descripción.")}</p>
       <span class="muted">Por ${escapeHTML(project.profiles?.username || "Creador")}</span>
+      ${Array.isArray(project.required_roles) && project.required_roles.length ? `<div class="role-tags">${project.required_roles.slice(0,8).map(role => `<span class="tag">${escapeHTML(role)}</span>`).join("")}</div>` : ""}
     </article>`).join("");
 
   document.getElementById("exploreList").innerHTML = container.innerHTML;
+  applyProjectFilters();
   side.innerHTML = data.slice(0,4).map(p =>
     `<p><strong>${escapeHTML(p.title)}</strong><br><span class="muted">${escapeHTML(p.status)}</span></p>`
   ).join("");
 }
 
+
+function applyProjectFilters() {
+  const list = document.getElementById("projectList");
+  if (!list) return;
+  const query = (document.getElementById("projectFilterText")?.value || "").trim().toLocaleLowerCase("es");
+  const status = document.getElementById("projectFilterStatus")?.value || "";
+  const labels = {seeking:"Buscando colaboradores",development:"En desarrollo",paused:"Pausado",completed:"Completado"};
+  const cards = Array.from(list.querySelectorAll("article.card"));
+  let visible = 0;
+  cards.forEach(card => {
+    const matchesText = !query || card.textContent.toLocaleLowerCase("es").includes(query);
+    const matchesStatus = !status || (card.querySelector(".status-tag")?.textContent || "") === labels[status];
+    card.hidden = !(matchesText && matchesStatus);
+    if (!card.hidden) visible++;
+  });
+  let empty = list.querySelector(".filter-empty");
+  if (!visible && cards.length) {
+    if (!empty) {
+      empty = document.createElement("div");
+      empty.className = "empty-state filter-empty";
+      empty.textContent = "No hay proyectos que coincidan con esos filtros.";
+      list.appendChild(empty);
+    }
+  } else if (empty) empty.remove();
+}
+document.getElementById("projectFilterText")?.addEventListener("input", applyProjectFilters);
+document.getElementById("projectFilterStatus")?.addEventListener("change", applyProjectFilters);
+
+let creatorCache = [];
+async function loadCreators() {
+  const container = document.getElementById("creatorList");
+  if (!container) return;
+  if (!db) {
+    container.innerHTML = '<div class="empty-state">Conecta con Gollab-D para descubrir creadores.</div>';
+    return;
+  }
+  container.innerHTML = '<div class="empty">Cargando creadores...</div>';
+  const {data,error} = await db.from("profiles")
+    .select("username,gd_username,bio,created_at")
+    .order("created_at",{ascending:false}).limit(60);
+  if (error) {
+    container.innerHTML = '<div class="empty-state">No se pudieron cargar los perfiles. Inténtalo de nuevo más tarde.</div>';
+    return;
+  }
+  creatorCache = data || [];
+  renderCreators();
+}
+function renderCreators() {
+  const container = document.getElementById("creatorList");
+  if (!container) return;
+  const query = (document.getElementById("creatorFilter")?.value || "").trim().toLocaleLowerCase("es");
+  const results = creatorCache.filter(person =>
+    [person.username,person.gd_username,person.bio].some(value =>
+      String(value || "").toLocaleLowerCase("es").includes(query)
+    )
+  );
+  if (!results.length) {
+    container.innerHTML = '<div class="empty-state">No encontramos creadores con esa búsqueda.</div>';
+    return;
+  }
+  container.innerHTML = '<div class="creator-grid">' + results.map(person => `
+    <article class="card creator-card">
+      <div class="avatar">${escapeHTML((person.username || "?").slice(0,1).toUpperCase())}</div>
+      <div><h3>${escapeHTML(person.username || "Creador")}</h3>
+        <span class="muted">GD: ${escapeHTML(person.gd_username || "Sin usuario vinculado")}</span>
+        <p>${escapeHTML(person.bio || "Este creador todavía no ha añadido una biografía.")}</p>
+      </div>
+    </article>`).join("") + '</div>';
+}
+document.getElementById("creatorFilter")?.addEventListener("input", renderCreators);
 
 function newProject() {
   if (!currentUser) return showAuth();
@@ -843,19 +942,33 @@ document.getElementById("search").addEventListener("keydown", async event => {
   const query = event.target.value.trim();
   if (!query) return;
   go("explore");
-  if (!db) return;
-  const {data,error} = await db.from("projects")
-    .select("id,title,description,status,profiles(username)")
-    .eq("is_public",true)
-    .ilike("title","%" + query.replace(/[%_]/g,"") + "%")
-    .limit(20);
-  if (error) {
-    document.getElementById("exploreList").textContent = "Error al buscar proyectos.";
+  const results = document.getElementById("exploreList");
+  if (!db) {
+    results.innerHTML = '<div class="empty-state">Conecta con Gollab-D para buscar proyectos y creadores.</div>';
     return;
   }
-  document.getElementById("exploreList").innerHTML = data.length
-    ? data.map(p => `<article class="card" style="margin-bottom:12px"><h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description)}</p><span class="muted">${escapeHTML(p.profiles?.username || "Creador")}</span></article>`).join("")
-    : '<div class="empty">No encontramos proyectos con ese nombre.</div>';
+  results.innerHTML = '<div class="empty">Buscando en la comunidad...</div>';
+  const safeQuery = query.replace(/[%_]/g,"");
+  const [projects,creators] = await Promise.all([
+    db.from("projects").select("id,title,description,status,profiles(username)")
+      .eq("is_public",true).ilike("title","%" + safeQuery + "%").limit(20),
+    db.from("profiles").select("username,gd_username,bio")
+      .ilike("username","%" + safeQuery + "%").limit(20)
+  ]);
+  if (projects.error || creators.error) {
+    results.innerHTML = '<div class="empty-state">No se pudo completar la búsqueda. Inténtalo de nuevo.</div>';
+    return;
+  }
+  const projectHTML = (projects.data || []).map(p =>
+    `<article class="card" style="margin-bottom:12px"><span class="tag">Proyecto</span><h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description || "Sin descripción.")}</p><span class="muted">Por ${escapeHTML(p.profiles?.username || "Creador")}</span></article>`
+  ).join("");
+  const creatorHTML = (creators.data || []).map(person =>
+    `<article class="card creator-card" style="margin-bottom:12px"><div class="avatar">${escapeHTML((person.username || "?").slice(0,1).toUpperCase())}</div><div><span class="tag">Creador</span><h3>${escapeHTML(person.username || "Creador")}</h3><p class="muted">GD: ${escapeHTML(person.gd_username || "Sin usuario vinculado")}</p><p>${escapeHTML(person.bio || "")}</p></div></article>`
+  ).join("");
+  results.innerHTML = (projectHTML || creatorHTML)
+    ? '<h3>Proyectos</h3>' + (projectHTML || '<p class="muted">No hay proyectos coincidentes.</p>') +
+      '<h3 style="margin-top:22px">Creadores</h3>' + (creatorHTML || '<p class="muted">No hay creadores coincidentes.</p>')
+    : '<div class="empty-state">No encontramos coincidencias. Prueba con otro término.</div>';
 });
 
 async function startApp() {
