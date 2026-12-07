@@ -2577,10 +2577,74 @@ $("projectList")?.addEventListener("click",event=>{
  const body='<span class="gd-status '+esc(p.status)+'">'+esc(statusText[p.status]||p.status)+'</span><p>'+esc(p.description||"Sin descripción.")+'</p><p class="muted">Creado por '+esc(p.profiles.username||"Creador")+' · '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p><h3>Colaboradores que busca</h3><div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><h3 style="margin-top:18px">Galería del proyecto</h3>'+projectMediaHtml(p.media);
  window.gdOpenDetail(p.title,body);
 });
+let activeNotificationTab="all";
 function dmPageShell(){
  const section=$("messages");if(!section)return;
- section.innerHTML='<div class="sectionhead"><h2>Mensajes privados</h2></div><div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card" style="padding:14px"><div id="gdDmTitle">Selecciona una conversación</div><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn" type="submit">Enviar</button></form></div></div>';
- $("gdDmForm").addEventListener("submit",sendDm);
+ section.innerHTML='<div class="sectionhead"><h2>Notificaciones</h2><button class="btn secondary" type="button" id="gdNotifReadAll">Marcar todo como leído</button></div>'+
+  '<div class="gd-notif-tabs" role="tablist" aria-label="Tipos de notificación">'+
+  '<button type="button" data-notif-tab="all" class="active">Todo</button>'+
+  '<button type="button" data-notif-tab="messages">Mensajes privados</button>'+
+  '<button type="button" data-notif-tab="like">Likes</button>'+
+  '<button type="button" data-notif-tab="comment">Comentarios</button>'+
+  '<button type="button" data-notif-tab="reply">Respuestas</button></div>'+
+  '<div id="gdNotifContent"><div class="empty">Cargando notificaciones...</div></div>';
+ section.querySelectorAll("[data-notif-tab]").forEach(b=>b.addEventListener("click",()=>showNotificationTab(b.dataset.notifTab)));
+ $("gdNotifReadAll").addEventListener("click",markAllNotificationsRead);
+ showNotificationTab("all");
+}
+async function showNotificationTab(type){
+ const content=$("gdNotifContent");if(!content)return;
+ document.querySelectorAll("[data-notif-tab]").forEach(b=>b.classList.toggle("active",b.dataset.notifTab===type));
+ if(type==="messages"){
+  content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div id="gdDmTitle">Selecciona una conversación</div><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn" type="submit">Enviar</button></form></div></div>';
+  $("gdDmForm").addEventListener("submit",sendDm);
+  await loadDmList();return;
+ }
+ await loadNotificationItems(type);
+}
+window.loadNotificationBadge=async function(){
+ const dot=$("gdNotifDot");if(!dot)return;
+ if(!currentUser||!db){dot.hidden=true;return;}
+ const {count,error}=await db.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",currentUser.id).is("read_at",null);
+ if(error){console.warn("No se pudo consultar el indicador de notificaciones:",error.message);dot.hidden=true;return;}
+ dot.hidden=!(count>0);
+};
+async function markAllNotificationsRead(){
+ if(!currentUser)return;
+ const {error}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",currentUser.id).is("read_at",null);
+ if(error){toast("No se pudieron marcar como leídas: "+error.message,true);return;}
+ await window.loadNotificationBadge();await loadNotificationItems(activeNotificationTab||"all");
+}
+async function loadNotificationItems(type){
+ activeNotificationTab=type;
+ const box=$("gdNotifContent");if(!box||!currentUser){if(box)box.innerHTML='<div class="empty">Inicia sesión para ver tus notificaciones.</div>';return;}
+ box.innerHTML='<div class="empty">Cargando...</div>';
+ let query=db.from("notifications").select("id,type,actor_id,post_id,comment_id,message_id,preview,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ if(type!=="all")query=query.eq("type",type);
+ const {data,error}=await query;
+ if(error){box.innerHTML='<div class="empty-state">No se pudieron cargar las notificaciones: '+esc(error.message)+'</div>';return;}
+ const rows=data||[],ids=[...new Set(rows.map(n=>n.actor_id).filter(Boolean))];
+ const people=ids.length?await db.from("profiles").select("id,username").in("id",ids):{data:[],error:null};
+ if(people.error){box.textContent=people.error.message;return;}
+ const names={};(people.data||[]).forEach(p=>names[p.id]=p.username||"Creador");
+ const labels={message:"te envió un mensaje privado",like:"le dio like a tu publicación",comment:"comentó tu publicación",reply:"respondió a tu comentario"};
+ box.innerHTML=rows.length?'<div class="gd-notification-list">'+rows.map(n=>'<article class="gd-notification-card '+(n.read_at?"":"unread")+'"><div><strong>'+esc(names[n.actor_id]||"Alguien")+'</strong> '+(labels[n.type]||"interactuó contigo")+'<p>'+esc(n.preview||"")+'</p><small>'+esc(new Date(n.created_at).toLocaleString("es-MX"))+'</small></div><button type="button" class="btn secondary" data-notif-open="'+esc(n.id)+'" data-notif-type="'+esc(n.type)+'" data-notif-actor="'+esc(n.actor_id||"")+'" data-notif-post="'+esc(n.post_id||"")+'">'+(n.type==="message"?"Abrir chat":"Ver")+'</button></article>').join("")+'</div>':'<div class="empty-state">No tienes notificaciones en este apartado.</div>';
+ box.querySelectorAll("[data-notif-open]").forEach(button=>button.addEventListener("click",async()=>{
+  const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",button.dataset.notifOpen).eq("recipient_id",currentUser.id);
+  if(readError){toast("No se pudo actualizar la notificación: "+readError.message,true);return;}
+  await window.loadNotificationBadge();
+  if(button.dataset.notifType==="message"){
+   await showNotificationTab("messages");
+   const actor=button.dataset.notifActor;
+   const {data:p}=await db.from("profiles").select("username").eq("id",actor).maybeSingle();
+   await openDm(actor,p?.username||"Creador");
+  }else{
+   const postId=button.dataset.notifPost,post=(window.gdPostCache13||[]).find(p=>String(p.id)===String(postId));
+   if(post){await window.gdOpenPostDetail(postId);}
+   else{go("explore");toast("La publicación no está en la lista actual. Busca la publicación para verla.");}
+   await loadNotificationItems(activeNotificationTab||"all");
+  }
+ }));
 }
 async function loadDmList(){
  if(!currentUser||!db)return;
@@ -2620,13 +2684,14 @@ async function sendDm(event){
 }
 window.gdStartMessage=async function(userId,username){
  if(!currentUser){showAuth();return;}
- go("messages");if(!$("gdDmForm"))dmPageShell();
+ go("messages");if(!$("gdNotifContent"))dmPageShell();
+ await showNotificationTab("messages");
  await openDm(userId,username||"Creador");
 };
 const originalGo=window.go;
 window.go=function(page){
  originalGo(page);
- if(page==="messages"){if(!$("gdDmForm"))dmPageShell();loadDmList();}
+ if(page==="messages"){if(!$("gdNotifContent"))dmPageShell();else showNotificationTab("all");}
  if(page==="creators")window.loadCreators();
 };
 window.loadCreators=async function(){
@@ -2706,5 +2771,31 @@ if(db&&$("projectList"))window.loadProjects();
 })();
 </script>
 
+<style id="gollabd-notifications-auth-fixes">
+.gd-light-theme .gd-comment{background:#f3f7fc!important;color:#17263a!important;border-color:#cbd8e6!important}
+.gd-light-theme .gd-comment p,.gd-light-theme .gd-comment strong,.gd-light-theme .gd-comment small{color:#263b55!important}
+.gd-light-theme .gd-dm-person{background:#edf3fa!important;color:#17263a!important;border-color:#cbd8e6!important}
+.gd-light-theme .gd-dm-bubble{background:#e6edf6!important;color:#17263a!important;border:1px solid #c8d5e4}
+.gd-light-theme .gd-dm-bubble.mine{background:#d9f3ef!important;color:#124d48!important;border-color:#a9ddd4}
+.gd-light-theme .gd-dm-bubble small{color:#53677e!important}
+.gd-light-theme .gd-dm-chat,.gd-light-theme .gd-notification-card{background:#fff!important;color:#17263a!important;border-color:#d4dfeb!important}
+.gd-light-theme .gd-notification-card p,.gd-light-theme .gd-notification-card small{color:#53677e!important}
+.gd-notif-dot{display:inline-block;width:9px;height:9px;margin-left:7px;border-radius:50%;background:#ffd43b;box-shadow:0 0 0 2px rgba(255,212,59,.18);animation:gdNotifPulse 1.1s infinite}
+.gd-notif-dot[hidden]{display:none}
+@keyframes gdNotifPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.28;transform:scale(.78)}}
+.gd-notif-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.gd-notif-tabs button{border:1px solid var(--gd-border);background:var(--gd-panel);color:var(--gd-text);border-radius:999px;padding:9px 13px;cursor:pointer;font:inherit;font-size:12px}
+.gd-notif-tabs button.active{background:#1c706b;color:#fff;border-color:#42bcae}
+.gd-notification-list{display:grid;gap:10px}
+.gd-notification-card{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border:1px solid var(--gd-border);border-radius:13px;background:var(--gd-panel);color:var(--gd-text)}
+.gd-notification-card.unread{border-left:4px solid #f4c542}
+.gd-notification-card p{margin:4px 0;color:var(--gd-muted);overflow-wrap:anywhere}
+.gd-notification-card small{color:var(--gd-muted)}
+.gd-comment-reply{margin-left:26px;border-left:3px solid var(--gd-blue)}
+.gd-reply-btn{display:block;margin-top:8px;border:0;background:transparent;color:var(--gd-blue);cursor:pointer;font:inherit;font-size:12px;padding:3px 0}
+.gd-dm-chat{padding:14px}
+@media(max-width:650px){.gd-notification-card{align-items:flex-start;flex-direction:column}.gd-notification-card .btn{align-self:flex-start}}
+@media(prefers-reduced-motion:reduce){.gd-notif-dot{animation:none}}
+</style>
 </body>
 </html>
