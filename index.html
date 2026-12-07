@@ -188,7 +188,47 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
     grid-template-columns: 1fr;
   }
 }
+#postModal {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 7, 18, .82);
+  backdrop-filter: blur(9px);
+}
 
+#postModal .post-modal-content {
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 25px;
+  border: 1px solid #347fba;
+  border-radius: 20px;
+  background: #101c30;
+  color: #edf5ff;
+  box-shadow: 0 20px 70px #0009;
+}
+
+#postModal textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  border: 1px solid #344b69;
+  border-radius: 10px;
+  background: #0b1424;
+  color: white;
+  font: inherit;
+  resize: vertical;
+}
+
+#postModal textarea:focus {
+  outline: none;
+  border-color: #39bfff;
+  box-shadow: 0 0 0 3px #39bfff22;
+}
 </style>
 </head>
 <body>
@@ -237,7 +277,7 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
 
   <div class="feed">
     <div>
-      <div class="sectionhead"><h2>Actividad de la comunidad</h2><button class="btn secondary" onclick="showAuth()">Publicar</button></div>
+      <div class="sectionhead"><h2>Actividad de la comunidad</h2><button class="btn secondary" onclick="openPostModal()">Publicar</button></div>
       <div id="feedList"><div class="empty">Cargando publicaciones...</div></div>
     </div>
     <div>
@@ -306,6 +346,41 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
       </div>
     </form>
     <div id="projectFormMessage" class="notice hidden"></div>
+  </div>
+</div>
+  <div id="postModal" style="display:none">
+  <div class="post-modal-content">
+    <div class="sectionhead">
+      <h2>Nueva publicación</h2>
+      <button class="btn secondary" onclick="closePostModal()">✕</button>
+    </div>
+
+    <p class="muted">Comparte algo con la comunidad de Gollab-D.</p>
+
+    <form id="postForm">
+      <label for="postContent">¿Qué quieres compartir?</label>
+      <textarea
+        id="postContent"
+        rows="5"
+        maxlength="3000"
+        placeholder="Muestra tus avances, busca colaboradores o comparte tus ideas..."
+        required
+      ></textarea>
+
+      <div class="project-form-actions">
+        <button
+          type="button"
+          class="btn secondary"
+          onclick="closePostModal()"
+        >Cancelar</button>
+
+        <button type="submit" class="btn" id="publishPostBtn">
+          Publicar
+        </button>
+      </div>
+    </form>
+
+    <div id="postFormMessage" class="notice hidden"></div>
   </div>
 </div>
 
@@ -562,7 +637,63 @@ async function loadFeed() {
       <span class="tag">Comunidad</span>
     </article>`).join("");
 }
+function openPostModal() {
+  if (!currentUser) {
+    showAuth();
+    return;
+  }
 
+  document.getElementById("postForm").reset();
+  document.getElementById("postFormMessage").classList.add("hidden");
+  document.getElementById("postModal").style.display = "flex";
+}
+
+function closePostModal() {
+  document.getElementById("postModal").style.display = "none";
+}
+
+document.getElementById("postForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!currentUser || !db) {
+    showAuth();
+    return;
+  }
+
+  const button = document.getElementById("publishPostBtn");
+  const messageBox = document.getElementById("postFormMessage");
+  const content = document.getElementById("postContent").value.trim();
+
+  if (!content) return;
+
+  button.disabled = true;
+  button.textContent = "Publicando...";
+
+  try {
+    const { error } = await db.from("posts").insert({
+      author_id: currentUser.id,
+      content: content
+    });
+
+    if (error) throw error;
+
+    messageBox.textContent = "¡Publicación compartida!";
+    messageBox.classList.remove("hidden");
+
+    document.getElementById("postForm").reset();
+
+    await loadFeed();
+
+    setTimeout(closePostModal, 900);
+
+  } catch (error) {
+    messageBox.textContent = "No se pudo publicar: " + error.message;
+    messageBox.classList.remove("hidden");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Publicar";
+  }
+});
 async function loadProjects() {
   const container = document.getElementById("projectList");
   const side = document.getElementById("sideProjects");
