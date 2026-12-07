@@ -241,6 +241,210 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   box-shadow: 0 0 0 3px #39bfff22;
 }
 </style>
+
+<style id="gollabd-12-upgrade">
+/* ==========================================================
+   GOLLAB-D 1.2 — sistema visual y componentes de interfaz
+   ========================================================== */
+:root{
+  --gd-bg:#0b1220;--gd-panel:#121e31;--gd-panel-raised:#192941;
+  --gd-panel-soft:#1d304a;--gd-border:#2a405b;--gd-text:#f4f8ff;
+  --gd-muted:#9eb0c8;--gd-cyan:#50ead5;--gd-blue:#59a9ff;
+  --gd-violet:#a78bfa;--gd-green:#56d99a;--gd-red:#ff7187;
+  --gd-shadow:0 18px 55px rgba(0,0,0,.24);
+  --gd-radius:16px;
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 75% -15%,rgba(44,117,164,.18),transparent 38%),
+    radial-gradient(ellipse at 0% 55%,rgba(53,87,153,.09),transparent 34%),
+    var(--gd-bg);
+  color:var(--gd-text);line-height:1.55;
+}
+.topbar{
+  background:rgba(11,20,34,.88);backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(111,151,190,.17);
+  box-shadow:0 8px 28px rgba(0,0,0,.12);
+}
+.logo{letter-spacing:-1.5px;text-shadow:0 0 25px rgba(80,234,213,.13)}
+.logo span{color:var(--gd-cyan)}
+.search{background:rgba(28,45,68,.85);border-color:rgba(121,155,190,.22);transition:.2s}
+.search:focus{border-color:var(--gd-cyan);box-shadow:0 0 0 4px rgba(80,234,213,.1)}
+.sidebar{
+  background:rgba(14,25,42,.88);
+  border-right:1px solid rgba(111,151,190,.14);
+}
+.navbtn{transition:background .18s,color .18s,transform .18s}
+.navbtn:hover{transform:translateX(2px)}
+.navbtn.active{box-shadow:inset 3px 0 var(--gd-cyan)}
+.main{max-width:1480px;padding-top:30px}
+.hero{
+  min-height:300px;padding:clamp(24px,4vw,48px);
+  border:1px solid rgba(132,205,224,.36);
+  border-radius:22px;
+  background:
+    radial-gradient(circle at 82% 28%,rgba(255,230,139,.95) 0 34px,rgba(255,230,139,.12) 35px 75px,transparent 76px),
+    linear-gradient(125deg,#36a9bd 0%,#8bd8ce 38%,#345878 39%,#172b49 100%);
+  box-shadow:var(--gd-shadow);
+}
+.hero:before{height:100px;opacity:.55}
+.hero-content{max-width:720px}
+.hero h1{font-size:clamp(38px,6vw,70px);letter-spacing:-3px;text-shadow:0 3px 0 rgba(255,255,255,.12)}
+.hero p{font-size:12px;letter-spacing:3px}
+.sun{display:none}
+.btn{
+  border-radius:10px;padding:12px 17px;
+  box-shadow:0 5px 16px rgba(0,0,0,.12);
+  transition:transform .18s,filter .18s,box-shadow .18s;
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 9px 22px rgba(0,0,0,.2)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.55;cursor:wait;transform:none}
+.btn.secondary{background:#243a55;border-color:#3b5878}
+.sectionhead{gap:12px}
+.sectionhead h2{font-size:clamp(18px,2vw,22px);letter-spacing:-.35px}
+.card{
+  background:linear-gradient(145deg,rgba(24,40,62,.98),rgba(17,30,48,.98));
+  border:1px solid rgba(116,151,187,.2);
+  border-radius:var(--gd-radius);
+  box-shadow:0 8px 25px rgba(0,0,0,.1);
+  transition:border-color .2s,transform .2s,box-shadow .2s;
+}
+.card h3{letter-spacing:-.25px}
+.card p{line-height:1.65}
+.tile{cursor:pointer;position:relative;overflow:hidden}
+.tile:after{
+  content:"";position:absolute;width:110px;height:110px;border-radius:50%;
+  right:-42px;bottom:-55px;background:rgba(80,234,213,.055);
+  transition:transform .25s;
+}
+.tile:hover{transform:translateY(-4px);border-color:rgba(80,234,213,.48);box-shadow:var(--gd-shadow)}
+.tile:hover:after{transform:scale(1.5)}
+.avatar{border-radius:13px;box-shadow:0 5px 16px rgba(40,190,190,.12)}
+.tag{border:1px solid rgba(103,225,211,.12);font-weight:750;letter-spacing:.1px}
+.wallet{background:linear-gradient(135deg,#293f5d,#17283e);border-color:rgba(255,212,90,.24);box-shadow:var(--gd-shadow)}
+input,textarea,select{
+  background:#0c1728;border-color:rgba(117,151,188,.32);
+  transition:border-color .18s,box-shadow .18s;
+}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan);box-shadow:0 0 0 3px rgba(80,234,213,.09)}
+.empty,.empty-state{line-height:1.7}
+.empty-state{background:rgba(21,36,57,.55);border-color:#3b526e}
+.creator-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:15px}
+.creator-card{min-height:150px;align-items:flex-start}
+.creator-card:hover{border-color:rgba(80,234,213,.38);transform:translateY(-2px)}
+.creator-card .creator-meta{min-width:0;flex:1}
+.creator-card .creator-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.creator-card .creator-actions .btn{padding:8px 11px;font-size:12px}
+.gd-role-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.gd-role{font-size:11px;padding:5px 8px;border-radius:7px;background:#233b56;color:#bcefe8;border:1px solid #3b6275}
+.gd-project-card{position:relative;overflow:hidden}
+.gd-project-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gd-cyan);opacity:.7}
+.gd-project-card[hidden]{display:none!important}
+.gd-project-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.gd-project-meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--gd-muted);font-size:12px;margin-top:12px}
+.gd-status{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:5px 9px;font-size:11px;font-weight:800;border:1px solid transparent}
+.gd-status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.gd-status.seeking{color:#62e7b0;background:rgba(54,191,132,.1);border-color:rgba(54,191,132,.2)}
+.gd-status.development{color:#75baff;background:rgba(73,147,230,.12);border-color:rgba(73,147,230,.2)}
+.gd-status.paused{color:#ffd27b;background:rgba(235,177,71,.1);border-color:rgba(235,177,71,.2)}
+.gd-status.completed{color:#c4a6ff;background:rgba(156,118,230,.12);border-color:rgba(156,118,230,.2)}
+.gd-project-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.gd-project-actions .btn{padding:8px 12px;font-size:12px}
+.gd-filter-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,220px) minmax(150px,180px);gap:10px;margin:12px 0 18px}
+.gd-filter-tools input,.gd-filter-tools select{margin:0}
+.gd-count-line{font-size:12px;color:var(--gd-muted);margin:0 0 12px}
+.gd-stats{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;margin:16px 0 24px;
+}
+.gd-stat{
+  padding:15px 17px;border-radius:13px;
+  border:1px solid rgba(116,151,187,.18);
+  background:rgba(18,32,51,.72);
+}
+.gd-stat strong{display:block;font-size:24px;line-height:1.2;color:var(--gd-cyan)}
+.gd-stat span{font-size:11px;color:var(--gd-muted);font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.gd-modal{
+  position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;
+  padding:18px;background:rgba(3,8,18,.78);backdrop-filter:blur(10px);
+}
+.gd-modal.open{display:flex}
+.gd-modal-panel{
+  width:min(650px,100%);max-height:min(88vh,850px);overflow:auto;
+  padding:clamp(18px,3vw,28px);border-radius:20px;
+  background:linear-gradient(145deg,#172941,#0e1a2c);
+  border:1px solid rgba(92,184,213,.38);box-shadow:0 25px 90px rgba(0,0,0,.48);
+  animation:gdModalIn .2s ease-out;
+}
+@keyframes gdModalIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+.gd-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.gd-modal-head h2{margin:0;font-size:22px}
+.gd-modal-close{width:38px;height:38px;border:1px solid var(--gd-border);border-radius:10px;background:#203650;color:white;font-size:19px}
+.gd-detail-copy{white-space:pre-wrap;overflow-wrap:anywhere;color:#d5e1f1;line-height:1.75}
+.gd-toast{
+  position:fixed;right:22px;bottom:22px;z-index:10050;max-width:min(420px,calc(100vw - 32px));
+  padding:13px 17px;border-radius:12px;background:#173b3c;color:#d9fff7;
+  border:1px solid rgba(80,234,213,.35);box-shadow:var(--gd-shadow);
+  opacity:0;transform:translateY(12px);pointer-events:none;transition:.22s;
+}
+.gd-toast.show{opacity:1;transform:translateY(0)}
+.gd-toast.error{background:#482633;color:#ffe0e5;border-color:rgba(255,113,135,.4)}
+.gd-profile-editor{display:grid;gap:8px;margin-top:18px;padding-top:18px;border-top:1px solid var(--gd-border)}
+.gd-profile-editor label{display:block;margin-top:5px}
+.gd-profile-actions{display:flex;gap:8px;flex-wrap:wrap}
+.gd-char-count{text-align:right;color:var(--gd-muted);font-size:11px;margin-top:-8px}
+.gd-theme-toggle{white-space:nowrap}
+.gd-light-theme{
+  --gd-bg:#edf3fa;--gd-panel:#fff;--gd-panel-raised:#fff;--gd-panel-soft:#e5edf6;
+  --gd-border:#d3dfeb;--gd-text:#17263a;--gd-muted:#60748d;
+  background:#edf3fa;color:#17263a;
+}
+.gd-light-theme .topbar,.gd-light-theme .sidebar{background:rgba(246,250,255,.94);border-color:#d5e0eb}
+.gd-light-theme .card,.gd-light-theme .gd-modal-panel{background:#fff;color:#17263a;border-color:#d4dfeb}
+.gd-light-theme .card p,.gd-light-theme .gd-detail-copy{color:#526780}
+.gd-light-theme input,.gd-light-theme textarea,.gd-light-theme select{background:#f5f8fc;color:#17263a;border-color:#cbd8e6}
+.gd-light-theme .search{background:#f4f8fc;color:#17263a}
+.gd-light-theme .navbtn{color:#41566f}
+.gd-light-theme .navbtn.active{background:#e2f7f4;color:#087e78}
+.gd-light-theme .wallet{background:linear-gradient(135deg,#e2edf8,#fff);color:#17263a}
+.gd-light-theme .gd-stat{background:#fff;border-color:#d4dfeb}
+.gd-light-theme .gd-stat span{color:#60748d}
+.gd-light-theme .gd-modal-close{background:#e9f0f7;color:#17263a;border-color:#d0dce8}
+.gd-light-theme .gd-role{background:#e8f6f4;color:#16776e;border-color:#cce9e5}
+.gd-light-theme .btn.secondary{background:#e5edf6;color:#20344c;border-color:#cbd8e6}
+.gd-light-theme .tag{background:#e6f6f3;color:#14796e;border-color:#cce9e5}
+.gd-light-theme footer{color:#60748d}
+@media(max-width:850px){
+ .main{padding:18px 14px}
+ .sidebar{background:rgba(14,25,42,.96);backdrop-filter:blur(14px)}
+ .gd-filter-tools{grid-template-columns:1fr 1fr}
+ .gd-filter-tools input{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .topbar{height:auto;min-height:62px;padding:10px;gap:8px;flex-wrap:wrap}
+ .topbar .logo{font-size:20px}
+ .topbar .search{order:3;width:100%;max-width:none}
+ .topbar #accountBtn{padding:9px 11px;font-size:12px}
+ .layout{min-height:calc(100vh - 62px)}
+ .sidebar{top:62px}
+ .hero{min-height:250px;border-radius:17px}
+ .hero h1{letter-spacing:-2px}
+ .gd-stats{gap:7px}
+ .gd-stat{padding:12px 9px}
+ .gd-stat strong{font-size:20px}
+ .gd-stat span{font-size:9px;letter-spacing:.2px}
+ .gd-filter-tools{grid-template-columns:1fr}
+ .gd-filter-tools input{grid-column:auto}
+ .gd-modal{padding:10px}
+ .gd-modal-panel{max-height:92vh}
+ .gd-toast{right:12px;bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
 </head>
 <body>
 
@@ -1220,7 +1424,7 @@ startApp();
       subtitle: "Construye algo en equipo",
       symbol: "◇",
       color: "#aa79ff",
-      description: "Crea proyectos con nombre, descripción, portada, imágenes, roles disponibles y objetivos. Cada proyecto tendrá su propia página para organizar a sus participantes.",
+      description: "Publica proyectos con nombre, descripción, estado y roles que necesitas. En esta versión puedes consultar los detalles; las solicitudes y páginas de equipo llegarán después.",
       example: "Podrás publicar que necesitas un decorator, recibir solicitudes, invitar colaboradores y mostrar el progreso del nivel."
     },
     {
@@ -1244,7 +1448,7 @@ startApp();
       subtitle: "Habla con otros creadores",
       symbol: "✉",
       color: "#f16bc9",
-      description: "El apartado de mensajes estará pensado para conversaciones privadas y coordinación de proyectos. Podrás iniciar conversaciones desde ventanas internas.",
+      description: "El apartado está reservado para mensajes privados. El envío y la recepción todavía no están conectados, así que esta función sigue en desarrollo.",
       example: "Podrás hablar sobre una colaboración, compartir información y mantener organizadas tus conversaciones."
     },
     {
@@ -1252,7 +1456,7 @@ startApp();
       subtitle: "Reúne a tu equipo",
       symbol: "♧",
       color: "#31d5c4",
-      description: "Los grupos permitirán reunir a varios usuarios en un mismo espacio. Podrás organizar comunidades, equipos y conversaciones grupales.",
+      description: "Los grupos están planeados para reunir equipos y comunidades. La creación de grupos y sus conversaciones todavía está en desarrollo.",
       example: "Un equipo que esté creando un nivel podrá tener su propio grupo para organizarse."
     },
     {
@@ -1276,7 +1480,7 @@ startApp();
       subtitle: "Personaliza tu experiencia",
       symbol: "✧",
       color: "#d69aff",
-      description: "Tu colección reunirá los cosméticos que hayas conseguido: fondos, marcos de avatar, stickers, fuentes, efectos y otros elementos de personalización.",
+      description: "La colección está planeada para guardar cosméticos y elementos de personalización. El inventario todavía no se guarda en esta versión.",
       example: "Podrás revisar tus objetos y equipar los que quieras utilizar en tu perfil."
     },
     {
@@ -1284,7 +1488,7 @@ startApp();
       subtitle: "Descubre nuevos cosméticos",
       symbol: "✦",
       color: "#f2cc4b",
-      description: "La tienda tendrá artículos cosméticos y una selección rotativa. Podrás utilizar GD Orbs, la moneda virtual de la comunidad.",
+      description: "La tienda está planeada para ofrecer artículos cosméticos. Las GD Orbs y las compras todavía no están activas.",
       example: "Los artículos serán elementos de personalización; las funciones esenciales de la comunidad no dependerán de comprar cosméticos."
     },
     {
@@ -1437,5 +1641,420 @@ startApp();
 })();
 </script>
 
+
+<div class="gd-modal" id="gdDetailModal" aria-hidden="true">
+  <section class="gd-modal-panel" role="dialog" aria-modal="true" aria-labelledby="gdDetailTitle">
+    <div class="gd-modal-head">
+      <h2 id="gdDetailTitle">Detalles</h2>
+      <button class="gd-modal-close" type="button" onclick="gdCloseDetail()" aria-label="Cerrar">×</button>
+    </div>
+    <div id="gdDetailBody" style="margin-top:18px"></div>
+  </section>
+</div>
+<div class="gd-toast" id="gdToast" role="status" aria-live="polite"></div>
+
+
+<script id="gollabd-12-functionality">
+/* ==========================================================
+   GOLLAB-D 1.2 — mejoras de experiencia y vistas
+   Solo utiliza las tablas ya existentes: profiles, projects, posts.
+   Mensajes, grupos, tienda y recompensas siguen pendientes de backend.
+   ========================================================== */
+(function(){
+  "use strict";
+
+  const statusInfo = {
+    seeking:{label:"Buscando colaboradores",className:"seeking"},
+    development:{label:"En desarrollo",className:"development"},
+    paused:{label:"Pausado",className:"paused"},
+    completed:{label:"Completado",className:"completed"}
+  };
+
+  let projectCache12 = [];
+  let creatorCache12 = [];
+  let toastTimer12 = null;
+
+  const byId = id => document.getElementById(id);
+  const safe = value => typeof escapeHTML === "function" ? escapeHTML(value) : String(value ?? "");
+  const formatDate = value => {
+    if(!value) return "Fecha no disponible";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Fecha no disponible" :
+      date.toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"});
+  };
+
+  window.gdToast = function(text,isError){
+    const node = byId("gdToast");
+    if(!node) return;
+    node.textContent = String(text || "");
+    node.classList.toggle("error",Boolean(isError));
+    node.classList.add("show");
+    clearTimeout(toastTimer12);
+    toastTimer12 = setTimeout(()=>node.classList.remove("show"),3200);
+  };
+
+  window.gdOpenDetail = function(title,content){
+    byId("gdDetailTitle").textContent = title || "Detalles";
+    byId("gdDetailBody").innerHTML = content || "";
+    const modal = byId("gdDetailModal");
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden","false");
+    const close = modal.querySelector(".gd-modal-close");
+    if(close) close.focus();
+  };
+
+  window.gdCloseDetail = function(){
+    const modal = byId("gdDetailModal");
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden","true");
+  };
+
+  document.addEventListener("keydown",event=>{
+    if(event.key === "Escape"){
+      window.gdCloseDetail();
+      if(typeof closeProjectModal === "function") closeProjectModal();
+      if(typeof closePostModal === "function") closePostModal();
+    }
+  });
+
+  byId("gdDetailModal").addEventListener("click",event=>{
+    if(event.target === byId("gdDetailModal")) window.gdCloseDetail();
+  });
+
+  // Preferencia visual: se guarda únicamente en este navegador.
+  const themeButton = document.createElement("button");
+  themeButton.type = "button";
+  themeButton.id = "gdThemeToggle";
+  themeButton.className = "btn secondary gd-theme-toggle";
+  themeButton.setAttribute("aria-label","Cambiar tema visual");
+  themeButton.style.padding = "9px 11px";
+  themeButton.style.marginRight = "7px";
+  const topbar = document.querySelector(".topbar");
+  const accountButton = byId("accountBtn");
+  if(topbar && accountButton) topbar.insertBefore(themeButton,accountButton);
+
+  function setTheme(light){
+    document.body.classList.toggle("gd-light-theme",light);
+    themeButton.textContent = light ? "☾ Tema oscuro" : "☼ Tema claro";
+    try{localStorage.setItem("gollabd-theme",light?"light":"dark")}catch(_){}
+  }
+  let savedTheme = "dark";
+  try{savedTheme = localStorage.getItem("gollabd-theme") || "dark"}catch(_){}
+  setTheme(savedTheme === "light");
+  themeButton.addEventListener("click",()=>setTheme(!document.body.classList.contains("gd-light-theme")));
+
+  // Resumen de comunidad con cifras reales; si falla la consulta, no inventa números.
+  const hero = document.querySelector("#home .hero");
+  if(hero && !byId("gdCommunityStats")){
+    const stats = document.createElement("div");
+    stats.id = "gdCommunityStats";
+    stats.className = "gd-stats";
+    stats.innerHTML = '<div class="gd-stat"><strong id="gdStatCreators">—</strong><span>Creadores</span></div><div class="gd-stat"><strong id="gdStatProjects">—</strong><span>Proyectos públicos</span></div><div class="gd-stat"><strong id="gdStatPosts">—</strong><span>Publicaciones</span></div>';
+    hero.insertAdjacentElement("afterend",stats);
+  }
+
+  async function loadCommunityStats(){
+    if(!db) return;
+    const jobs = [
+      ["profiles","gdStatCreators"],
+      ["projects","gdStatProjects"],
+      ["posts","gdStatPosts"]
+    ];
+    await Promise.all(jobs.map(async ([table,id])=>{
+      try{
+        const query = table === "projects"
+          ? db.from(table).select("id",{count:"exact",head:true}).eq("is_public",true)
+          : db.from(table).select("id",{count:"exact",head:true});
+        const {count,error} = await query;
+        if(!error && count !== null && byId(id)) byId(id).textContent = count.toLocaleString("es-MX");
+      }catch(_){}
+    }));
+  }
+
+  // Filtros y tarjetas enriquecidas para los proyectos existentes.
+  const projectTools = document.querySelector("#projects .field-row");
+  if(projectTools && !byId("projectSort")){
+    projectTools.classList.add("gd-filter-tools");
+    const sort = document.createElement("select");
+    sort.id = "projectSort";
+    sort.setAttribute("aria-label","Ordenar proyectos");
+    sort.innerHTML = '<option value="newest">Más recientes</option><option value="oldest">Más antiguos</option><option value="az">Nombre A–Z</option>';
+    projectTools.appendChild(sort);
+    sort.addEventListener("change",renderProjectCards);
+  }
+
+  function renderProjectCards(){
+    const list = byId("projectList");
+    if(!list) return;
+    const query = (byId("projectFilterText")?.value || "").trim().toLocaleLowerCase("es");
+    const status = byId("projectFilterStatus")?.value || "";
+    const sort = byId("projectSort")?.value || "newest";
+    const results = projectCache12.filter(project=>{
+      const text = [project.title,project.description,project.profiles?.username,(project.required_roles||[]).join(" ")]
+        .join(" ").toLocaleLowerCase("es");
+      return (!query || text.includes(query)) && (!status || project.status === status);
+    });
+    results.sort((a,b)=>{
+      if(sort === "az") return String(a.title||"").localeCompare(String(b.title||""),"es");
+      const diff = new Date(a.created_at||0)-new Date(b.created_at||0);
+      return sort === "oldest" ? diff : -diff;
+    });
+    const countLine = byId("gdProjectCount");
+    if(countLine) countLine.textContent = results.length + (results.length === 1 ? " proyecto visible" : " proyectos visibles");
+    if(!results.length){
+      list.innerHTML = '<div class="empty-state"><strong>No encontramos proyectos</strong><br>Prueba cambiando el texto o el estado del filtro.</div>';
+      return;
+    }
+    list.innerHTML = results.map(project=>{
+      const statusData = statusInfo[project.status] || {label:project.status || "Sin estado",className:"paused"};
+      const roles = Array.isArray(project.required_roles) ? project.required_roles : [];
+      return '<article class="card gd-project-card" style="margin-bottom:13px">' +
+        '<div class="gd-project-top"><span class="gd-status '+statusData.className+'">'+safe(statusData.label)+'</span><span class="muted" style="font-size:11px">'+safe(formatDate(project.created_at))+'</span></div>' +
+        '<h3 style="margin:13px 0 5px">'+safe(project.title)+'</h3>' +
+        '<p>'+safe(project.description || "Este proyecto todavía no tiene descripción.")+'</p>' +
+        '<div class="gd-project-meta"><span>◉ '+safe(project.profiles?.username || "Creador")+'</span><span>▣ '+roles.length+' roles solicitados</span></div>' +
+        (roles.length ? '<div class="gd-role-list">'+roles.slice(0,12).map(role=>'<span class="gd-role">'+safe(role)+'</span>').join("")+'</div>' : "") +
+        '<div class="gd-project-actions"><button class="btn secondary" type="button" onclick="gdShowProject(\''+safe(project.id)+'\')">Ver detalles</button></div>' +
+        '</article>';
+    }).join("");
+  }
+
+  window.gdShowProject = function(id){
+    const project = projectCache12.find(item=>String(item.id)===String(id));
+    if(!project) return;
+    const statusData = statusInfo[project.status] || {label:project.status || "Sin estado",className:"paused"};
+    const roles = Array.isArray(project.required_roles) ? project.required_roles : [];
+    const content =
+      '<span class="gd-status '+statusData.className+'">'+safe(statusData.label)+'</span>' +
+      '<p class="gd-detail-copy" style="margin-top:15px">'+safe(project.description || "Este proyecto todavía no tiene descripción.")+'</p>' +
+      '<div class="gd-project-meta"><span>Creado por <strong>'+safe(project.profiles?.username || "Creador")+'</strong></span><span>'+safe(formatDate(project.created_at))+'</span></div>' +
+      '<h3 style="margin:22px 0 8px">Colaboradores que busca</h3>' +
+      (roles.length ? '<div class="gd-role-list">'+roles.map(role=>'<span class="gd-role">'+safe(role)+'</span>').join("")+'</div>' : '<p class="muted">El creador no indicó roles específicos.</p>') +
+      '<p class="muted" style="font-size:12px;margin-top:20px">Las solicitudes de colaboración se habilitarán cuando se implemente ese módulo.</p>';
+    window.gdOpenDetail(project.title,content);
+  };
+
+  window.loadProjects = async function(){
+    const container = byId("projectList");
+    const side = byId("sideProjects");
+    if(!container) return;
+    if(!db){
+      container.innerHTML = '<div class="empty-state">Conecta Supabase para mostrar proyectos reales.</div>';
+      if(side) side.textContent = "Conecta Supabase para cargar proyectos.";
+      return;
+    }
+    container.innerHTML = '<div class="empty">Cargando proyectos...</div>';
+    try{
+      const {data,error} = await db.from("projects")
+        .select("id,title,description,status,required_roles,created_at,profiles(username)")
+        .eq("is_public",true).order("created_at",{ascending:false}).limit(60);
+      if(error) throw error;
+      projectCache12 = data || [];
+      if(side){
+        side.innerHTML = projectCache12.slice(0,4).map(project=>
+          '<p><strong>'+safe(project.title)+'</strong><br><span class="muted">'+safe(statusInfo[project.status]?.label || project.status || "Sin estado")+'</span></p>'
+        ).join("") || '<span class="muted">Todavía no hay proyectos.</span>';
+      }
+      renderProjectCards();
+      const explore = byId("exploreList");
+      if(explore) explore.innerHTML = '<div class="empty-state">Usa el buscador superior para encontrar proyectos y creadores.</div>';
+    }catch(error){
+      container.innerHTML = '<div class="empty-state">No se pudieron cargar los proyectos. '+safe(error.message || "")+'</div>';
+      if(side) side.textContent = "No se pudieron cargar los proyectos.";
+    }
+  };
+
+  byId("projectFilterText")?.addEventListener("input",renderProjectCards);
+  byId("projectFilterStatus")?.addEventListener("change",renderProjectCards);
+  if(projectTools){
+    const count = document.createElement("p");
+    count.id = "gdProjectCount";
+    count.className = "gd-count-line";
+    projectTools.insertAdjacentElement("afterend",count);
+  }
+
+  // Perfiles: búsqueda en caché y ficha pública de lectura.
+  window.loadCreators = async function(){
+    const container = byId("creatorList");
+    if(!container) return;
+    if(!db){
+      container.innerHTML = '<div class="empty-state">Conecta con Gollab-D para descubrir creadores.</div>';
+      return;
+    }
+    container.innerHTML = '<div class="empty">Cargando creadores...</div>';
+    try{
+      const {data,error} = await db.from("profiles")
+        .select("id,username,gd_username,bio,created_at")
+        .order("created_at",{ascending:false}).limit(100);
+      if(error) throw error;
+      creatorCache12 = data || [];
+      renderCreatorCards();
+    }catch(error){
+      container.innerHTML = '<div class="empty-state">No se pudieron cargar los perfiles. '+safe(error.message || "")+'</div>';
+    }
+  };
+
+  function renderCreatorCards(){
+    const container = byId("creatorList");
+    if(!container) return;
+    const query = (byId("creatorFilter")?.value || "").trim().toLocaleLowerCase("es");
+    const results = creatorCache12.filter(person=>
+      [person.username,person.gd_username,person.bio].some(value=>
+        String(value || "").toLocaleLowerCase("es").includes(query)
+      )
+    );
+    if(!results.length){
+      container.innerHTML = '<div class="empty-state">No encontramos creadores con esa búsqueda.</div>';
+      return;
+    }
+    container.innerHTML = '<p class="gd-count-line">'+results.length+(results.length===1?" creador encontrado":" creadores encontrados")+'</p><div class="creator-grid">'+
+      results.map(person=>
+        '<article class="card creator-card"><div class="avatar">'+safe((person.username || "?").slice(0,1).toUpperCase())+'</div><div class="creator-meta"><h3>'+safe(person.username || "Creador")+'</h3><span class="muted" style="font-size:12px">GD: '+safe(person.gd_username || "Sin usuario vinculado")+'</span><p>'+safe(person.bio || "Este creador todavía no ha añadido una biografía.")+'</p><div class="creator-actions"><button class="btn secondary" type="button" onclick="gdShowCreator(\''+safe(person.id)+'\')">Ver perfil</button></div></div></article>'
+      ).join("")+'</div>';
+  }
+
+  window.gdShowCreator = function(id){
+    const person = creatorCache12.find(item=>String(item.id)===String(id));
+    if(!person) return;
+    const content =
+      '<div class="posthead"><div class="avatar" style="width:58px;height:58px;font-size:22px">'+safe((person.username || "?").slice(0,1).toUpperCase())+'</div><div><h3 style="margin:0">'+safe(person.username || "Creador")+'</h3><span class="muted">Geometry Dash: '+safe(person.gd_username || "No vinculado")+'</span></div></div>'+
+      '<h3 style="margin:22px 0 8px">Biografía</h3><p class="gd-detail-copy">'+safe(person.bio || "Este creador todavía no ha escrito una biografía.")+'</p>'+
+      '<p class="muted" style="font-size:12px;margin-top:20px">Miembro desde '+safe(formatDate(person.created_at))+'</p>';
+    window.gdOpenDetail("Perfil de creador",content);
+  };
+  byId("creatorFilter")?.addEventListener("input",renderCreatorCards);
+
+  // Perfil propio con edición en línea de los campos que ya existen.
+  window.loadProfile = async function(){
+    const container = byId("profileContent");
+    if(!container) return;
+    if(!currentUser){
+      container.innerHTML = '<div class="empty-state">Inicia sesión para ver y editar tu perfil.</div>';
+      return;
+    }
+    if(!db){
+      container.innerHTML = '<div class="empty-state">No se pudo conectar con la base de datos.</div>';
+      return;
+    }
+    container.innerHTML = '<div class="empty">Cargando tu perfil...</div>';
+    try{
+      const {data,error} = await db.from("profiles")
+        .select("username,gd_username,bio,created_at")
+        .eq("id",currentUser.id).single();
+      if(error) throw error;
+      container.innerHTML =
+        '<div class="card" style="max-width:760px"><div class="posthead"><div class="avatar" style="width:72px;height:72px;font-size:27px">'+safe((data.username || "?").slice(0,1).toUpperCase())+'</div><div><span class="tag">Mi perfil</span><h2 style="margin:7px 0 0">'+safe(data.username || "Creador")+'</h2><span class="muted">Miembro desde '+safe(formatDate(data.created_at))+'</span></div></div>'+
+        '<div style="margin-top:22px"><span class="muted">Usuario de Geometry Dash</span><p style="margin:4px 0 16px"><strong>'+safe(data.gd_username || "No vinculado")+'</strong></p><span class="muted">Biografía</span><p class="gd-detail-copy">'+safe(data.bio || "Aún no has escrito una biografía.")+'</p></div>'+
+        '<form id="gdProfileForm" class="gd-profile-editor"><h3>Editar información</h3><label for="gdProfileGame">Usuario de Geometry Dash</label><input id="gdProfileGame" maxlength="30" value="'+safe(data.gd_username || "")+'" placeholder="Tu usuario de GD"><label for="gdProfileBio">Biografía</label><textarea id="gdProfileBio" maxlength="300" rows="4" placeholder="Cuéntale algo a la comunidad...">'+safe(data.bio || "")+'</textarea><div class="gd-char-count"><span id="gdBioCount">'+(data.bio || "").length+'</span>/300</div><div class="gd-profile-actions"><button class="btn" type="submit" id="gdSaveProfile">Guardar perfil</button><button class="btn secondary" type="button" id="gdCancelProfile">Cancelar</button></div><div id="gdProfileMessage" class="notice hidden"></div></form></div>';
+      const bio = byId("gdProfileBio");
+      bio.addEventListener("input",()=>byId("gdBioCount").textContent=bio.value.length);
+      byId("gdCancelProfile").addEventListener("click",()=>window.loadProfile());
+      byId("gdProfileForm").addEventListener("submit",async event=>{
+        event.preventDefault();
+        const button = byId("gdSaveProfile");
+        const message = byId("gdProfileMessage");
+        button.disabled = true;
+        button.textContent = "Guardando...";
+        try{
+          const {error:updateError} = await db.from("profiles").update({
+            gd_username:byId("gdProfileGame").value.trim(),
+            bio:bio.value.trim()
+          }).eq("id",currentUser.id);
+          if(updateError) throw updateError;
+          window.gdToast("Tu perfil se actualizó correctamente.");
+          await window.loadProfile();
+        }catch(error){
+          message.textContent = "No se pudo guardar: "+(error.message || "Error desconocido");
+          message.classList.remove("hidden");
+        }finally{
+          button.disabled = false;
+          button.textContent = "Guardar perfil";
+        }
+      });
+    }catch(error){
+      container.innerHTML = '<div class="empty-state">No se pudo cargar el perfil. '+safe(error.message || "")+'</div>';
+    }
+  };
+
+  // Contador de caracteres de publicaciones.
+  const postText = byId("postContent");
+  if(postText && !byId("gdPostCount")){
+    const counter = document.createElement("div");
+    counter.id = "gdPostCount";
+    counter.className = "gd-char-count";
+    counter.textContent = "0/3000";
+    postText.insertAdjacentElement("afterend",counter);
+    postText.addEventListener("input",()=>counter.textContent=postText.value.length+"/3000");
+  }
+
+  // Cierre de modales al pulsar fuera de su contenido.
+  ["projectModal","postModal"].forEach(id=>{
+    const modal = byId(id);
+    if(!modal) return;
+    modal.addEventListener("click",event=>{
+      if(event.target === modal){
+        if(id === "projectModal" && typeof closeProjectModal === "function") closeProjectModal();
+        if(id === "postModal" && typeof closePostModal === "function") closePostModal();
+      }
+    });
+  });
+
+  // Cambia los mensajes genéricos por estados transparentes de funciones pendientes.
+  const pendingCopy = {
+    messages:["Mensajes privados","La interfaz está reservada para conversaciones entre creadores. El envío y la recepción de mensajes todavía no están conectados a una tabla de mensajes."],
+    groups:["Grupos y equipos","Aquí se organizarán equipos y conversaciones grupales. La creación de grupos y sus miembros todavía no tienen persistencia en la base de datos."],
+    collection:["Tu colección","Los espacios de cosméticos están preparados como parte del diseño. El inventario y el equipamiento todavía no están conectados a datos guardados."],
+    shop:["Tienda de GD Orbs","La tienda todavía no realiza compras ni descuenta monedas. El catálogo y la cartera se habilitarán cuando exista un sistema seguro de saldo y transacciones."],
+    rewards:["Progreso y recompensas","La experiencia, los logros y las GD Orbs todavía no se calculan ni se otorgan automáticamente."]
+  };
+  Object.entries(pendingCopy).forEach(([page,copy])=>{
+    const section = byId(page);
+    if(!section) return;
+    const card = section.querySelector(".card");
+    if(card){
+      const heading = card.querySelector("h3");
+      const paragraph = card.querySelector("p");
+      if(heading) heading.textContent = copy[0];
+      if(paragraph) paragraph.textContent = copy[1];
+      let note = card.querySelector(".gd-pending-note");
+      if(!note){
+        note = document.createElement("span");
+        note.className = "tag gd-pending-note";
+        note.textContent = "En desarrollo · Sin datos ficticios";
+        card.appendChild(note);
+      }
+    }
+  });
+
+  // Estadísticas y recarga con la sesión ya inicializada.
+  loadCommunityStats();
+  if(db){
+    window.loadProjects();
+    if(byId("creators")?.classList.contains("active")) window.loadCreators();
+  }
+
+  // Asegura que los botones de creación expliquen por qué requieren sesión.
+  const originalNewProject = window.newProject;
+  if(typeof originalNewProject === "function"){
+    window.newProject = function(){
+      if(!currentUser){
+        window.gdToast("Inicia sesión para crear un proyecto.",true);
+        return showAuth();
+      }
+      return originalNewProject();
+    };
+  }
+  const originalOpenPost = window.openPostModal;
+  if(typeof originalOpenPost === "function"){
+    window.openPostModal = function(){
+      if(!currentUser){
+        window.gdToast("Inicia sesión para publicar.",true);
+        return showAuth();
+      }
+      return originalOpenPost();
+    };
+  }
+})();
+</script>
 </body>
 </html>
