@@ -282,7 +282,7 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
       <div id="feedList"><div class="empty">Cargando publicaciones...</div></div>
     </div>
     <div>
-      <div class="wallet"><span class="muted">Tu cartera</span><br><strong>0 GD Orbs</strong><p class="muted">Las recompensas llegarán con el sistema de progresión.</p></div>
+      <div class="wallet" id="homeWallet"><span class="muted">Tu cartera</span><br><strong>— GD Orbs</strong><p class="muted">Participa y gana recompensas.</p></div>
       <div class="card" style="margin-top:13px"><h3>Proyectos recientes</h3><div id="sideProjects" class="muted">Cargando...</div></div>
     </div>
   </div>
@@ -455,19 +455,21 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
   </div>
 </div>
 <section class="page" id="collection">
-  <div class="sectionhead"><h2>Mi colección</h2></div>
-  <div class="card"><h3>Personaliza Gollab-D</h3><p>Temas, fondos, tipografías, stickers, marcos y efectos. Los objetos se desbloquearán mediante participación y logros, sin compras con dinero real.</p><span class="tag">Sistema en desarrollo</span></div>
+  <div class="sectionhead"><h2>Mi colección</h2><button class="btn secondary" onclick="loadCollection()">Actualizar</button></div>
+  <p class="muted">Equipa los cosméticos que hayas conseguido en la tienda.</p>
+  <div id="collectionList"><div class="empty">Inicia sesión para ver tu colección.</div></div>
 </section>
 
 <section class="page" id="shop">
-  <div class="sectionhead"><h2>Tienda de GD Orbs</h2></div>
-  <div class="wallet"><span class="muted">Saldo disponible</span><br><strong>0 GD Orbs</strong></div>
-  <div class="card" style="margin-top:14px"><h3>Próximamente</h3><p>Objetos rotativos, temas y personalizaciones que podrás conseguir con GD Orbs ganados en la comunidad.</p></div>
+  <div class="sectionhead"><h2>Tienda de GD Orbs</h2><button class="btn secondary" onclick="loadShop()">Actualizar</button></div>
+  <div class="wallet" id="shopWallet"><span class="muted">Saldo disponible</span><br><strong>— GD Orbs</strong></div>
+  <p class="muted">Todos los artículos se consiguen con GD Orbs virtuales; no hay compras con dinero real.</p>
+  <div id="shopList"><div class="empty">Inicia sesión para visitar la tienda.</div></div>
 </section>
 
 <section class="page" id="rewards">
-  <div class="sectionhead"><h2>Recompensas</h2></div>
-  <div class="card"><h3>Nivel 1 · Nuevo creador</h3><p>Tu progreso, experiencia, antigüedad y logros aparecerán aquí.</p><span class="tag">Sistema en desarrollo</span></div>
+  <div class="sectionhead"><h2>Recompensas</h2><button class="btn secondary" onclick="loadRewards()">Actualizar</button></div>
+  <div id="rewardsContent"><div class="empty">Inicia sesión para consultar tu progreso.</div></div>
 </section>
 
 <section class="page" id="notifications">
@@ -558,6 +560,9 @@ function go(page) {
   if (page === "creators") loadCreators();
   if (page === "messages") loadConversations();
   if (page === "groups") loadGroups();
+  if (page === "collection") loadCollection();
+  if (page === "shop") loadShop();
+  if (page === "rewards") loadRewards();
 }
 
 document.querySelectorAll(".navbtn[data-page]").forEach(button => {
@@ -1257,6 +1262,78 @@ async function sendGroupMessage(event){
   });
   if(error){alert("No se pudo enviar: "+error.message);return;}
   await openGroup(window.gollabdActiveGroup);
+}
+
+async function loadWallet(){
+  if(!currentUser)return null;
+  const {data,error}=await db.from("gollabd_wallets").select("xp,orbs,level")
+    .eq("user_id",currentUser.id).maybeSingle();
+  if(error)return null;
+  window.gollabdWallet=data||{xp:0,orbs:0,level:1};
+  const wallet=window.gollabdWallet;
+  ["homeWallet","shopWallet"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.innerHTML=`<span class="muted">Saldo disponible</span><br><strong>${wallet.orbs} GD Orbs</strong><p class="muted">Nivel ${wallet.level} · ${wallet.xp} XP</p>`;
+  });
+  return wallet;
+}
+async function loadShop(){
+  const box=document.getElementById("shopList");
+  if(!currentUser){box.innerHTML='<div class="empty">Inicia sesión para usar la tienda.</div>';return;}
+  const wallet=await loadWallet();
+  const [{data,error},{data:owned}] = await Promise.all([
+    db.from("gollabd_cosmetics").select("id,name,description,cosmetic_type,rarity,price_orbs").eq("active",true).order("price_orbs"),
+    db.from("gollabd_inventory").select("cosmetic_id").eq("user_id",currentUser.id)
+  ]);
+  if(error){box.innerHTML='<div class="empty">No se pudo cargar la tienda: '+escapeHTML(error.message)+'</div>';return;}
+  const have=new Set((owned||[]).map(x=>x.cosmetic_id));
+  box.innerHTML=(data||[]).map(item=>`
+    <article class="card" style="margin:10px 0">
+      <span class="tag">${escapeHTML(item.rarity)}</span>
+      <h3>${escapeHTML(item.name)}</h3><p>${escapeHTML(item.description)}</p>
+      <p class="muted">${escapeHTML(item.cosmetic_type)} · ${item.price_orbs} GD Orbs</p>
+      ${have.has(item.id)?'<span class="tag">En tu colección</span>':`<button class="btn" onclick="purchaseCosmetic('${escapeHTML(item.id)}')">${wallet&&wallet.orbs>=item.price_orbs?"Conseguir":"Saldo insuficiente"}</button>`}
+    </article>`).join("")||'<div class="empty">La tienda está vacía por ahora.</div>';
+}
+async function purchaseCosmetic(id){
+  if(!currentUser)return showAuth();
+  const {data,error}=await db.rpc("gollabd_purchase_cosmetic",{p_cosmetic_id:id});
+  if(error){alert("No se pudo completar la compra: "+error.message);return;}
+  if(!data){alert("No tienes suficientes GD Orbs o ya tienes este artículo.");return;}
+  await Promise.all([loadWallet(),loadShop(),loadCollection()]);
+}
+async function loadCollection(){
+  const box=document.getElementById("collectionList");
+  if(!currentUser){box.innerHTML='<div class="empty">Inicia sesión para ver tu colección.</div>';return;}
+  const {data,error}=await db.from("gollabd_inventory")
+    .select("id,cosmetic_id,equipped,purchased_at,gollabd_cosmetics(name,description,cosmetic_type,rarity)")
+    .eq("user_id",currentUser.id).order("purchased_at",{ascending:false});
+  if(error){box.innerHTML='<div class="empty">No se pudo cargar la colección: '+escapeHTML(error.message)+'</div>';return;}
+  box.innerHTML=(data||[]).length?data.map(item=>`
+    <article class="card" style="margin:10px 0">
+      <span class="tag">${escapeHTML(item.gollabd_cosmetics?.rarity||"")}</span>
+      <h3>${escapeHTML(item.gollabd_cosmetics?.name||item.cosmetic_id)}</h3>
+      <p>${escapeHTML(item.gollabd_cosmetics?.description||"")}</p>
+      <p class="muted">${escapeHTML(item.gollabd_cosmetics?.cosmetic_type||"Cosmético")}</p>
+      ${item.equipped?'<span class="tag">Equipado</span>':`<button class="btn" onclick="equipCosmetic('${escapeHTML(item.cosmetic_id)}')">Equipar</button>`}
+    </article>`).join(""):'<div class="empty">Tu colección está vacía. Visita la tienda para conseguir tu primer objeto.</div>';
+}
+async function equipCosmetic(id){
+  const {data,error}=await db.rpc("gollabd_equip_cosmetic",{p_cosmetic_id:id});
+  if(error||!data){alert("No se pudo equipar este objeto.");return;}
+  await loadCollection();
+}
+async function loadRewards(){
+  const box=document.getElementById("rewardsContent");
+  if(!currentUser){box.innerHTML='<div class="empty">Inicia sesión para consultar tu progreso.</div>';return;}
+  const wallet=await loadWallet();
+  const {data,error}=await db.from("gollabd_reward_events")
+    .select("event_type,xp_awarded,orbs_awarded,created_at")
+    .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+  if(error){box.innerHTML='<div class="empty">No se pudo cargar el progreso: '+escapeHTML(error.message)+'</div>';return;}
+  box.innerHTML=`<div class="wallet"><span class="muted">Tu progreso</span><br><strong>Nivel ${wallet?.level||1}</strong><p>${wallet?.xp||0} XP · ${wallet?.orbs||0} GD Orbs</p></div>
+    <div class="sectionhead"><h3>Historial de recompensas</h3></div>
+    ${(data||[]).length?data.map(e=>`<article class="card" style="margin:8px 0"><strong>${escapeHTML(e.event_type)}</strong><p>+${e.xp_awarded} XP · +${e.orbs_awarded} GD Orbs</p><small class="muted">${new Date(e.created_at).toLocaleString("es-MX")}</small></article>`).join(""):'<div class="empty">Aún no hay recompensas. Publica avances, crea proyectos y participa en la comunidad.</div>'}`;
 }
 
 async function loadNotifications() {
