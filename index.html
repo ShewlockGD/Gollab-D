@@ -2424,17 +2424,48 @@ function fileKind(file){const t=file.type||"";return t.startsWith("image/")?"ima
 function addProjectUploadUI(){
  const form=$("projectForm");if(!form||$("gdProjectFiles"))return;
  const actions=form.querySelector(".project-form-actions");
- const box=document.createElement("div");box.className="gd-project-upload";
- box.innerHTML='<strong>Imágenes y videos del proyecto</strong><p class="muted">Añade capturas, avances o videos cortos. Puedes seleccionar varios.</p><input id="gdProjectFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"><div id="gdProjectPreview" class="gd-project-gallery"></div>';
+ const box=document.createElement("div");box.className="gd-project-upload gd13-upload";
+ box.innerHTML='<strong>Archivos del proyecto</strong><p class="muted">Añade capturas, avances o videos. Puedes seleccionar varios, ordenarlos y quitar los que no quieras.</p>'+
+  '<input id="gdProjectFiles" class="gd13-hidden-input" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime">'+
+  '<div id="gdProjectDropzone" class="gd13-dropzone" role="button" tabindex="0" aria-label="Añadir imágenes y videos al proyecto"><span class="gd13-drop-icon">＋</span><strong>Arrastra tus imágenes y videos aquí</strong><small>O selecciona varios archivos · hasta 10 archivos · 100 MB cada uno</small><button type="button" class="btn secondary" id="gdProjectChoose">＋ Añadir archivos</button></div>'+
+  '<div id="gdProjectPreview" class="gd13-preview"></div>';
  form.insertBefore(box,actions||null);
- $("gdProjectFiles").addEventListener("change",()=>{
-  projectFiles=Array.from($("gdProjectFiles").files||[]);
-  const invalid=projectFiles.find(f=>!fileKind(f)||f.size>100*1024*1024);
-  if(invalid){projectFiles=[];$("gdProjectFiles").value="";$("gdProjectPreview").innerHTML="";toast("Usa imágenes o videos de hasta 100 MB cada uno.",true);return;}
-  $("gdProjectPreview").innerHTML=projectFiles.map(f=>{
-   const url=URL.createObjectURL(f);
-   return fileKind(f)==="image"?'<img src="'+url+'" alt="Vista previa">':'<video muted playsinline src="'+url+'"></video>';
+ const input=$("gdProjectFiles"),drop=$("gdProjectDropzone"),preview=$("gdProjectPreview");
+ let previewUrls=[];
+ function drawProjectFiles(){
+  previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls=[];
+  preview.innerHTML=projectFiles.map((file,index)=>{
+   const url=URL.createObjectURL(file);previewUrls.push(url);
+   const visual=fileKind(file)==="image"?'<img src="'+url+'" alt="Vista previa de '+esc(file.name)+'">':'<video muted playsinline src="'+url+'"></video>';
+   return '<div class="gd13-preview-item">'+visual+'<div class="gd13-preview-name">'+esc(file.name)+'</div><div class="gd13-preview-actions">'+
+    '<button type="button" data-project-file-action="up" data-index="'+index+'" '+(index===0?"disabled":"")+' aria-label="Mover antes">↑</button>'+
+    '<button type="button" data-project-file-action="down" data-index="'+index+'" '+(index===projectFiles.length-1?"disabled":"")+' aria-label="Mover después">↓</button>'+
+    '<button type="button" data-project-file-action="remove" data-index="'+index+'" aria-label="Quitar archivo">✕</button></div></div>';
   }).join("");
+ }
+ function addFiles(files){
+  const incoming=Array.from(files||[]);if(!incoming.length)return;
+  const next=projectFiles.concat(incoming);
+  if(next.length>10){toast("Puedes añadir hasta 10 archivos por proyecto.",true);return;}
+  const invalid=next.find(f=>!fileKind(f)||f.size>100*1024*1024);
+  if(invalid){toast("Usa imágenes o videos permitidos de hasta 100 MB cada uno: "+invalid.name,true);return;}
+  projectFiles=next;drawProjectFiles();
+ }
+ $("gdProjectChoose").addEventListener("click",e=>{e.stopPropagation();input.click();});
+ drop.addEventListener("click",e=>{if(e.target.id!=="gdProjectChoose")input.click();});
+ drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();}});
+ input.addEventListener("change",()=>{addFiles(input.files);input.value="";});
+ ["dragenter","dragover"].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add("is-over");}));
+ ["dragleave","drop"].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove("is-over");}));
+ drop.addEventListener("drop",e=>addFiles(e.dataTransfer?.files));
+ preview.addEventListener("click",e=>{
+  const button=e.target.closest("[data-project-file-action]");if(!button)return;
+  const i=Number(button.dataset.index),action=button.dataset.projectFileAction;
+  if(!Number.isInteger(i)||!projectFiles[i])return;
+  if(action==="remove")projectFiles.splice(i,1);
+  if(action==="up"&&i>0)[projectFiles[i-1],projectFiles[i]]=[projectFiles[i],projectFiles[i-1]];
+  if(action==="down"&&i<projectFiles.length-1)[projectFiles[i+1],projectFiles[i]]=[projectFiles[i],projectFiles[i+1]];
+  drawProjectFiles();
  });
  form.addEventListener("submit",async event=>{
   event.preventDefault();event.stopImmediatePropagation();
@@ -2457,7 +2488,7 @@ function addProjectUploadUI(){
     mediaRows.push({project_id:projectId,owner_id:currentUser.id,bucket_id:BUCKET,object_path:path,file_name:f.name,mime_type:f.type||"application/octet-stream",media_type:fileKind(f),position:i});
    }
    if(mediaRows.length){const {error:mediaError}=await db.from("project_media").insert(mediaRows);if(mediaError)throw mediaError;}
-   projectFiles=[];form.reset();$("gdProjectPreview").innerHTML="";
+   projectFiles=[];form.reset();drawProjectFiles();
    msg.textContent="Proyecto creado correctamente.";msg.classList.remove("hidden");
    await window.loadProjects();
    setTimeout(()=>closeProjectModal(),700);
