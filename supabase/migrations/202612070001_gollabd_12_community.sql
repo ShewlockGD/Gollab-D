@@ -121,6 +121,46 @@ create table if not exists public.group_messages (
   created_at timestamptz not null default now()
 );
 
+
+-- Al crear una conversación o grupo, el creador queda inscrito automáticamente.
+create or replace function public.gollabd_add_conversation_creator()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.conversation_members (conversation_id, user_id)
+  values (new.id, new.created_by)
+  on conflict do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists gollabd_conversation_creator_member on public.conversations;
+create trigger gollabd_conversation_creator_member
+after insert on public.conversations
+for each row execute function public.gollabd_add_conversation_creator();
+
+create or replace function public.gollabd_add_group_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.group_members (group_id, user_id, role)
+  values (new.id, new.owner_id, 'owner')
+  on conflict do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists gollabd_group_owner_member on public.community_groups;
+create trigger gollabd_group_owner_member
+after insert on public.community_groups
+for each row execute function public.gollabd_add_group_owner();
+
 -- Índices para consultas habituales.
 create index if not exists posts_created_at_idx on public.posts(created_at desc);
 create index if not exists post_comments_post_created_idx on public.post_comments(post_id, created_at);
@@ -187,12 +227,12 @@ create policy "Conversation creator adds members" on public.conversation_members
 drop policy if exists "Members read direct messages" on public.direct_messages;
 create policy "Members read direct messages" on public.direct_messages for select
   using (exists (select 1 from public.conversation_members cm
-    where cm.conversation_id = conversation_id and cm.user_id = auth.uid()));
+    where cm.conversation_id = direct_messages.conversation_id and cm.user_id = auth.uid()));
 drop policy if exists "Members send direct messages" on public.direct_messages;
 create policy "Members send direct messages" on public.direct_messages for insert
   with check (sender_id = auth.uid() and exists (
     select 1 from public.conversation_members cm
-    where cm.conversation_id = conversation_id and cm.user_id = auth.uid()
+    where cm.conversation_id = direct_messages.conversation_id and cm.user_id = auth.uid()
   ));
 drop policy if exists "Authors delete own direct messages" on public.direct_messages;
 create policy "Authors delete own direct messages" on public.direct_messages for delete
@@ -228,12 +268,12 @@ create policy "Users leave groups" on public.group_members for delete
 drop policy if exists "Members read group messages" on public.group_messages;
 create policy "Members read group messages" on public.group_messages for select
   using (exists (select 1 from public.group_members gm
-    where gm.group_id = group_id and gm.user_id = auth.uid()));
+    where gm.group_id = group_messages.group_id and gm.user_id = auth.uid()));
 drop policy if exists "Members send group messages" on public.group_messages;
 create policy "Members send group messages" on public.group_messages for insert
   with check (author_id = auth.uid() and exists (
     select 1 from public.group_members gm
-    where gm.group_id = group_id and gm.user_id = auth.uid()
+    where gm.group_id = group_messages.group_id and gm.user_id = auth.uid()
   ));
 
 commit;
