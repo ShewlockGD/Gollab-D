@@ -337,6 +337,210 @@ create trigger gollabd_new_follow_notification
 after insert on public.user_follows
 for each row execute function public.gollabd_notify_new_follow();
 
+
+-- Progresión, GD Orbs y cosméticos virtuales (sin compras con dinero real).
+create table if not exists public.gollabd_wallets (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  xp integer not null default 0 check (xp >= 0),
+  orbs integer not null default 0 check (orbs >= 0),
+  level integer not null default 1 check (level >= 1),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.gollabd_reward_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  event_type text not null,
+  source_id uuid not null,
+  xp_awarded integer not null default 0,
+  orbs_awarded integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique(user_id,event_type,source_id)
+);
+create table if not exists public.gollabd_cosmetics (
+  id text primary key,
+  name text not null,
+  description text not null default '',
+  cosmetic_type text not null check (cosmetic_type in ('theme','frame','badge','font','sticker')),
+  rarity text not null default 'common' check (rarity in ('common','rare','epic','legendary')),
+  price_orbs integer not null default 0 check (price_orbs >= 0),
+  config jsonb not null default '{}'::jsonb,
+  active boolean not null default true
+);
+create table if not exists public.gollabd_inventory (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  cosmetic_id text not null references public.gollabd_cosmetics(id) on delete cascade,
+  equipped boolean not null default false,
+  purchased_at timestamptz not null default now(),
+  unique(user_id,cosmetic_id)
+);
+
+alter table public.gollabd_wallets enable row level security;
+alter table public.gollabd_reward_events enable row level security;
+alter table public.gollabd_cosmetics enable row level security;
+alter table public.gollabd_inventory enable row level security;
+drop policy if exists "Users read own wallet" on public.gollabd_wallets;
+create policy "Users read own wallet" on public.gollabd_wallets for select using (user_id = auth.uid());
+drop policy if exists "Users read own reward history" on public.gollabd_reward_events;
+create policy "Users read own reward history" on public.gollabd_reward_events for select using (user_id = auth.uid());
+drop policy if exists "Cosmetics catalog is public" on public.gollabd_cosmetics;
+create policy "Cosmetics catalog is public" on public.gollabd_cosmetics for select using (active = true);
+drop policy if exists "Users read own inventory" on public.gollabd_inventory;
+create policy "Users read own inventory" on public.gollabd_inventory for select using (user_id = auth.uid());
+
+insert into public.gollabd_cosmetics(id,name,description,cosmetic_type,rarity,price_orbs,config)
+values
+ ('theme-stereo','Stereo Dawn','Tema clásico inspirado en los primeros niveles.','theme','common',0,'{"theme":"stereo"}'),
+ ('theme-neon','Neon Pulse','Colores eléctricos para tu espacio.','theme','rare',60,'{"theme":"neon"}'),
+ ('theme-sunset','Sunset Grid','Tonos cálidos y geométricos.','theme','rare',75,'{"theme":"sunset"}'),
+ ('frame-cyan','Marco Cian','Un marco brillante para tu avatar.','frame','common',35,'{"frame":"cyan"}'),
+ ('frame-gold','Marco Dorado','Un marco de rareza épica.','frame','epic',150,'{"frame":"gold"}'),
+ ('badge-builder','Insignia Builder','Insignia para creadores activos.','badge','rare',90,'{"badge":"builder"}'),
+ ('sticker-cube','Sticker Cubo','Un sticker geométrico para tu colección.','sticker','common',25,'{"sticker":"cube"}')
+on conflict (id) do nothing;
+
+insert into public.gollabd_wallets(user_id)
+select id from public.profiles
+on conflict (user_id) do nothing;
+
+create or replace function public.gollabd_create_wallet()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+begin
+  insert into public.gollabd_wallets(user_id) values (new.id)
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$gollabd$;
+
+drop trigger if exists gollabd_profile_wallet on public.profiles;
+create trigger gollabd_profile_wallet
+after insert on public.profiles
+for each row execute function public.gollabd_create_wallet();
+
+create or replace function public.gollabd_award_activity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+declare
+  actor uuid;
+  source uuid;
+  kind text;
+  award_xp integer;
+  award_orbs integer;
+  daily_count integer;
+  inserted_event uuid;
+begin
+  if tg_table_name = 'posts' then
+    actor := new.author_id; source := new.id; kind := 'post'; award_xp := 8; award_orbs := 1;
+  elsif tg_table_name = 'projects' then
+    actor := new.owner_id; source := new.id; kind := 'project'; award_xp := 20; award_orbs := 2;
+  elsif tg_table_name = 'post_comments' then
+    actor := new.author_id; source := new.id; kind := 'comment'; award_xp := 3; award_orbs := 0;
+  elsif tg_table_name = 'project_applications' then
+    actor := new.applicant_id; source := new.id; kind := 'application'; award_xp := 5; award_orbs := 0;
+  else
+    return new;
+  end if;
+
+  if actor is null then return new; end if;
+  insert into public.gollabd_wallets(user_id) values (actor)
+  on conflict (user_id) do nothing;
+  perform 1 from public.gollabd_wallets where user_id = actor for update;
+  select count(*) into daily_count from public.gollabd_reward_events
+    where user_id = actor and created_at >= date_trunc('day', now());
+  if daily_count >= 10 then return new; end if;
+
+  insert into public.gollabd_reward_events(user_id,event_type,source_id,xp_awarded,orbs_awarded)
+  values (actor,kind,source,award_xp,award_orbs)
+  on conflict (user_id,event_type,source_id) do nothing
+  returning id into inserted_event;
+
+  if inserted_event is not null then
+    update public.gollabd_wallets
+    set xp = xp + award_xp,
+        orbs = orbs + award_orbs,
+        level = greatest(1, floor(sqrt((xp + award_xp) / 100.0))::integer + 1),
+        updated_at = now()
+    where user_id = actor;
+  end if;
+  return new;
+end;
+$gollabd$;
+
+drop trigger if exists gollabd_reward_post on public.posts;
+create trigger gollabd_reward_post after insert on public.posts
+for each row execute function public.gollabd_award_activity();
+drop trigger if exists gollabd_reward_project on public.projects;
+create trigger gollabd_reward_project after insert on public.projects
+for each row execute function public.gollabd_award_activity();
+drop trigger if exists gollabd_reward_comment on public.post_comments;
+create trigger gollabd_reward_comment after insert on public.post_comments
+for each row execute function public.gollabd_award_activity();
+drop trigger if exists gollabd_reward_application on public.project_applications;
+create trigger gollabd_reward_application after insert on public.project_applications
+for each row execute function public.gollabd_award_activity();
+
+create or replace function public.gollabd_purchase_cosmetic(p_cosmetic_id text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+declare
+  item public.gollabd_cosmetics%rowtype;
+  buyer uuid := auth.uid();
+begin
+  if buyer is null then return false; end if;
+  select * into item from public.gollabd_cosmetics
+    where id = p_cosmetic_id and active = true;
+  if not found then return false; end if;
+  if exists (select 1 from public.gollabd_inventory
+    where user_id = buyer and cosmetic_id = p_cosmetic_id) then return false; end if;
+  insert into public.gollabd_wallets(user_id) values (buyer)
+    on conflict (user_id) do nothing;
+  update public.gollabd_wallets set orbs = orbs - item.price_orbs, updated_at = now()
+    where user_id = buyer and orbs >= item.price_orbs;
+  if not found then return false; end if;
+  insert into public.gollabd_inventory(user_id,cosmetic_id)
+    values (buyer,p_cosmetic_id);
+  return true;
+end;
+$gollabd$;
+
+create or replace function public.gollabd_equip_cosmetic(p_cosmetic_id text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+declare
+  buyer uuid := auth.uid();
+  item_type text;
+begin
+  if buyer is null then return false; end if;
+  select c.cosmetic_type into item_type
+  from public.gollabd_inventory i
+  join public.gollabd_cosmetics c on c.id=i.cosmetic_id
+  where i.user_id=buyer and i.cosmetic_id=p_cosmetic_id;
+  if item_type is null then return false; end if;
+  update public.gollabd_inventory i set equipped=false
+  from public.gollabd_cosmetics c
+  where i.cosmetic_id=c.id and i.user_id=buyer and c.cosmetic_type=item_type;
+  update public.gollabd_inventory set equipped=true
+  where user_id=buyer and cosmetic_id=p_cosmetic_id;
+  return true;
+end;
+$gollabd$;
+
+grant execute on function public.gollabd_purchase_cosmetic(text) to authenticated;
+grant execute on function public.gollabd_equip_cosmetic(text) to authenticated;
+
 -- Índices para consultas habituales.
 create index if not exists posts_created_at_idx on public.posts(created_at desc);
 create index if not exists post_comments_post_created_idx on public.post_comments(post_id, created_at);
