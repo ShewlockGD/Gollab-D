@@ -422,6 +422,23 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
   <div class="card" id="activeGroup" style="display:none;margin-top:14px"></div>
 </section>
 
+<div id="groupModal" style="display:none" class="modal">
+  <div class="modal-content card" style="width:min(520px,100%);max-height:90vh;overflow:auto">
+    <div class="sectionhead"><h2>Crear grupo</h2><button class="btn secondary" type="button" onclick="closeGroupModal()">✕</button></div>
+    <p class="muted">Crea un espacio para reunir colaboradores y compartir avances.</p>
+    <form id="groupForm">
+      <label for="groupName">Nombre del grupo</label>
+      <input id="groupName" maxlength="60" minlength="2" required placeholder="Ej. Decoradores GD">
+      <label for="groupDescription">Descripción</label>
+      <textarea id="groupDescription" maxlength="1000" placeholder="¿De qué trata este grupo?"></textarea>
+      <div class="project-form-actions">
+        <button type="button" class="btn secondary" onclick="closeGroupModal()">Cancelar</button>
+        <button type="submit" class="btn" id="saveGroupBtn">Crear grupo</button>
+      </div>
+    </form>
+    <div id="groupFormMessage" class="notice hidden"></div>
+  </div>
+</div>
 <section class="page" id="collection">
   <div class="sectionhead"><h2>Mi colección</h2></div>
   <div class="card"><h3>Personaliza Gollab-D</h3><p>Temas, fondos, tipografías, stickers, marcos y efectos. Los objetos se desbloquearán mediante participación y logros, sin compras con dinero real.</p><span class="tag">Sistema en desarrollo</span></div>
@@ -766,7 +783,7 @@ document.getElementById("postForm").addEventListener("submit", async event => {
     const file=document.getElementById("postMedia").files[0];
     if(file){
       if(file.size>50*1024*1024) throw new Error("El archivo supera el límite de 50 MB.");
-      if(!/^(image\\/(jpeg|png|webp|gif)|video\\/(mp4|webm))$/.test(file.type)) throw new Error("Formato no permitido.");
+      if(!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm))$/.test(file.type)) throw new Error("Formato no permitido.");
       const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
       media_path=currentUser.id+"/posts/"+crypto.randomUUID()+"."+ext;
       media_type=file.type;
@@ -905,7 +922,7 @@ document.getElementById("projectForm").addEventListener("submit", async event =>
     const file=document.getElementById("projectMedia").files[0];
     if(file){
       if(file.size>50*1024*1024) throw new Error("El proyecto se creó, pero el archivo supera 50 MB.");
-      if(!/^(image\\/(jpeg|png|webp|gif)|video\\/(mp4|webm))$/.test(file.type)) throw new Error("El proyecto se creó, pero el formato del archivo no está permitido.");
+      if(!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm))$/.test(file.type)) throw new Error("El proyecto se creó, pero el formato del archivo no está permitido.");
       const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
       const path=currentUser.id+"/projects/"+project.id+"/"+crypto.randomUUID()+"."+ext;
       const {error:uploadError}=await db.storage.from("gollabd-media").upload(path,file,{contentType:file.type,upsert:false});
@@ -1068,17 +1085,31 @@ async function loadGroups(){
       <button class="btn" onclick="joinGroup('${escapeHTML(g.id)}')">Unirme / abrir</button>
     </article>`).join(""):'<div class="empty">Todavía no hay grupos públicos. ¡Crea el primero!</div>';
 }
-async function createGroup(){
+function createGroup(){
   if(!currentUser)return showAuth();
-  const name=prompt("Nombre del grupo (2 a 60 caracteres):");
-  if(!name||name.trim().length<2)return;
-  const description=prompt("Descripción del grupo (opcional):")||"";
-  const {data,error}=await db.from("community_groups")
-    .insert({owner_id:currentUser.id,name:name.trim(),description:description.trim(),is_public:true})
-    .select("id").single();
-  if(error){alert("No se pudo crear el grupo: "+error.message);return;}
-  await loadGroups();await openGroup(data.id);
+  document.getElementById("groupForm").reset();
+  document.getElementById("groupFormMessage").classList.add("hidden");
+  document.getElementById("groupModal").style.display="flex";
 }
+function closeGroupModal(){document.getElementById("groupModal").style.display="none";}
+document.getElementById("groupForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=document.getElementById("saveGroupBtn");
+  const box=document.getElementById("groupFormMessage");
+  const name=document.getElementById("groupName").value.trim();
+  const description=document.getElementById("groupDescription").value.trim();
+  button.disabled=true;button.textContent="Creando...";
+  try{
+    const {data,error}=await db.from("community_groups")
+      .insert({owner_id:currentUser.id,name,description,is_public:true})
+      .select("id").single();
+    if(error)throw error;
+    box.textContent="¡Grupo creado!";box.classList.remove("hidden");
+    await loadGroups();await openGroup(data.id);
+    setTimeout(closeGroupModal,700);
+  }catch(error){box.textContent="No se pudo crear el grupo: "+error.message;box.classList.remove("hidden");}
+  finally{button.disabled=false;button.textContent="Crear grupo";}
+});
 async function joinGroup(id){
   const {error}=await db.from("group_members").insert({group_id:id,user_id:currentUser.id});
   if(error&& !/duplicate key/i.test(error.message)){alert("No se pudo unir al grupo: "+error.message);return;}
@@ -1344,6 +1375,10 @@ startApp();
   #gdTutorial .tut-content { padding: 19px; }
   #gdTutorial .tut-actions { padding: 14px; }
 }
+
+#groupModal{position:fixed;inset:0;z-index:10002;display:none;align-items:center;justify-content:center;padding:18px;background:#030712d9;backdrop-filter:blur(8px)}
+#groupModal .modal-content{border:1px solid #347fba;box-shadow:0 20px 70px #0009}
+@media(max-width:650px){#messages .grid{grid-template-columns:1fr!important}}
 </style>
 
 <div id="gdTutorial" aria-hidden="true">
