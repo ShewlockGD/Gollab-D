@@ -600,23 +600,77 @@ async function loadProjects() {
   ).join("");
 }
 
-async function newProject() {
+
+function newProject() {
   if (!currentUser) return showAuth();
-  const title = prompt("Nombre del proyecto:");
-  if (!title || !title.trim()) return;
-  const description = prompt("Descripción del proyecto:") || "";
-  if (!db) return alert("Supabase no está conectado.");
-  const {error} = await db.from("projects").insert({
-    owner_id:currentUser.id,
-    title:title.trim(),
-    description:description.trim(),
-    status:"seeking",
-    is_public:true
-  });
-  if (error) return alert("No se pudo crear el proyecto: " + error.message);
-  alert("¡Proyecto creado!");
-  loadProjects();
+
+  const modal = document.getElementById("projectModal");
+  document.getElementById("projectForm").reset();
+  document.getElementById("projectFormMessage").classList.add("hidden");
+  document.getElementById("projectFormMessage").textContent = "";
+  modal.style.display = "flex";
 }
+
+function closeProjectModal() {
+  document.getElementById("projectModal").style.display = "none";
+}
+
+document.getElementById("projectForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!currentUser || !db) return;
+
+  const button = document.getElementById("saveProjectBtn");
+  const messageBox = document.getElementById("projectFormMessage");
+
+  const title = document.getElementById("projectTitle").value.trim();
+  const description = document.getElementById("projectDescription").value.trim();
+  const status = document.getElementById("projectStatus").value;
+
+  const required_roles = Array.from(
+    document.querySelectorAll("#projectModal .project-roles input:checked")
+  ).map(input => input.value);
+
+  if (!title) {
+    messageBox.textContent = "Escribe un nombre para el proyecto.";
+    messageBox.classList.remove("hidden");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Creando...";
+  messageBox.classList.add("hidden");
+
+  try {
+    const { error } = await db.from("projects").insert({
+      owner_id: currentUser.id,
+      title,
+      description,
+      status,
+      is_public: true,
+      required_roles
+    });
+
+    if (error) throw error;
+
+    messageBox.textContent = "¡Proyecto creado correctamente!";
+    messageBox.classList.remove("hidden");
+
+    await loadProjects();
+
+    setTimeout(() => {
+      closeProjectModal();
+    }, 900);
+
+  } catch (error) {
+    messageBox.textContent = "No se pudo crear el proyecto: " + error.message;
+    messageBox.classList.remove("hidden");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Crear proyecto";
+  }
+});
+
 
 async function loadProfile() {
   const container = document.getElementById("profileContent");
