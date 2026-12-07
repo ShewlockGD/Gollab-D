@@ -2058,5 +2058,235 @@ startApp();
   }
 })();
 </script>
+
+<style id="gollabd-13-media-styles">
+.gd13-upload{display:grid;gap:8px;margin:14px 0;padding:14px;border:1px dashed #49627d;border-radius:12px;background:#14243a}
+.gd13-upload input[type=file]{margin:5px 0}
+.gd13-preview{display:flex;gap:8px;flex-wrap:wrap}
+.gd13-preview img,.gd13-preview video{width:88px;height:72px;object-fit:cover;border-radius:8px;background:#091321}
+.gd13-file-chip{padding:7px 10px;border-radius:8px;background:#263e56;font-size:12px}
+.gd13-role-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.gd13-role-options label{display:flex;gap:7px;align-items:center;padding:8px;border:1px solid var(--gd-border,#34465d);border-radius:8px}
+.gd13-role-options input{width:auto;margin:0}
+.gd13-avatar{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#243b56;display:grid;place-items:center;flex-shrink:0}
+.gd13-post-media{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin:12px 0}
+.gd13-post-media img,.gd13-post-media video{width:100%;max-height:280px;object-fit:contain;border-radius:10px;background:#081321}
+.gd13-post-media audio{width:100%;min-width:0}
+.gd13-post-file{display:block;padding:12px;border:1px solid var(--gd-border,#34465d);border-radius:9px;overflow-wrap:anywhere}
+.gd13-feed-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.gd13-feed-tools select{max-width:240px;margin:0}
+@media(max-width:480px){.gd13-role-options{grid-template-columns:1fr}.gd13-post-media{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script id="gollabd-13-media">
+(function(){
+"use strict";
+const BUCKET="gollabd-media";
+const MAX_FILE=100*1024*1024;
+const MAX_FILES=10;
+const roles=[
+ ["Decorator","Decorador"],["Layouter","Layouter"],["Verifier","Verificador"],
+ ["Effects","Efectos"],["Triggers","Triggers"],["Artist","Artista"],
+ ["Musician","Músico"],["Tester","Tester"],["Creator","Creador de niveles"]
+];
+const allowed=new Set([
+ "image/jpeg","image/png","image/webp","image/gif","image/avif",
+ "video/mp4","video/webm","video/quicktime",
+ "audio/mpeg","audio/wav","audio/ogg","audio/mp4","audio/aac",
+ "application/pdf","application/zip","text/plain"
+]);
+const extMime={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",avif:"image/avif",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",m4a:"audio/mp4",aac:"audio/aac",pdf:"application/pdf",zip:"application/zip",txt:"text/plain"};
+const $=id=>document.getElementById(id);
+const esc=v=>typeof escapeHTML==="function"?escapeHTML(v):String(v??"");
+const getMime=file=>file.type||extMime[(file.name.split(".").pop()||"").toLowerCase()]||"";
+const mediaType=m=>m.startsWith("image/")?"image":m.startsWith("video/")?"video":m.startsWith("audio/")?"audio":"file";
+const publicUrl=path=>db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+const avatar=(path,name,size)=>path
+ ? '<img class="gd13-avatar" style="width:'+size+';height:'+size+'" src="'+esc(publicUrl(path))+'" alt="Foto de perfil">'
+ : '<div class="avatar" style="width:'+size+';height:'+size+'">'+esc((name||"?").slice(0,1).toUpperCase())+'</div>';
+function toast(text,error){if(typeof window.gdToast==="function")window.gdToast(text,!!error);else alert(text);}
+function selectedFiles(input){return Array.from(input?.files||[]);}
+function renderPreview(files,target){
+ if(!target)return;
+ target.innerHTML=files.map(file=>{
+  const mime=getMime(file),url=URL.createObjectURL(file);
+  if(mime.startsWith("image/"))return '<img src="'+url+'" alt="'+esc(file.name)+'" title="'+esc(file.name)+'">';
+  if(mime.startsWith("video/"))return '<video src="'+url+'" muted></video>';
+  const label=mime.startsWith("audio/")?"♫ ":"▤ ";
+  return '<span class="gd13-file-chip">'+label+esc(file.name)+'</span>';
+ }).join("");
+}
+function validateFiles(files){
+ if(files.length>MAX_FILES)throw new Error("Puedes adjuntar hasta "+MAX_FILES+" archivos por publicación.");
+ for(const file of files){
+  const mime=getMime(file);
+  if(!allowed.has(mime))throw new Error("Formato no permitido: "+file.name);
+  if(file.size>MAX_FILE)throw new Error("Cada archivo debe pesar como máximo 100 MB: "+file.name);
+ }
+}
+function ensurePostFields(){
+ const form=$("postForm");
+ if(!form||$("gd13PostFiles"))return;
+ const content=$("postContent");
+ if(content)content.required=false;
+ const block=document.createElement("div");
+ block.className="gd13-upload";
+ block.innerHTML=
+  '<label for="gd13Category">Categoría de publicación</label>'+
+  '<select id="gd13Category"><option value="Comunidad">Comunidad</option><option value="Decorator">Decoración</option><option value="Layouter">Layout</option><option value="Verifier">Verificación</option><option value="Showcase">Showcase / nivel</option><option value="Collaboration">Busco colaboradores</option><option value="Music">Música</option><option value="Other">Otros</option></select>'+
+  '<label for="gd13PostFiles">Fotos, videos, audios o archivos (máximo 10)</label>'+
+  '<input id="gd13PostFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain">'+
+  '<small class="muted">Hasta 100 MB por archivo. Puedes seleccionar varios a la vez.</small>'+
+  '<div id="gd13PostPreview" class="gd13-preview"></div>';
+ const actions=form.querySelector(".project-form-actions");
+ form.insertBefore(block,actions||null);
+ $("gd13PostFiles").addEventListener("change",()=>{
+  try{const files=selectedFiles($("gd13PostFiles"));validateFiles(files);renderPreview(files,$("gd13PostPreview"));}
+  catch(error){$("gd13PostFiles").value="";$("gd13PostPreview").innerHTML="";toast(error.message,true);}
+ });
+}
+async function uploadOne(file,path){
+ const mime=getMime(file);
+ const {error}=await db.storage.from(BUCKET).upload(path,file,{contentType:mime,upsert:false,cacheControl:"3600"});
+ if(error)throw error;
+ return {bucket_id:BUCKET,object_path:path,file_name:file.name,mime_type:mime,media_type:mediaType(mime),size_bytes:file.size};
+}
+function renderAttachments(items){
+ if(!items?.length)return "";
+ return '<div class="gd13-post-media">'+items.sort((a,b)=>(a.position||0)-(b.position||0)).map(item=>{
+  const url=esc(publicUrl(item.object_path));
+  if(item.media_type==="image")return '<a href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" src="'+url+'" alt="'+esc(item.file_name)+'"></a>';
+  if(item.media_type==="video")return '<video controls preload="metadata" src="'+url+'"></video>';
+  if(item.media_type==="audio")return '<div><span class="muted">'+esc(item.file_name)+'</span><audio controls preload="none" src="'+url+'"></audio></div>';
+  return '<a class="gd13-post-file" href="'+url+'" target="_blank" rel="noopener" download="'+esc(item.file_name)+'">▤ '+esc(item.file_name)+' · Descargar</a>';
+ }).join("")+'</div>';
+}
+window.loadFeed=async function(){
+ const container=$("feedList");if(!container)return;
+ if(!db){container.innerHTML='<div class="empty">Conecta Supabase para cargar publicaciones.</div>';return;}
+ container.innerHTML='<div class="empty">Cargando publicaciones...</div>';
+ try{
+  let query=db.from("posts").select("id,content,category,created_at,profiles(username,avatar_path)");
+  const category=$("gd13FeedCategory")?.value||"";
+  if(category)query=query.eq("category",category);
+  const {data,error}=await query.order("created_at",{ascending:false}).limit(40);
+  if(error)throw error;
+  if(!data?.length){container.innerHTML='<div class="empty-state">Todavía no hay publicaciones en esta categoría.</div>';return;}
+  const ids=data.map(p=>p.id);
+  const mediaResult=await db.from("post_media").select("id,post_id,bucket_id,object_path,file_name,mime_type,media_type,caption,position").in("post_id",ids).order("position",{ascending:true});
+  if(mediaResult.error)throw mediaResult.error;
+  const grouped={};(mediaResult.data||[]).forEach(item=>(grouped[item.post_id]??=[]).push(item));
+  container.innerHTML=data.map(post=>{
+   const person=post.profiles||{},name=person.username||"Creador";
+   return '<article class="card post"><div class="posthead">'+avatar(person.avatar_path,name,"44px")+
+    '<div><strong>'+esc(name)+'</strong><br><span class="muted">'+esc(new Date(post.created_at).toLocaleString("es-MX"))+'</span></div></div>'+
+    (post.content?'<p>'+esc(post.content)+'</p>':'')+
+    renderAttachments(grouped[post.id]||[])+'<span class="tag">'+esc(post.category||"Comunidad")+'</span></article>';
+  }).join("");
+ }catch(error){
+  container.innerHTML='<div class="empty-state">No se pudieron cargar las publicaciones: '+esc(error.message||"Error")+'</div>';
+ }
+};
+function ensureFeedFilter(){
+ const feed=$("feedList");if(!feed||$("gd13FeedCategory"))return;
+ const tools=document.createElement("div");tools.className="gd13-feed-tools";
+ tools.innerHTML='<label for="gd13FeedCategory">Ver publicaciones:</label><select id="gd13FeedCategory"><option value="">Todas las categorías</option><option value="Comunidad">Comunidad</option><option value="Decorator">Decoración</option><option value="Layouter">Layout</option><option value="Verifier">Verificación</option><option value="Showcase">Showcase / nivel</option><option value="Collaboration">Busco colaboradores</option><option value="Music">Música</option><option value="Other">Otros</option></select>';
+ feed.parentNode.insertBefore(tools,feed);
+ $("gd13FeedCategory").addEventListener("change",window.loadFeed);
+}
+async function publishPost(event){
+ event.preventDefault();
+ if(!currentUser||!db){showAuth();return;}
+ const button=$("publishPostBtn"),message=$("postFormMessage"),files=selectedFiles($("gd13PostFiles"));
+ const content=$("postContent").value.trim(),category=$("gd13Category")?.value||"Comunidad";
+ let uploaded=[];
+ button.disabled=true;button.textContent="Publicando...";
+ try{
+  validateFiles(files);
+  const {data:post,error:postError}=await db.from("posts").insert({author_id:currentUser.id,content,category}).select("id").single();
+  if(postError)throw postError;
+  const rows=[];
+  for(let i=0;i<files.length;i++){
+   const file=files[i],ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+   const path=currentUser.id+"/"+post.id+"/"+crypto.randomUUID()+"."+ext;
+   const row=await uploadOne(file,path);uploaded.push(path);
+   rows.push({...row,post_id:post.id,owner_id:currentUser.id,position:i});
+  }
+  if(rows.length){
+   const {error:mediaError}=await db.from("post_media").insert(rows);
+   if(mediaError)throw mediaError;
+  }
+  message.textContent="¡Publicación compartida correctamente!";
+  message.classList.remove("hidden");
+  $("postForm").reset();$("gd13PostPreview").innerHTML="";
+  await window.loadFeed();
+  setTimeout(()=>{if(typeof closePostModal==="function")closePostModal();},700);
+ }catch(error){
+  if(uploaded.length)await db.storage.from(BUCKET).remove(uploaded);
+  message.textContent="No se pudo completar la publicación: "+(error.message||"Error desconocido");
+  message.classList.remove("hidden");
+  message.classList.add("error");
+  toast(message.textContent,true);
+ }finally{button.disabled=false;button.textContent="Publicar";}
+}
+window.loadProfile=async function(){
+ const container=$("profileContent");if(!container)return;
+ if(!currentUser){container.innerHTML='<div class="empty-state">Inicia sesión para ver tu perfil.</div>';return;}
+ container.innerHTML='<div class="empty">Cargando tu perfil...</div>';
+ try{
+  const {data,error}=await db.from("profiles").select("id,username,gd_username,bio,created_at,avatar_path,roles").eq("id",currentUser.id).single();
+  if(error)throw error;
+  const roleChecks=roles.map(([key,label])=>'<label><input type="checkbox" name="gd13Role" value="'+key+'" '+((data.roles||[]).includes(key)?"checked":"")+'>'+label+'</label>').join("");
+  container.innerHTML='<div class="card" style="max-width:780px"><div class="posthead">'+avatar(data.avatar_path,data.username,"76px")+
+   '<div><span class="tag">Mi perfil</span><h2 style="margin:5px 0">'+esc(data.username||"Creador")+'</h2><span class="muted">Miembro desde '+esc(new Date(data.created_at).toLocaleDateString("es-MX"))+'</span></div></div>'+
+   '<p><strong>Geometry Dash:</strong> '+esc(data.gd_username||"No vinculado")+'</p><p>'+esc(data.bio||"Aún no has escrito una biografía.")+'</p>'+
+   '<div class="gd-role-list">'+(data.roles||[]).map(r=>'<span class="gd-role">'+esc(roles.find(x=>x[0]===r)?.[1]||r)+'</span>').join("")+'</div>'+
+   '<form id="gd13ProfileForm" class="gd-profile-editor"><h3>Editar perfil</h3><label for="gd13Avatar">Foto de perfil</label><input id="gd13Avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small class="muted">JPG, PNG, WEBP o GIF · máximo 10 MB</small>'+
+   '<label for="gd13Game">Usuario de Geometry Dash</label><input id="gd13Game" maxlength="30" value="'+esc(data.gd_username||"")+'">'+
+   '<label for="gd13Bio">Biografía</label><textarea id="gd13Bio" maxlength="300" rows="3">'+esc(data.bio||"")+'</textarea>'+
+   '<h3>Mis especialidades</h3><div class="gd13-role-options">'+roleChecks+'</div>'+
+   '<button class="btn" id="gd13SaveProfile" type="submit">Guardar cambios</button><div id="gd13ProfileMsg" class="notice hidden"></div></form></div>';
+  $("gd13ProfileForm").addEventListener("submit",async e=>{
+   e.preventDefault();const save=$("gd13SaveProfile"),msg=$("gd13ProfileMsg");save.disabled=true;save.textContent="Guardando...";
+   try{
+    const update={gd_username:$("gd13Game").value.trim(),bio:$("gd13Bio").value.trim(),roles:Array.from(document.querySelectorAll('input[name="gd13Role"]:checked')).map(x=>x.value)};
+    const photo=$("gd13Avatar").files[0];
+    if(photo){
+     const mime=getMime(photo);
+     if(!["image/jpeg","image/png","image/webp","image/gif"].includes(mime))throw new Error("Formato de imagen no permitido.");
+     if(photo.size>10*1024*1024)throw new Error("La foto debe pesar como máximo 10 MB.");
+     const ext=(photo.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+     const path=currentUser.id+"/avatars/"+crypto.randomUUID()+"."+ext;
+     const uploadedPhoto=await uploadOne(photo,path);
+     update.avatar_path=path;
+    }
+    const {error:updateError}=await db.from("profiles").update(update).eq("id",currentUser.id);
+    if(updateError)throw updateError;
+    toast("Tu perfil se actualizó.");
+    await window.loadProfile();
+   }catch(err){msg.textContent=err.message||"No se pudo guardar.";msg.classList.remove("hidden");}
+   finally{save.disabled=false;save.textContent="Guardar cambios";}
+  });
+ }catch(error){container.innerHTML='<div class="empty-state">No se pudo cargar el perfil: '+esc(error.message||"Error")+'</div>';}
+};
+window.loadCreators=async function(){
+ const container=$("creatorList");if(!container)return;
+ try{
+  const {data,error}=await db.from("profiles").select("id,username,gd_username,bio,created_at,avatar_path,roles").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  const query=($("creatorFilter")?.value||"").trim().toLowerCase();
+  const people=(data||[]).filter(p=>[p.username,p.gd_username,p.bio,...(p.roles||[])].join(" ").toLowerCase().includes(query));
+  if(!people.length){container.innerHTML='<div class="empty-state">No encontramos creadores.</div>';return;}
+  container.innerHTML='<div class="creator-grid">'+people.map(p=>'<article class="card creator-card">'+avatar(p.avatar_path,p.username,"52px")+'<div class="creator-meta"><h3>'+esc(p.username||"Creador")+'</h3><span class="muted">GD: '+esc(p.gd_username||"No vinculado")+'</span><p>'+esc(p.bio||"Sin biografía.")+'</p><div class="gd-role-list">'+(p.roles||[]).map(r=>'<span class="gd-role">'+esc(roles.find(x=>x[0]===r)?.[1]||r)+'</span>').join("")+'</div></div></article>').join("")+'</div>';
+ }catch(error){container.innerHTML='<div class="empty-state">No se pudieron cargar los perfiles: '+esc(error.message||"Error")+'</div>';}
+};
+const originalOpen=window.openPostModal;
+window.openPostModal=function(){if(!currentUser){showAuth();return;}ensurePostFields();if(typeof originalOpen==="function")originalOpen();};
+const originalForm=$("postForm");
+if(originalForm)originalForm.addEventListener("submit",publishPost,true);
+ensurePostFields();ensureFeedFilter();
+if(db){window.loadFeed();}
+})();
+</script>
+
 </body>
 </html>
