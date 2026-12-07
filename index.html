@@ -86,6 +86,109 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
  .search{width:42vw}
  .hero{padding:20px;min-height:220px}
 }
+  
+/* GOLLAB-D - Ventana de creación de proyectos */
+#projectModal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 7, 18, .82);
+  backdrop-filter: blur(9px);
+}
+
+#projectModal .project-modal {
+  width: min(620px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 25px;
+  border: 1px solid #347fba;
+  border-radius: 20px;
+  background: #101c30;
+  color: #edf5ff;
+  box-shadow: 0 20px 70px #0009;
+  animation: projectModalIn .22s ease-out;
+}
+
+@keyframes projectModalIn {
+  from { opacity: 0; transform: translateY(18px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+#projectModal label {
+  display: block;
+  margin: 16px 0 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c8d9ef;
+}
+
+#projectModal input:not([type="checkbox"]),
+#projectModal textarea,
+#projectModal select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #344b69;
+  border-radius: 10px;
+  background: #0b1424;
+  color: white;
+  font: inherit;
+  outline: none;
+}
+
+#projectModal input:focus,
+#projectModal textarea:focus,
+#projectModal select:focus {
+  border-color: #39bfff;
+  box-shadow: 0 0 0 3px #39bfff22;
+}
+
+#projectModal textarea {
+  resize: vertical;
+}
+
+#projectModal .project-roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+#projectModal .project-roles label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 11px;
+  border: 1px solid #344b69;
+  border-radius: 9px;
+  background: #17263d;
+  cursor: pointer;
+}
+
+#projectModal .project-roles input {
+  accent-color: #39bfff;
+}
+
+#projectModal .project-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+@media(max-width:480px) {
+  #projectModal .project-modal {
+    padding: 17px;
+  }
+  #projectModal .project-roles {
+    grid-template-columns: 1fr;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -154,6 +257,57 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
   <div class="sectionhead"><h2>Proyectos</h2><button class="btn" onclick="newProject()">+ Crear proyecto</button></div>
   <div id="projectList"><div class="empty">Cargando proyectos...</div></div>
 </section>
+
+<div class="modal" id="projectModal" style="display:none">
+  <div class="modal-content project-modal">
+    <div class="sectionhead">
+      <h2>Crear proyecto</h2>
+      <button class="btn secondary" onclick="closeProjectModal()">✕</button>
+    </div>
+
+    <p class="muted">Prepara tu próximo proyecto de Geometry Dash.</p>
+
+    <form id="projectForm">
+      <label for="projectTitle">Nombre del proyecto</label>
+      <input id="projectTitle" maxlength="60" required
+        placeholder="Ej. Future Funk 3">
+
+      <label for="projectDescription">Descripción</label>
+      <textarea id="projectDescription" rows="4" maxlength="1500"
+        placeholder="¿De qué trata tu proyecto?"></textarea>
+
+      <label for="projectStatus">Estado del proyecto</label>
+      <select id="projectStatus">
+        <option value="seeking">Buscando colaboradores</option>
+        <option value="development">En desarrollo</option>
+        <option value="paused">Pausado</option>
+        <option value="completed">Completado</option>
+      </select>
+
+      <label>¿Qué colaboradores necesitas?</label>
+      <div class="project-roles">
+        <label><input type="checkbox" value="Decorator"> Decorator</label>
+        <label><input type="checkbox" value="Layouter"> Layouter</label>
+        <label><input type="checkbox" value="Effects"> Effects</label>
+        <label><input type="checkbox" value="Triggers"> Triggers</label>
+        <label><input type="checkbox" value="Verifier"> Verifier</label>
+        <label><input type="checkbox" value="Tester"> Tester</label>
+        <label><input type="checkbox" value="Artist"> Artist</label>
+        <label><input type="checkbox" value="Musician"> Musician</label>
+        <label><input type="checkbox" value="Other"> Otros</label>
+      </div>
+
+      <div class="project-form-actions">
+        <button type="button" class="btn secondary"
+          onclick="closeProjectModal()">Cancelar</button>
+        <button type="submit" class="btn" id="saveProjectBtn">
+          Crear proyecto
+        </button>
+      </div>
+    </form>
+    <div id="projectFormMessage" class="notice hidden"></div>
+  </div>
+</div>
 
 <section class="page" id="creators">
   <div class="sectionhead"><h2>Creadores</h2></div>
