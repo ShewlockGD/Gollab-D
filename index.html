@@ -2092,6 +2092,20 @@ startApp();
 .gd13-post-file{display:block;padding:12px;border:1px solid var(--gd-border,#34465d);border-radius:9px;overflow-wrap:anywhere}
 .gd13-feed-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}
 .gd13-feed-tools select{max-width:240px;margin:0}
+.gd13-dropzone{display:grid;place-items:center;gap:8px;padding:25px 16px;border:2px dashed #52718f;border-radius:15px;background:linear-gradient(145deg,#172c43,#122237);text-align:center;transition:border-color .18s,background .18s;cursor:pointer}
+.gd13-dropzone.is-over{border-color:var(--cyan);background:#1c3c50}
+.gd13-dropzone strong{font-size:15px;color:#eef7ff}.gd13-drop-icon{font-size:30px;color:var(--cyan)}
+.gd13-hidden-input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.gd13-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-top:12px}
+.gd13-preview-item{min-width:0;overflow:hidden;border:1px solid #3b5572;border-radius:12px;background:#0f1c2d}
+.gd13-preview-item img,.gd13-preview-item video{display:block;width:100%;height:105px;object-fit:cover;background:#081321}
+.gd13-preview-name{padding:7px 8px 2px;font-size:11px;overflow-wrap:anywhere;color:#dce8f7}
+.gd13-preview-actions{display:flex;gap:5px;padding:7px}.gd13-preview-actions button{flex:1;min-width:0;border:1px solid #425d79;border-radius:7px;padding:5px 3px;background:#21364e;color:white;font-size:11px}
+.gd13-preview-actions button:disabled{opacity:.35;cursor:not-allowed}
+.gd13-post-open{margin-top:12px}.gd13-post-detail-media{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}
+.gd13-post-detail-media img,.gd13-post-detail-media video{width:100%;max-height:460px;object-fit:contain;border-radius:12px;background:#07111e}
+.gd13-post-detail-media audio{width:100%}.gd13-post-copy{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+#postModal .post-modal-content{width:min(720px,100%);max-height:92vh}
 @media(max-width:480px){.gd13-role-options{grid-template-columns:1fr}.gd13-post-media{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script id="gollabd-13-media">
