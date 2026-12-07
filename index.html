@@ -2731,7 +2731,7 @@ window.gdShowPublicProfile=async function(id){
 };
 async function renderPostInteractions(post){
  const likeBox=$("gdPostLikeArea"),comments=$("gdPostComments");if(!likeBox||!comments)return;
- if(!currentUser){likeBox.innerHTML='<button class="btn secondary" onclick="showAuth()">Inicia sesión para dar like</button>'; }
+ if(!currentUser){likeBox.innerHTML='<button class="btn secondary" onclick="showAuth()">Inicia sesión para dar like</button>';}
  else{
   const {data:mine,error:mineErr}=await db.from("post_likes").select("post_id").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle();
   if(mineErr)throw mineErr;
@@ -2743,19 +2743,29 @@ async function renderPostInteractions(post){
    if(result.error){toast(result.error.message,true);return;}renderPostInteractions(post);
   });
  }
- const {data,error}=await db.from("post_comments").select("id,author_id,content,created_at").eq("post_id",post.id).order("created_at",{ascending:true}).limit(100);
+ const {data,error}=await db.from("post_comments").select("id,author_id,content,created_at,parent_comment_id").eq("post_id",post.id).order("created_at",{ascending:true}).limit(150);
  if(error)throw error;
  const ids=[...new Set((data||[]).map(c=>c.author_id))];
  const profiles=ids.length?await db.from("profiles").select("id,username").in("id",ids):{data:[],error:null};
  if(profiles.error)throw profiles.error;
  const users={};(profiles.data||[]).forEach(p=>users[p.id]=p);
- comments.innerHTML='<h3>Comentarios ('+(data||[]).length+')</h3><div class="gd-comment-list">'+(data||[]).map(c=>'<div class="gd-comment"><strong>'+esc(users[c.author_id]?.username||"Creador")+'</strong><p>'+esc(c.content)+'</p><small>'+esc(new Date(c.created_at).toLocaleString("es-MX"))+'</small></div>').join("")+'</div>'+
-  (currentUser?'<form id="gdCommentForm"><textarea id="gdCommentText" maxlength="1200" rows="2" placeholder="Escribe un comentario..." required></textarea><button class="btn" type="submit">Comentar</button></form>':'<button class="btn secondary" onclick="showAuth()">Inicia sesión para comentar</button>');
+ comments.innerHTML='<h3>Comentarios ('+(data||[]).length+')</h3><div class="gd-comment-list">'+(data||[]).map(c=>'<div class="gd-comment '+(c.parent_comment_id?"gd-comment-reply":"")+'"><strong>'+esc(users[c.author_id]?.username||"Creador")+'</strong><p>'+esc(c.content)+'</p><small>'+esc(new Date(c.created_at).toLocaleString("es-MX"))+'</small>'+(currentUser?'<button type="button" class="gd-reply-btn" data-reply-to="'+esc(c.id)+'" data-reply-name="'+esc(users[c.author_id]?.username||"Creador")+'">Responder</button>':'')+'</div>').join("")+'</div>'+
+  (currentUser?'<form id="gdCommentForm"><textarea id="gdCommentText" maxlength="1200" rows="2" placeholder="Escribe un comentario..." required></textarea><button class="btn" type="submit">Comentar</button></form>':'<button class="btn secondary" onclick="showAuth()">Inicia sesión para comentar</button>')+
+  '<div id="gdReplyFormHost"></div>';
  if($("gdCommentForm"))$("gdCommentForm").addEventListener("submit",async e=>{
   e.preventDefault();const content=$("gdCommentText").value.trim();if(!content)return;
-  const {error}=await db.from("post_comments").insert({post_id:post.id,author_id:currentUser.id,content});
+  const {error}=await db.from("post_comments").insert({post_id:post.id,author_id:currentUser.id,content,parent_comment_id:null});
   if(error){toast("No se pudo comentar: "+error.message,true);return;}renderPostInteractions(post);
  });
+ comments.querySelectorAll("[data-reply-to]").forEach(button=>button.addEventListener("click",()=>{
+  const host=$("gdReplyFormHost");
+  host.innerHTML='<form id="gdReplyForm"><p class="muted">Respondiendo a '+esc(button.dataset.replyName)+'</p><textarea id="gdReplyText" maxlength="1200" rows="2" placeholder="Escribe tu respuesta..." required></textarea><button class="btn" type="submit">Enviar respuesta</button></form>';
+  $("gdReplyForm").addEventListener("submit",async e=>{
+   e.preventDefault();const content=$("gdReplyText").value.trim();if(!content)return;
+   const {error}=await db.from("post_comments").insert({post_id:post.id,author_id:currentUser.id,content,parent_comment_id:button.dataset.replyTo});
+   if(error){toast("No se pudo responder: "+error.message,true);return;}renderPostInteractions(post);
+  });
+ }));
 }
 const originalPostDetail=window.gdOpenPostDetail;
 window.gdOpenPostDetail=async function(postId){
