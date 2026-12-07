@@ -439,6 +439,21 @@ footer{color:#72849c;text-align:center;font-size:12px;padding:30px}
     <div id="groupFormMessage" class="notice hidden"></div>
   </div>
 </div>
+<div id="projectApplyModal" style="display:none" class="modal">
+  <div class="modal-content card" style="width:min(520px,100%);max-height:90vh;overflow:auto">
+    <div class="sectionhead"><h2>Solicitar colaboración</h2><button class="btn secondary" type="button" onclick="closeProjectApply()">✕</button></div>
+    <p class="muted">Cuéntale al creador cómo puedes aportar al proyecto.</p>
+    <form id="projectApplyForm">
+      <label for="projectApplyMessage">Mensaje (opcional)</label>
+      <textarea id="projectApplyMessage" maxlength="1500" placeholder="Tengo experiencia decorando niveles y puedo ayudar con..."></textarea>
+      <div class="project-form-actions">
+        <button type="button" class="btn secondary" onclick="closeProjectApply()">Cancelar</button>
+        <button type="submit" class="btn" id="sendProjectApply">Enviar solicitud</button>
+      </div>
+    </form>
+    <div id="projectApplyNotice" class="notice hidden"></div>
+  </div>
+</div>
 <section class="page" id="collection">
   <div class="sectionhead"><h2>Mi colección</h2></div>
   <div class="card"><h3>Personaliza Gollab-D</h3><p>Temas, fondos, tipografías, stickers, marcos y efectos. Los objetos se desbloquearán mediante participación y logros, sin compras con dinero real.</p><span class="tag">Sistema en desarrollo</span></div>
@@ -858,6 +873,10 @@ async function loadProjects(view = "public") {
       <div>${(project.required_roles||[]).map(role=>'<span class="tag">'+escapeHTML(role)+'</span>').join(" ")}</div>
       ${(project.project_attachments||[]).map(a=>{const u=db.storage.from("gollabd-media").getPublicUrl(a.file_path).data.publicUrl;return a.media_type.startsWith("image/")?`<img src="${escapeHTML(u)}" alt="Archivo del proyecto" style="max-width:100%;max-height:280px;border-radius:9px">`:a.media_type.startsWith("video/")?`<video src="${escapeHTML(u)}" controls style="max-width:100%;max-height:280px;border-radius:9px"></video>`:"";}).join("")}
       <span class="muted">Por ${escapeHTML(project.profiles?.username || "Creador")}</span>
+      <div class="actions">
+        ${project.owner_id===currentUser?.id?`<button class="btn secondary" onclick="loadProjectApplications('${escapeHTML(project.id)}')">Ver solicitudes</button>`:`<button class="btn" onclick="applyToProject('${escapeHTML(project.id)}')">Solicitar colaboración</button>`}
+      </div>
+      <div id="project-applications-${escapeHTML(project.id)}"></div>
     </article>`).join("");
   if (view==="public") {
     document.getElementById("exploreList").innerHTML = container.innerHTML;
@@ -867,6 +886,60 @@ async function loadProjects(view = "public") {
   }
 }
 
+
+let gollabdApplyingProject=null;
+function applyToProject(projectId){
+  if(!currentUser)return showAuth();
+  gollabdApplyingProject=projectId;
+  document.getElementById("projectApplyForm").reset();
+  document.getElementById("projectApplyNotice").classList.add("hidden");
+  document.getElementById("projectApplyModal").style.display="flex";
+}
+function closeProjectApply(){document.getElementById("projectApplyModal").style.display="none";}
+document.getElementById("projectApplyForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=document.getElementById("sendProjectApply");
+  const notice=document.getElementById("projectApplyNotice");
+  button.disabled=true;button.textContent="Enviando...";
+  try{
+    const {error}=await db.from("project_applications").insert({
+      project_id:gollabdApplyingProject,
+      applicant_id:currentUser.id,
+      message:document.getElementById("projectApplyMessage").value.trim()
+    });
+    if(error)throw error;
+    notice.textContent="¡Solicitud enviada al creador!";
+    notice.classList.remove("hidden");
+    setTimeout(closeProjectApply,900);
+  }catch(error){
+    notice.textContent=error.code==="23505"?"Ya enviaste una solicitud para este proyecto.":"No se pudo enviar: "+error.message;
+    notice.classList.remove("hidden");
+  }finally{button.disabled=false;button.textContent="Enviar solicitud";}
+});
+async function loadProjectApplications(projectId){
+  const box=document.getElementById("project-applications-"+projectId);
+  if(!box)return;
+  box.innerHTML='<p class="muted">Cargando solicitudes...</p>';
+  const {data,error}=await db.from("project_applications")
+    .select("id,applicant_id,message,status,created_at")
+    .eq("project_id",projectId).order("created_at",{ascending:false});
+  if(error){box.innerHTML='<p class="muted">No se pudieron cargar: '+escapeHTML(error.message)+'</p>';return;}
+  if(!data.length){box.innerHTML='<p class="muted">Aún no hay solicitudes.</p>';return;}
+  const ids=[...new Set(data.map(a=>a.applicant_id))];
+  const {data:profiles}=await db.from("profiles").select("id,username").in("id",ids);
+  const names=Object.fromEntries((profiles||[]).map(p=>[p.id,p.username]));
+  box.innerHTML=data.map(a=>`<div class="card" style="margin:8px 0;padding:12px">
+    <strong>${escapeHTML(names[a.applicant_id]||"Creador")}</strong>
+    <span class="tag">${escapeHTML(a.status)}</span>
+    <p>${escapeHTML(a.message||"Sin mensaje.")}</p>
+    ${a.status==="pending"?`<div class="actions"><button class="btn" onclick="reviewProjectApplication('${escapeHTML(a.id)}','accepted','${escapeHTML(projectId)}')">Aceptar</button><button class="btn danger" onclick="reviewProjectApplication('${escapeHTML(a.id)}','rejected','${escapeHTML(projectId)}')">Rechazar</button></div>`:""}
+  </div>`).join("");
+}
+async function reviewProjectApplication(applicationId,status,projectId){
+  const {error}=await db.from("project_applications").update({status,updated_at:new Date().toISOString()}).eq("id",applicationId);
+  if(error){alert("No se pudo actualizar la solicitud: "+error.message);return;}
+  await loadProjectApplications(projectId);
+}
 
 function newProject() {
   if (!currentUser) return showAuth();
@@ -1379,6 +1452,9 @@ startApp();
 #groupModal{position:fixed;inset:0;z-index:10002;display:none;align-items:center;justify-content:center;padding:18px;background:#030712d9;backdrop-filter:blur(8px)}
 #groupModal .modal-content{border:1px solid #347fba;box-shadow:0 20px 70px #0009}
 @media(max-width:650px){#messages .grid{grid-template-columns:1fr!important}}
+
+#projectApplyModal{position:fixed;inset:0;z-index:10003;display:none;align-items:center;justify-content:center;padding:18px;background:#030712d9;backdrop-filter:blur(8px)}
+#projectApplyModal .modal-content{border:1px solid #347fba;box-shadow:0 20px 70px #0009}
 </style>
 
 <div id="gdTutorial" aria-hidden="true">
