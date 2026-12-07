@@ -2199,12 +2199,13 @@ async function publishPost(event){
  if(!currentUser||!db){showAuth();return;}
  const button=$("publishPostBtn"),message=$("postFormMessage"),files=selectedFiles($("gd13PostFiles"));
  const content=$("postContent").value.trim(),category=$("gd13Category")?.value||"Comunidad";
- let uploaded=[];
+ let uploaded=[],postId=null;
  button.disabled=true;button.textContent="Publicando...";
  try{
   validateFiles(files);
   const {data:post,error:postError}=await db.from("posts").insert({author_id:currentUser.id,content,category}).select("id").single();
   if(postError)throw postError;
+  postId=post.id;
   const rows=[];
   for(let i=0;i<files.length;i++){
    const file=files[i],ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -2223,7 +2224,7 @@ async function publishPost(event){
   setTimeout(()=>{if(typeof closePostModal==="function")closePostModal();},700);
  }catch(error){
   if(uploaded.length)await db.storage.from(BUCKET).remove(uploaded);
-  if(typeof post!=="undefined" && post?.id)await db.from("posts").delete().eq("id",post.id);
+  if(postId)await db.from("posts").delete().eq("id",postId);
   message.textContent="No se pudo completar la publicación: "+(error.message||"Error desconocido");
   message.classList.remove("hidden");
   message.classList.add("error");
