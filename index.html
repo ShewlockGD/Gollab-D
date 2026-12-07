@@ -2262,7 +2262,7 @@ window.loadFeed=async function(){
   const mediaResult=await db.from("post_media").select("id,post_id,bucket_id,object_path,file_name,mime_type,media_type,caption,position").in("post_id",ids).order("position",{ascending:true});
   if(mediaResult.error)throw mediaResult.error;
   const grouped={};(mediaResult.data||[]).forEach(item=>(grouped[item.post_id]??=[]).push(item));
-  postCache13=data.map(post=>({...post,author:profilesById[post.author_id]||{},attachments:grouped[post.id]||[]}));
+  postCache13=data.map(post=>({...post,author:profilesById[post.author_id]||{},attachments:grouped[post.id]||[]}));window.gdPostCache13=postCache13;
   container.innerHTML=postCache13.map(post=>{
    const person=post.author,name=person.username||"Creador";
    return '<article class="card post"><div class="posthead">'+avatar(person.avatar_path,name,"44px")+
@@ -2416,6 +2416,8 @@ const toast=(m,e=false)=>window.gdToast?window.gdToast(m,e):alert(m);
 const publicUrl=p=>db.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
 const statusText={seeking:"Buscando colaboradores",development:"En desarrollo",paused:"Pausado",completed:"Completado"};
 let activeDmUser=null;
+let creatorCacheSocial=[];
+let projectCacheSocial=[];
 let dmRefreshTimer=null;
 let projectFiles=[];
 function fileKind(file){const t=file.type||"";return t.startsWith("image/")?"image":t.startsWith("video/")?"video":null;}
@@ -2495,10 +2497,10 @@ window.loadProjects=async function(){
   ]);
   if(profileResult.error)throw profileResult.error;
   const owners={};(profileResult.data||[]).forEach(p=>owners[p.id]=p);
-  projectCache12=data.map(p=>({...p,profiles:owners[p.owner_id]||{},media:mediaByProject[p.id]||[]}));
+  projectCacheSocial=data.map(p=>({...p,profiles:owners[p.owner_id]||{},media:mediaByProject[p.id]||[]}));
   const q=($("projectFilterText")?.value||"").trim().toLowerCase(),st=$("projectFilterStatus")?.value||"";
   const sort=$("projectSort")?.value||"newest";
-  let results=projectCache12.filter(p=>(!q||[p.title,p.description,p.profiles.username,(p.required_roles||[]).join(" ")].join(" ").toLowerCase().includes(q))&&(!st||p.status===st));
+  let results=projectCacheSocial.filter(p=>(!q||[p.title,p.description,p.profiles.username,(p.required_roles||[]).join(" ")].join(" ").toLowerCase().includes(q))&&(!st||p.status===st));
   results.sort((a,b)=>sort==="az"?String(a.title).localeCompare(String(b.title),"es"):sort==="oldest"?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at));
   const count=$("gdProjectCount");if(count)count.textContent=results.length+" proyectos visibles";
   container.innerHTML=results.length?results.map(p=>{
@@ -2508,7 +2510,7 @@ window.loadProjects=async function(){
     '<h3>'+esc(p.title)+'</h3><p>'+esc(p.description||"Sin descripción.")+'</p><div class="gd-project-meta"><span>Por '+esc(p.profiles.username||"Creador")+'</span><span>'+p.media.length+' archivos</span><span>'+(p.required_roles||[]).length+' roles solicitados</span></div>'+
     '<div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><div class="gd-project-actions"><button class="btn secondary" type="button" data-project-detail="'+esc(p.id)+'">Ver detalles y galería</button></div></article>';
   }).join(""):'<div class="empty-state">No hay proyectos que coincidan con esos filtros.</div>';
-  if(side)side.innerHTML=projectCache12.slice(0,4).map(p=>'<p><strong>'+esc(p.title)+'</strong><br><span class="muted">'+esc(statusText[p.status]||p.status)+'</span></p>').join("")||"Aún no hay proyectos.";
+  if(side)side.innerHTML=projectCacheSocial.slice(0,4).map(p=>'<p><strong>'+esc(p.title)+'</strong><br><span class="muted">'+esc(statusText[p.status]||p.status)+'</span></p>').join("")||"Aún no hay proyectos.";
   const explore=$("exploreList");if(explore)explore.innerHTML=container.innerHTML;
  }catch(error){
   container.innerHTML='<div class="empty-state">No se pudieron cargar los proyectos: '+esc(error.message||"Error")+'</div>';
@@ -2517,7 +2519,7 @@ window.loadProjects=async function(){
 };
 $("projectList")?.addEventListener("click",event=>{
  const button=event.target.closest("[data-project-detail]");if(!button)return;
- const p=projectCache12.find(x=>String(x.id)===button.dataset.projectDetail);if(!p)return;
+ const p=projectCacheSocial.find(x=>String(x.id)===button.dataset.projectDetail);if(!p)return;
  const body='<span class="gd-status '+esc(p.status)+'">'+esc(statusText[p.status]||p.status)+'</span><p>'+esc(p.description||"Sin descripción.")+'</p><p class="muted">Creado por '+esc(p.profiles.username||"Creador")+' · '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p><h3>Colaboradores que busca</h3><div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><h3 style="margin-top:18px">Galería del proyecto</h3>'+projectMediaHtml(p.media);
  window.gdOpenDetail(p.title,body);
 });
@@ -2580,9 +2582,9 @@ window.loadCreators=async function(){
  try{
   const {data,error}=await db.from("profiles").select("id,username,gd_username,bio,created_at,avatar_path,roles").order("created_at",{ascending:false}).limit(100);
   if(error)throw error;
-  creatorCache12=data||[];
+  creatorCacheSocial=data||[];
   const query=($("creatorFilter")?.value||"").trim().toLowerCase();
-  const people=creatorCache12.filter(p=>[p.username,p.gd_username,p.bio,...(p.roles||[])].join(" ").toLowerCase().includes(query));
+  const people=creatorCacheSocial.filter(p=>[p.username,p.gd_username,p.bio,...(p.roles||[])].join(" ").toLowerCase().includes(query));
   container.innerHTML=people.length?'<div class="creator-grid">'+people.map(p=>'<article class="card creator-card">'+(p.avatar_path?'<img class="gd13-avatar" src="'+esc(publicUrl(p.avatar_path))+'" alt="Avatar">':'<div class="avatar">'+esc((p.username||"?").slice(0,1).toUpperCase())+'</div>')+'<div class="creator-meta"><h3>'+esc(p.username||"Creador")+'</h3><span class="muted">GD: '+esc(p.gd_username||"No vinculado")+'</span><p>'+esc(p.bio||"Sin biografía.")+'</p><div class="gd-role-list">'+(p.roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><div class="creator-actions"><button class="btn secondary" data-public-profile="'+esc(p.id)+'">Ver perfil</button>'+(p.id!==currentUser?.id?'<button class="btn" data-message-user="'+esc(p.id)+'" data-message-name="'+esc(p.username||"Creador")+'">Mensaje</button>':'')+'</div></div></article>').join("")+'</div>':'<div class="empty-state">No encontramos creadores.</div>';
  }catch(error){container.innerHTML='<div class="empty-state">No se pudieron cargar los creadores: '+esc(error.message)+'</div>';}
 };
@@ -2591,6 +2593,7 @@ $("creatorList")?.addEventListener("click",event=>{
  if(message)window.gdStartMessage(message.dataset.messageUser,message.dataset.messageName);
  if(profile)window.gdShowPublicProfile(profile.dataset.publicProfile);
 });
+$("gdDetailBody")?.addEventListener("click",event=>{const button=event.target.closest("[data-profile-message]");if(button)window.gdStartMessage(button.dataset.profileMessage,button.dataset.profileName);});
 window.gdShowPublicProfile=async function(id){
  try{
   const {data:p,error}=await db.from("profiles").select("id,username,gd_username,bio,created_at,avatar_path,roles").eq("id",id).single();if(error)throw error;
@@ -2601,7 +2604,7 @@ window.gdShowPublicProfile=async function(id){
   if(projects.error)throw projects.error;if(posts.error)throw posts.error;
   const isSelf=currentUser?.id===id;
   const body='<div class="posthead">'+(p.avatar_path?'<img class="gd13-avatar" src="'+esc(publicUrl(p.avatar_path))+'" alt="Avatar">':'<div class="avatar">'+esc((p.username||"?").slice(0,1).toUpperCase())+'</div>')+'<div><h3>'+esc(p.username||"Creador")+'</h3><span class="muted">Geometry Dash: '+esc(p.gd_username||"No vinculado")+'</span></div></div><h3>Biografía</h3><p>'+esc(p.bio||"Este creador todavía no ha escrito una biografía.")+'</p><div class="gd-role-list">'+(p.roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><p class="muted">Miembro desde '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p>'+
-   (!isSelf?'<div class="gd-social-actions"><button class="btn" onclick="gdStartMessage(\''+esc(p.id)+'\',\''+esc(p.username||"Creador")+'\')">Enviar mensaje privado</button></div>':'')+
+   (!isSelf?'<div class="gd-social-actions"><button class="btn" data-profile-message="'+esc(p.id)+'" data-profile-name="'+esc(p.username||"Creador")+'">Enviar mensaje privado</button></div>':'')+
    '<h3 style="margin-top:20px">Proyectos públicos ('+(projects.data||[]).length+')</h3>'+((projects.data||[]).map(x=>'<div class="gd-comment"><strong>'+esc(x.title)+'</strong><p>'+esc(x.description||"Sin descripción.")+'</p><small>'+esc(statusText[x.status]||x.status)+'</small></div>').join("")||'<p class="muted">No hay proyectos públicos.</p>')+
    '<h3 style="margin-top:20px">Publicaciones ('+(posts.data||[]).length+')</h3>'+((posts.data||[]).map(x=>'<div class="gd-comment"><p>'+esc(x.content||"Publicación con archivos")+'</p><small>'+esc(x.category||"Comunidad")+' · '+esc(new Date(x.created_at).toLocaleDateString("es-MX"))+'</small></div>').join("")||'<p class="muted">No hay publicaciones.</p>');
   window.gdOpenDetail("Perfil público",body);
@@ -2637,7 +2640,7 @@ async function renderPostInteractions(post){
 }
 const originalPostDetail=window.gdOpenPostDetail;
 window.gdOpenPostDetail=async function(postId){
- const post=postCache13.find(x=>String(x.id)===String(postId));if(!post)return;
+ const post=(window.gdPostCache13||[]).find(x=>String(x.id)===String(postId));if(!post)return;
  if(typeof originalPostDetail==="function")originalPostDetail(postId);
  const body=$("gdDetailBody");if(!body)return;
  body.insertAdjacentHTML("beforeend",'<div class="gd-social-actions" id="gdPostLikeArea"></div><div id="gdPostComments" style="margin-top:20px">Cargando comentarios...</div>');
