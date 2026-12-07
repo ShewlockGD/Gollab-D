@@ -563,6 +563,7 @@ function go(page) {
   if (page === "collection") loadCollection();
   if (page === "shop") loadShop();
   if (page === "rewards") loadRewards();
+  if (page === "home") loadWallet();
 }
 
 document.querySelectorAll(".navbtn[data-page]").forEach(button => {
@@ -1264,6 +1265,18 @@ async function sendGroupMessage(event){
   await openGroup(window.gollabdActiveGroup);
 }
 
+async function applyEquippedTheme(){
+  if(!currentUser)return;
+  const {data,error}=await db.from("gollabd_inventory")
+    .select("equipped,gollabd_cosmetics(cosmetic_type,config)")
+    .eq("user_id",currentUser.id).eq("equipped",true);
+  if(error)return;
+  const theme=(data||[]).find(x=>x.gollabd_cosmetics?.cosmetic_type==="theme");
+  const name=theme?.gollabd_cosmetics?.config?.theme||"stereo";
+  if(name==="neon"||name==="sunset")document.documentElement.dataset.theme=name;
+  else delete document.documentElement.dataset.theme;
+}
+
 async function loadWallet(){
   if(!currentUser)return null;
   const {data,error}=await db.from("gollabd_wallets").select("xp,orbs,level")
@@ -1309,6 +1322,7 @@ async function loadCollection(){
     .select("id,cosmetic_id,equipped,purchased_at,gollabd_cosmetics(name,description,cosmetic_type,rarity)")
     .eq("user_id",currentUser.id).order("purchased_at",{ascending:false});
   if(error){box.innerHTML='<div class="empty">No se pudo cargar la colección: '+escapeHTML(error.message)+'</div>';return;}
+  await applyEquippedTheme();
   box.innerHTML=(data||[]).length?data.map(item=>`
     <article class="card" style="margin:10px 0">
       <span class="tag">${escapeHTML(item.gollabd_cosmetics?.rarity||"")}</span>
@@ -1400,12 +1414,14 @@ async function startApp() {
   loadFeed();
   loadProjects();
   loadNotifications();
+  loadWallet();
 
   db.auth.onAuthStateChange((_event,session) => {
     currentUser = session?.user || null;
     updateAccountButton();
     loadFeed();
     loadProjects();
+    loadWallet();
     if (document.getElementById("profile").classList.contains("active")) loadProfile();
     if (document.getElementById("notifications").classList.contains("active")) loadNotifications();
   });
@@ -1580,6 +1596,9 @@ startApp();
 
 #projectApplyModal{position:fixed;inset:0;z-index:10003;display:none;align-items:center;justify-content:center;padding:18px;background:#030712d9;backdrop-filter:blur(8px)}
 #projectApplyModal .modal-content{border:1px solid #347fba;box-shadow:0 20px 70px #0009}
+
+:root[data-theme="neon"]{--bg:#090e21;--panel:#151b38;--panel2:#222b50;--text:#f4f4ff;--muted:#a5a9d0;--cyan:#6df7ff;--blue:#8b70ff;--line:#39436f;--yellow:#ffe36b}
+:root[data-theme="sunset"]{--bg:#211522;--panel:#38253a;--panel2:#523448;--text:#fff4ed;--muted:#d4b5b1;--cyan:#ffb17a;--blue:#df7893;--line:#70475d;--yellow:#ffe08a}
 </style>
 
 <div id="gdTutorial" aria-hidden="true">
