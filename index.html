@@ -2222,6 +2222,22 @@ function renderAttachments(items){
   return '<a class="gd13-post-file" href="'+url+'" target="_blank" rel="noopener" download="'+esc(item.file_name)+'">▤ '+esc(item.file_name)+' · Descargar</a>';
  }).join("")+'</div>';
 }
+let postCache13=[];
+window.gdOpenPostDetail=function(postId){
+ const post=postCache13.find(item=>String(item.id)===String(postId));if(!post)return;
+ const person=post.author||{},items=post.attachments||[];
+ const media=items.length?items.map(item=>{
+  const url=esc(publicUrl(item.object_path));
+  if(item.media_type==="image")return '<a href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" src="'+url+'" alt="'+esc(item.file_name)+'"></a>';
+  if(item.media_type==="video")return '<video controls preload="metadata" src="'+url+'"></video>';
+  if(item.media_type==="audio")return '<div><strong>'+esc(item.file_name)+'</strong><audio controls preload="none" src="'+url+'"></audio></div>';
+  return '<a class="gd13-post-file" href="'+url+'" target="_blank" rel="noopener" download="'+esc(item.file_name)+'">▤ '+esc(item.file_name)+' · Descargar</a>';
+ }).join(""):'<p class="muted">Esta publicación no tiene archivos adjuntos.</p>';
+ const body='<div class="posthead">'+avatar(person.avatar_path,person.username,"48px")+'<div><strong>'+esc(person.username||"Creador")+'</strong><br><span class="muted">'+esc(new Date(post.created_at).toLocaleString("es-MX"))+'</span></div></div>'+
+  (post.content?'<p class="gd13-post-copy" style="margin-top:18px">'+esc(post.content)+'</p>':'')+
+  '<span class="tag">'+esc(post.category||"Comunidad")+'</span><h3 style="margin:18px 0 8px">Archivos adjuntos · '+items.length+'</h3><div class="gd13-post-detail-media">'+media+'</div>';
+ if(typeof window.gdOpenDetail==="function")window.gdOpenDetail("Publicación",body);
+};
 window.loadFeed=async function(){
  const container=$("feedList");if(!container)return;
  if(!db){container.innerHTML='<div class="empty">Conecta Supabase para cargar publicaciones.</div>';return;}
