@@ -848,7 +848,7 @@ async function loadFeed() {
   }
   const {data,error} = await db
     .from("posts")
-    .select("id,content,created_at,profiles(username)")
+    .select("id,author_id,content,created_at")
     .order("created_at",{ascending:false}).limit(12);
 
   if (error) {
@@ -936,7 +936,7 @@ async function loadProjects() {
     return;
   }
   const {data,error} = await db.from("projects")
-    .select("id,title,description,status,required_roles,created_at,profiles(username)")
+    .select("id,owner_id,title,description,status,required_roles,created_at")
     .eq("is_public",true)
     .order("created_at",{ascending:false}).limit(30);
 
