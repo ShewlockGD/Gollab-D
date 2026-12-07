@@ -2262,17 +2262,21 @@ window.loadFeed=async function(){
   const mediaResult=await db.from("post_media").select("id,post_id,bucket_id,object_path,file_name,mime_type,media_type,caption,position").in("post_id",ids).order("position",{ascending:true});
   if(mediaResult.error)throw mediaResult.error;
   const grouped={};(mediaResult.data||[]).forEach(item=>(grouped[item.post_id]??=[]).push(item));
-  container.innerHTML=data.map(post=>{
-   const person=profilesById[post.author_id]||{},name=person.username||"Creador";
+  postCache13=data.map(post=>({...post,author:profilesById[post.author_id]||{},attachments:grouped[post.id]||[]}));
+  container.innerHTML=postCache13.map(post=>{
+   const person=post.author,name=person.username||"Creador";
    return '<article class="card post"><div class="posthead">'+avatar(person.avatar_path,name,"44px")+
     '<div><strong>'+esc(name)+'</strong><br><span class="muted">'+esc(new Date(post.created_at).toLocaleString("es-MX"))+'</span></div></div>'+
     (post.content?'<p>'+esc(post.content)+'</p>':'')+
-    renderAttachments(grouped[post.id]||[])+'<span class="tag">'+esc(post.category||"Comunidad")+'</span></article>';
+    renderAttachments(post.attachments)+'<span class="tag">'+esc(post.category||"Comunidad")+'</span><div><button class="btn secondary gd13-post-open" type="button" data-open-post="'+esc(post.id)+'">Ver publicación completa</button></div></article>';
   }).join("");
  }catch(error){
   container.innerHTML='<div class="empty-state">No se pudieron cargar las publicaciones: '+esc(error.message||"Error")+'</div>';
  }
 };
+$("feedList")?.addEventListener("click",event=>{
+ const button=event.target.closest("[data-open-post]");if(button)window.gdOpenPostDetail(button.dataset.openPost);
+});
 function ensureFeedFilter(){
  const feed=$("feedList");if(!feed||$("gd13FeedCategory"))return;
  const tools=document.createElement("div");tools.className="gd13-feed-tools";
