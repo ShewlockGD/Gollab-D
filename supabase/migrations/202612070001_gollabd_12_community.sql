@@ -635,6 +635,72 @@ create trigger gollabd_application_review_notification
 after update on public.project_applications
 for each row execute function public.gollabd_after_application_review();
 
+
+-- Avisos para mensajes privados, grupos y chats de proyecto.
+create or replace function public.gollabd_notify_direct_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+begin
+  insert into public.notifications(recipient_id,actor_id,kind,entity_type,entity_id,message)
+  select cm.user_id,new.sender_id,'message','conversation',new.conversation_id,
+    'Tienes un mensaje nuevo.'
+  from public.conversation_members cm
+  where cm.conversation_id=new.conversation_id and cm.user_id<>new.sender_id;
+  return new;
+end;
+$gollabd$;
+drop trigger if exists gollabd_direct_message_notification on public.direct_messages;
+create trigger gollabd_direct_message_notification
+after insert on public.direct_messages
+for each row execute function public.gollabd_notify_direct_message();
+
+create or replace function public.gollabd_notify_group_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+begin
+  insert into public.notifications(recipient_id,actor_id,kind,entity_type,entity_id,message)
+  select gm.user_id,new.author_id,'group_message','group',new.group_id,
+    'Hay un mensaje nuevo en uno de tus grupos.'
+  from public.group_members gm
+  where gm.group_id=new.group_id and gm.user_id<>new.author_id;
+  return new;
+end;
+$gollabd$;
+drop trigger if exists gollabd_group_message_notification on public.group_messages;
+create trigger gollabd_group_message_notification
+after insert on public.group_messages
+for each row execute function public.gollabd_notify_group_message();
+
+create or replace function public.gollabd_notify_project_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gollabd$
+begin
+  insert into public.notifications(recipient_id,actor_id,kind,entity_type,entity_id,message)
+  select recipients.user_id,new.author_id,'project_message','project',new.project_id,
+    'Hay un mensaje nuevo en el chat de un proyecto.'
+  from (
+    select p.owner_id as user_id from public.projects p where p.id=new.project_id
+    union
+    select pc.user_id from public.project_collaborators pc where pc.project_id=new.project_id
+  ) recipients
+  where recipients.user_id<>new.author_id;
+  return new;
+end;
+$gollabd$;
+drop trigger if exists gollabd_project_message_notification on public.project_messages;
+create trigger gollabd_project_message_notification
+after insert on public.project_messages
+for each row execute function public.gollabd_notify_project_message();
+
 -- Índices para consultas habituales.
 create index if not exists posts_created_at_idx on public.posts(created_at desc);
 create index if not exists post_comments_post_created_idx on public.post_comments(post_id, created_at);
