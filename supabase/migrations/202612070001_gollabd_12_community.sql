@@ -568,7 +568,8 @@ alter table public.project_messages enable row level security;
 drop policy if exists "Public projects show collaborators" on public.project_collaborators;
 create policy "Public projects show collaborators" on public.project_collaborators for select
   using (user_id = auth.uid() or exists (
-    select 1 from public.projects p where p.id = project_id and p.is_public
+    select 1 from public.projects p
+    where p.id = project_id and (p.is_public or p.owner_id = auth.uid())
   ));
 drop policy if exists "Owners and collaborators read project chat" on public.project_messages;
 create policy "Owners and collaborators read project chat" on public.project_messages for select
@@ -608,8 +609,11 @@ language plpgsql
 security definer
 set search_path = ''
 as $gollabd$
+declare
+  project_owner uuid;
 begin
   if new.status is distinct from old.status then
+    select owner_id into project_owner from public.projects where id = new.project_id;
     if new.status = 'accepted' then
       insert into public.project_collaborators(project_id,user_id,role)
       values (new.project_id,new.applicant_id,'Collaborator')
@@ -618,7 +622,7 @@ begin
     insert into public.notifications
       (recipient_id,actor_id,kind,entity_type,entity_id,message)
     values
-      (new.applicant_id,new.applicant_id,'application_' || new.status,'project',new.project_id,
+      (new.applicant_id,project_owner,'application_' || new.status,'project',new.project_id,
        case when new.status='accepted' then 'Tu solicitud de colaboración fue aceptada.'
             when new.status='rejected' then 'Tu solicitud de colaboración no fue aceptada.'
             else 'El estado de tu solicitud cambió.' end);
