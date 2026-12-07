@@ -463,7 +463,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
   <button class="navbtn" data-page="explore">⌕ Explorar</button>
   <button class="navbtn" data-page="projects">▣ Proyectos</button>
   <button class="navbtn" data-page="creators">♟ Creadores</button>
-  <button class="navbtn" data-page="messages">✉ Mensajes</button>
+  <button class="navbtn" data-page="messages">♢ Notificaciones <span id="gdNotifDot" class="gd-notif-dot" hidden aria-label="Notificaciones sin leer"></span></button>
   <button class="navbtn" data-page="groups">◈ Grupos</button>
   <button class="navbtn" data-page="collection">✧ Colección</button>
   <button class="navbtn" data-page="shop">◆ Tienda</button>
@@ -620,8 +620,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
 </section>
 
 <section class="page" id="messages">
-  <div class="sectionhead"><h2>Mensajes</h2></div>
-  <div class="card"><h3>Conversaciones privadas</h3><p>El sistema de mensajería se conectará en una próxima etapa. Todavía no envía mensajes.</p></div>
+  <div class="sectionhead"><h2>Notificaciones</h2></div>
+  <div id="gdNotificationCenter"><div class="empty">Inicia sesión para consultar tus notificaciones.</div></div>
 </section>
 
 <section class="page" id="groups">
@@ -704,7 +704,7 @@ const configured =
   !SUPABASE_KEY.startsWith("PEGA_AQUI");
 
 if (configured && window.supabase) {
-  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage} });
 }
 
 function escapeHTML(value) {
@@ -784,11 +784,10 @@ document.getElementById("authForm").addEventListener("submit", async event => {
       if (error) throw error;
 
       if (data.session) {
-        currentUser = data.user || data.session.user;
+        currentUser = data.session.user;
         updateAccountButton();
         message("¡Cuenta creada! Bienvenido a Gollab-D.");
-        loadFeed();
-        loadProjects();
+        await applyAuthSession(data.session,true);
       } else {
         message("¡Registro enviado! Revisa tu correo para confirmar la cuenta antes de iniciar sesión.");
       }
@@ -796,12 +795,10 @@ document.getElementById("authForm").addEventListener("submit", async event => {
       const {data,error} = await db.auth.signInWithPassword({email,password});
 if (error) throw error;
 
-currentUser = data.user;
-updateAccountButton();
-
+currentUser = data.session?.user || data.user || null;
+if (!currentUser) throw new Error("El inicio de sesión terminó, pero no se pudo recuperar la sesión. Inténtalo otra vez.");
+await applyAuthSession(data.session,true);
 message("¡Has iniciado sesión correctamente!");
-loadFeed();
-loadProjects();
     }
   } catch(error) {
     message(error.message || "No se pudo completar la operación.", true);
@@ -825,18 +822,57 @@ async function oauth(provider) {
 
 async function logout() {
   if (!db) return;
-  const {error} = await db.auth.signOut();
-  if (error) alert(error.message);
+  const button=document.getElementById("accountBtn");
+  if(button){button.disabled=true;button.textContent="Cerrando sesión...";}
+  try{
+    const {error}=await db.auth.signOut({scope:"local"});
+    if(error)throw error;
+    currentUser=null;
+    await applyAuthSession(null,false);
+    const profile=document.getElementById("profileContent");
+    if(profile)profile.innerHTML='<div class="empty-state">Inicia sesión para ver tu perfil.</div>';
+    const center=document.getElementById("gdNotificationCenter");
+    if(center)center.innerHTML='<div class="empty">Inicia sesión para consultar tus notificaciones.</div>';
+    go("home");
+    if(typeof gdToast==="function")gdToast("Sesión cerrada correctamente.");
+  }catch(error){
+    updateAccountButton();
+    if(typeof gdToast==="function")gdToast("No se pudo cerrar sesión: "+(error.message||"Error"),true);
+    else alert("No se pudo cerrar sesión: "+(error.message||"Error"));
+  }finally{
+    if(button)button.disabled=false;
+    updateAccountButton();
+  }
 }
 
 function updateAccountButton() {
-  const button = document.getElementById("accountBtn");
-  if (currentUser) {
-    button.textContent = "Cerrar sesión";
-    button.onclick = logout;
-  } else {
-    button.textContent = "Iniciar sesión";
-    button.onclick = showAuth;
+  const button=document.getElementById("accountBtn");
+  if(!button)return;
+  button.type="button";
+  if(currentUser){
+    button.textContent="Cerrar sesión";
+    button.setAttribute("aria-label","Cerrar sesión");
+    button.title="Cerrar sesión de tu cuenta";
+    button.onclick=logout;
+  }else{
+    button.textContent="Iniciar sesión";
+    button.setAttribute("aria-label","Iniciar sesión");
+    button.title="Iniciar sesión en Gollab-D";
+    button.onclick=showAuth;
+  }
+}
+
+async function applyAuthSession(session,returnHome=false){
+  currentUser=session?.user||null;
+  updateAccountButton();
+  if(returnHome&&currentUser&&document.getElementById("auth")?.classList.contains("active"))go("home");
+  if(typeof loadFeed==="function")await loadFeed();
+  if(typeof loadProjects==="function")await loadProjects();
+  if(currentUser){
+    if(typeof loadNotificationBadge==="function")await loadNotificationBadge();
+    if(document.getElementById("profile")?.classList.contains("active")&&typeof loadProfile==="function")await loadProfile();
+  }else{
+    const dot=document.getElementById("gdNotifDot");if(dot)dot.hidden=true;
   }
 }
 
@@ -1185,26 +1221,13 @@ document.getElementById("search").addEventListener("keydown", async event => {
 });
 
 async function startApp() {
-  if (!db) {
-    updateAccountButton();
-    loadFeed();
-    loadProjects();
-    return;
-  }
-
-  const {data} = await db.auth.getSession();
-  currentUser = data.session?.user || null;
-  updateAccountButton();
-  loadFeed();
-  loadProjects();
-
-  db.auth.onAuthStateChange((_event,session) => {
-    currentUser = session?.user || null;
-    updateAccountButton();
-    loadFeed();
-    loadProjects();
-    if (document.getElementById("profile").classList.contains("active")) loadProfile();
+  if(!db){currentUser=null;updateAccountButton();loadFeed();loadProjects();return;}
+  db.auth.onAuthStateChange((_event,session)=>{
+    setTimeout(()=>{applyAuthSession(session,false);},0);
   });
+  const {data,error}=await db.auth.getSession();
+  if(error){currentUser=null;updateAccountButton();console.error("No se pudo recuperar la sesión:",error);return;}
+  await applyAuthSession(data.session,false);
 }
 
 startApp();
