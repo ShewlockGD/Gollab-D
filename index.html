@@ -2174,24 +2174,36 @@ function validateFiles(files){
  }
 }
 function ensurePostFields(){
- const form=$("postForm");
- if(!form||$("gd13PostFiles"))return;
- const content=$("postContent");
- if(content)content.required=false;
- const block=document.createElement("div");
- block.className="gd13-upload";
+ const form=$("postForm");if(!form||$("gd13PostFiles"))return;
+ const content=$("postContent");if(content)content.required=false;
+ const block=document.createElement("div");block.className="gd13-upload";
  block.innerHTML=
   '<label for="gd13Category">Categoría de publicación</label>'+
   '<select id="gd13Category"><option value="Comunidad">Comunidad</option><option value="Decorator">Decoración</option><option value="Layouter">Layout</option><option value="Verifier">Verificación</option><option value="Showcase">Showcase / nivel</option><option value="Collaboration">Busco colaboradores</option><option value="Music">Música</option><option value="Other">Otros</option></select>'+
-  '<label for="gd13PostFiles">Fotos, videos, audios o archivos (máximo 10)</label>'+
-  '<input id="gd13PostFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain">'+
-  '<small class="muted">Hasta 100 MB por archivo. Puedes seleccionar varios a la vez.</small>'+
-  '<div id="gd13PostPreview" class="gd13-preview"></div>';
- const actions=form.querySelector(".project-form-actions");
- form.insertBefore(block,actions||null);
- $("gd13PostFiles").addEventListener("change",()=>{
-  try{const files=selectedFiles($("gd13PostFiles"));validateFiles(files);renderPreview(files,$("gd13PostPreview"));}
-  catch(error){$("gd13PostFiles").value="";$("gd13PostPreview").innerHTML="";toast(error.message,true);}
+  '<input id="gd13PostFiles" class="gd13-hidden-input" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain">'+
+  '<div id="gd13Dropzone" class="gd13-dropzone" role="button" tabindex="0" aria-label="Añadir archivos a la publicación">'+
+   '<span class="gd13-drop-icon">＋</span><strong>Arrastra tus fotos y videos aquí</strong>'+
+   '<small>O haz clic para seleccionar varios archivos · hasta 10 archivos · 100 MB cada uno</small>'+
+   '<button type="button" class="btn secondary" id="gd13ChooseFiles">＋ Añadir archivos</button></div>'+
+  '<div id="gd13PostPreview" class="gd13-preview"></div>'+
+  '<small class="muted">Puedes cambiar el orden con las flechas y quitar archivos antes de publicar.</small>';
+ const actions=form.querySelector(".project-form-actions");form.insertBefore(block,actions||null);
+ const input=$("gd13PostFiles"),drop=$("gd13Dropzone");
+ $("gd13ChooseFiles").addEventListener("click",e=>{e.stopPropagation();input.click();});
+ drop.addEventListener("click",e=>{if(e.target.id!=="gd13ChooseFiles")input.click();});
+ drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();}});
+ input.addEventListener("change",()=>{addDraftFiles(input.files);input.value="";});
+ ["dragenter","dragover"].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add("is-over");}));
+ ["dragleave","drop"].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove("is-over");}));
+ drop.addEventListener("drop",e=>addDraftFiles(e.dataTransfer?.files));
+ $("gd13PostPreview").addEventListener("click",e=>{
+  const button=e.target.closest("button[data-file-action]");if(!button)return;
+  const index=Number(button.dataset.index),action=button.dataset.fileAction;
+  if(!Number.isInteger(index)||!draftFiles13[index])return;
+  if(action==="remove")draftFiles13.splice(index,1);
+  if(action==="up"&&index>0)[draftFiles13[index-1],draftFiles13[index]]=[draftFiles13[index],draftFiles13[index-1]];
+  if(action==="down"&&index<draftFiles13.length-1)[draftFiles13[index+1],draftFiles13[index]]=[draftFiles13[index],draftFiles13[index+1]];
+  renderPreview(draftFiles13,$("gd13PostPreview"));
  });
 }
 async function uploadOne(file,path){
