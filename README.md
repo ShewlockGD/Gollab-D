@@ -10,3 +10,7 @@ Consulta [el estado detallado de implementación](docs/gollabd-2.1-implementatio
 
 
 Reparaciones adicionales de 2.1: cada artículo de la tienda incluye vista previa; la migración `20261208050000_fix_group_invites_and_missions.sql` corrige invitaciones a grupos y asegura misiones iniciales/progreso. Ejecuta esta migración después de las anteriores en Supabase.
+
+
+## Gollab-D 2.2
+La renovación 2.2 mejora el panel de inicio y recompensas, corrige el renderizado de misiones/logros y permite compartir publicaciones en mensajes privados y grupos. Ejecuta `supabase/migrations/20261208060000_gollabd_22_shared_posts.sql` después de las migraciones 2.1 para activar las referencias a publicaciones compartidas.
