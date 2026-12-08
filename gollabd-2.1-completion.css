@@ -70,3 +70,6 @@ body[data-gd21-frame] .avatar{outline:1px solid var(--gd-cyan);outline-offset:2p
 body[data-gd21-effect] .avatar{box-shadow:0 0 18px color-mix(in srgb,var(--gd-cyan),transparent 45%)}
 .gd21-contact-option:hover{border-color:var(--gd-cyan)}
 @media(max-width:620px){.gd21-shop-tools{grid-template-columns:1fr}.gd21-contact-picker{grid-template-columns:1fr}}
+
+#profileContent>div{background-image:var(--gd21-profile-background,none)}
+#profileContent h2,#profileContent strong{color:var(--gd21-name-color,inherit)}
