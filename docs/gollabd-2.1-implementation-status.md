@@ -122,3 +122,15 @@ No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos
 - Se mantiene la bienvenida inicial, el cierre con invitación a iniciar sesión, el acceso persistente desde la barra superior/lateral y el almacenamiento local de la primera visita.
 - La guía es solo de interfaz: no requiere nuevas tablas ni migraciones de Supabase.
 - Verificación estática: JavaScript parseado con `new Function` y objetivos conectados a las secciones actuales del HTML. La experiencia visual, la posición de cada foco en escritorio/móvil y la publicación de GitHub Pages aún requieren prueba en navegador.
+
+
+
+### Ajustes de estabilidad y primera visita del tutorial (8 de diciembre de 2026)
+
+- El recorrido contextual se inicia automáticamente en la primera visita, sin requerir pulsar «Comenzar».
+- Se utiliza una clave local de primera visita específica para la versión guiada, para que quienes ya vieron la presentación anterior también reciban una vez el nuevo recorrido automático.
+- Al cerrar o completar el recorrido se registra la visita; el botón Tutorial permite volver a iniciarlo manualmente.
+- El foco y la flecha se recalculan mediante `requestAnimationFrame`, eventos de desplazamiento/redimensionamiento y `ResizeObserver`, con reajustes tras el desplazamiento suave.
+- La capa SVG deja de capturar clics sobre la página; el usuario puede interactuar con la interfaz resaltada sin que la capa decorativa bloquee los controles.
+- Se renuevan los botones de navegación con gradientes, bordes luminosos, estados hover/active/focus y soporte para movimiento reducido.
+- Verificación estática: JavaScript parseado correctamente; falta la prueba visual en navegador y confirmar despliegue de GitHub Pages.
