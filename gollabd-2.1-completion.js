@@ -17,9 +17,9 @@ function period(frequency){
  const d=new Date();
  if(frequency==="daily")return d.toISOString().slice(0,10);
  const dateUtc=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));
- const day=(dateUtc.getUTCDay()+6)%7;dateUtc.setUTCDate(dateUtc.getUTCDate()-day+3);
- const firstThursday=new Date(Date.UTC(dateUtc.getUTCFullYear(),0,4));
- const week=1+Math.floor((dateUtc-firstThursday)/604800000);
+ dateUtc.setUTCDate(dateUtc.getUTCDate()+4-(dateUtc.getUTCDay()||7));
+ const yearStart=new Date(Date.UTC(dateUtc.getUTCFullYear(),0,1));
+ const week=Math.ceil((((dateUtc-yearStart)/86400000)+1)/7);
  return dateUtc.getUTCFullYear()+"-W"+String(week).padStart(2,"0");
 }
 function mountPages(){
@@ -315,7 +315,7 @@ function bind(){
  $("gd21ShopItems")?.addEventListener("click",async e=>{
   const b=e.target.closest("[data-gd21-buy]");if(!b||!signedIn())return;
   b.disabled=true;const {data,error}=await db.rpc("gd_purchase_item",{p_item_id:b.dataset.gd21Buy});
-  if(error){toast(rpcError(error),true);b.disabled=false;return;}toast("Objeto añadido a tu inventario.");await loadShop();await loadRewards();
+  if(error){toast(rpcError(error),true);b.disabled=false;return;}toast("Objeto añadido a tu inventario.");await loadShop();await loadRewards();await loadInventory();
  });
  $("gd21Missions")?.addEventListener("click",async e=>{
   const b=e.target.closest("[data-gd21-claim]");if(!b||!signedIn())return;
@@ -383,6 +383,7 @@ function enhanceProjectDetail(){
 function onAuth(){
  if(!uid())return;
  mountAdmin();
+ loadInventory();
  startRealtime();
  if($("groups")?.classList.contains("active"))loadGroups();
  if($("collection")?.classList.contains("active"))loadCollections();
@@ -408,6 +409,7 @@ function installWrappers(){
   if(page==="shop")loadShop();
   if(page==="rewards")loadRewards();
   if(page==="library")loadLibrary();
+  if(page!=="groups"&&groupChannel){db.removeChannel(groupChannel);groupChannel=null;}
  };
  const originalPost=window.gdOpenPostDetail;
  if(typeof originalPost==="function")window.gdOpenPostDetail=async function(id){
