@@ -237,7 +237,7 @@ async function openCollection(id){
 function applyEquippedCosmetics(items){
  const by=category=>items.find(x=>x.category===category);
  const css=(name,value)=>{if(typeof value==="string"&&value.length<180&&!/[;{}<>]/.test(value))document.documentElement.style.setProperty(name,value);};
- const theme=by("site_theme"),accent=by("ui_accent"),font=by("font"),background=by("profile_background"),name=by("name_style"),frame=by("profile_frame"),effect=by("avatar_effect"),layout=by("layout");
+ const theme=by("site_theme")||by("theme"),accent=by("ui_accent"),font=by("font"),background=by("profile_background"),name=by("name_style"),frame=by("profile_frame")||by("frame"),effect=by("avatar_effect")||by("effect"),layout=by("layout"),badge=by("badge"),decoration=by("decoration");
  const appearance=item=>item?.appearance&&typeof item.appearance==="object"?item.appearance:{};
  const t=appearance(theme),a=appearance(accent),f=appearance(font),bg=appearance(background),n=appearance(name);
  css("--gd-bg",t.background);css("--gd-cyan",t.accent);css("--gd-text",t.text);css("--gd-cyan",a.accent);
@@ -247,7 +247,7 @@ function applyEquippedCosmetics(items){
  if(profile&&typeof bg.background==="string"&&/^(linear-gradient|radial-gradient|#[0-9a-fA-F]{3,8})/.test(bg.background))profile.style.background=bg.background;
  document.body.dataset.gd21Theme=theme?.id||"";document.body.dataset.gd21Frame=frame?.id||"";
  document.body.dataset.gd21Effect=effect?.id||"";document.body.dataset.gd21Layout=layout?.id||"";
- document.body.dataset.gd21NameStyle=name?.id||"";
+ document.body.dataset.gd21NameStyle=name?.id||"";document.body.dataset.gd21Badge=badge?.id||"";document.body.dataset.gd21Decoration=decoration?.id||"";
  if(n.color)css("--gd21-name-color",n.color);
 }
 async function loadInventory(){
