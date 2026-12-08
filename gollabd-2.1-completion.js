@@ -30,7 +30,7 @@ function mountPages(){
  '<form class="card gd21-form" id="gd21GroupForm" hidden><div><label for="gd21GroupName">Nombre del grupo</label><input id="gd21GroupName" maxlength="48" minlength="3" required placeholder="Ej. Team Geometry"></div><div><label for="gd21GroupVisibility">Visibilidad</label><select id="gd21GroupVisibility"><option value="public">Público</option><option value="private">Privado</option></select></div><div class="wide"><label for="gd21GroupDescription">Descripción</label><textarea id="gd21GroupDescription" rows="2" maxlength="600" placeholder="¿Qué hacen como equipo?"></textarea></div><div class="wide gd21-actions"><button class="btn" type="submit">Crear grupo</button><button class="btn secondary" type="button" id="gd21CancelGroup">Cancelar</button></div></form><div id="gd21GroupDetail"></div><div id="gd21GroupList" class="gd21-grid">'+empty("Cargando grupos...")+'</div>';
  const collection=$("collection");
  if(collection)collection.innerHTML=pageHead("Tu colección","Guarda publicaciones y proyectos que quieras consultar después.")+
- '<form class="card gd21-form" id="gd21CollectionForm"><div><label for="gd21CollectionName">Nueva colección</label><input id="gd21CollectionName" maxlength="48" required placeholder="Inspiración, proyectos favoritos..."></div><div><label for="gd21CollectionVisibility">Visibilidad</label><select id="gd21CollectionVisibility"><option value="false">Privada</option><option value="true">Pública</option></select></div><div class="wide"><label for="gd21CollectionDescription">Descripción (opcional)</label><input id="gd21CollectionDescription" maxlength="300" placeholder="Describe qué guardarás aquí"></div><div class="wide"><button class="btn" type="submit">Crear colección</button></div></form><div class="sectionhead"><h3>Mis colecciones</h3></div><div id="gd21Collections" class="gd21-grid"></div><div class="sectionhead"><h3>Publicaciones guardadas</h3></div><div id="gd21SavedPosts" class="gd21-list"></div>';
+ '<form class="card gd21-form" id="gd21CollectionForm"><div><label for="gd21CollectionName">Nueva colección</label><input id="gd21CollectionName" maxlength="48" required placeholder="Inspiración, proyectos favoritos..."></div><div><label for="gd21CollectionVisibility">Visibilidad</label><select id="gd21CollectionVisibility"><option value="false">Privada</option><option value="true">Pública</option></select></div><div class="wide"><label for="gd21CollectionDescription">Descripción (opcional)</label><input id="gd21CollectionDescription" maxlength="300" placeholder="Describe qué guardarás aquí"></div><div class="wide"><button class="btn" type="submit">Crear colección</button></div></form><div class="sectionhead"><h3>Mis colecciones</h3></div><div id="gd21Collections" class="gd21-grid"></div><div class="sectionhead"><h3>Publicaciones guardadas</h3></div><div id="gd21SavedPosts" class="gd21-list"></div><div class="sectionhead"><h3>Inventario</h3></div><div id="gd21Inventory" class="gd21-grid"></div>';
  const shop=$("shop");
  if(shop)shop.innerHTML=pageHead("Tienda de GD Orbs","Cosméticos virtuales que se consiguen con actividad dentro de Gollab-D.")+
  '<div class="wallet"><span class="muted">Tu saldo</span><br><strong id="gd21ShopBalance">— GD Orbs</strong></div><div class="sectionhead"><h3>Catálogo</h3></div><div id="gd21ShopItems" class="gd21-grid">'+empty("Cargando catálogo...")+'</div>';
@@ -92,6 +92,20 @@ async function openGroup(id){
  if(memberError){$("gd21GroupMessages").innerHTML=empty("No se pudieron consultar los miembros.");return;}
  const mine=(members||[]).some(m=>m.user_id===uid());
  if(!mine){$("gd21GroupMessages").innerHTML=empty("Únete al grupo público para participar en su conversación.");$("gd21GroupMessageForm").hidden=true;return;}
+ const myRole=(members||[]).find(m=>m.user_id===uid())?.role;
+ if(myRole==="owner"||myRole==="admin"){
+  const invite=document.createElement("form");invite.className="gd21-inline";invite.id="gd21InviteForm";
+  invite.innerHTML='<input id="gd21InviteUsername" maxlength="30" placeholder="Usuario de Gollab-D para invitar" required><button class="btn secondary" type="submit">Invitar</button>';
+  detail.querySelector(".gd21-page-head")?.after(invite);
+  invite.addEventListener("submit",async e=>{
+   e.preventDefault();const username=$("gd21InviteUsername").value.trim();
+   const {data:person,error:findError}=await db.from("profiles").select("id,username").ilike("username",username).limit(1).maybeSingle();
+   if(findError||!person){toast("No encontramos ese usuario.",true);return;}
+   const {error}=await db.from("gd_group_members").insert({group_id:id,user_id:person.id,role:"member",invited_by:uid()});
+   if(error&&error.code!=="23505"){toast(rpcError(error),true);return;}
+   toast("Usuario añadido al grupo.");invite.reset();
+  });
+ }
  await loadGroupMessages(id);
  if(groupChannel){try{await db.removeChannel(groupChannel);}catch(_){}groupChannel=null;}
  if(typeof db.channel==="function"){
@@ -119,13 +133,14 @@ async function loadCollections(){
  list.innerHTML=collections.data?.length?collections.data.map(c=>'<article class="card gd21-card"><span class="gd21-pill">'+(c.is_public?"Pública":"Privada")+'</span><h3>'+esc(c.name)+'</h3><p class="gd21-muted">'+esc(c.description||"")+'</p><div class="gd21-actions"><button class="btn secondary" data-gd21-collection-open="'+esc(c.id)+'">Ver contenido</button><button class="btn danger" data-gd21-collection-delete="'+esc(c.id)+'">Eliminar</button></div></article>').join(""):empty("Crea tu primera colección.");
  const ids=(bookmarks.data||[]).map(x=>x.post_id);
  if(bookmarks.error){saved.innerHTML=empty("No se pudieron cargar los guardados.");return;}
- if(!ids.length){saved.innerHTML=empty("Todavía no has guardado publicaciones.");return;}
+ if(!ids.length){saved.innerHTML=empty("Todavía no has guardado publicaciones.");await loadInventory();return;}
  const posts=await db.from("posts").select("id,author_id,content,category,created_at").in("id",ids).order("created_at",{ascending:false});
  if(posts.error){saved.innerHTML=empty("No se pudieron cargar las publicaciones guardadas.");return;}
  const authors=[...new Set((posts.data||[]).map(p=>p.author_id))];
  const people=authors.length?await db.from("profiles").select("id,username").in("id",authors):{data:[]};
  const names={};(people.data||[]).forEach(p=>names[p.id]=p.username);
- saved.innerHTML=posts.data?.length?posts.data.map(p=>'<article class="gd21-row"><div class="gd21-row-main"><strong>'+esc(names[p.author_id]||"Creador")+'</strong><span>'+esc(p.content||"Publicación con archivos")+'</span><small>'+esc(p.category||"Comunidad")+' · '+esc(date(p.created_at))+'</small></div><button class="btn secondary" data-gd21-unsave="'+esc(p.id)+'">Quitar</button></article>').join(""):empty("No hay publicaciones guardadas.");
+ saved.innerHTML=posts.data?.length?posts.data.map(p=>'<article class="gd21-row"><div class="gd21-row-main"><strong>'+esc(names[p.author_id]||"Creador")+'</strong><span>'+esc(p.content||"Publicación con archivos")+'</span><small>'+esc(p.category||"Comunidad")+' · '+esc(date(p.created_at))+'</small></div><div class="gd21-actions"><select data-gd21-collection-target aria-label="Elegir colección">'+(collections.data||[]).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("")+'</select><button class="btn secondary" data-gd21-add-post="'+esc(p.id)+'" '+(!(collections.data||[]).length?"disabled":"")+'>Añadir</button><button class="btn secondary" data-gd21-unsave="'+esc(p.id)+'">Quitar</button></div></article>').join(""):empty("No hay publicaciones guardadas.");
+ await loadInventory();
 }
 async function openCollection(id){
  const {data:items,error}=await db.from("gd_collection_items").select("id,post_id,project_id,created_at").eq("collection_id",id).order("created_at",{ascending:false});
@@ -141,6 +156,15 @@ async function openCollection(id){
   projectIds.length?db.from("projects").select("id,title,description,status").in("id",projectIds):{data:[]}
  ]);
  host.innerHTML=[...(posts.data||[]).map(p=>'<p>Publicación: '+esc((p.content||"Publicación con archivos").slice(0,150))+'</p>'),...(projects.data||[]).map(p=>'<p>Proyecto: '+esc(p.title)+'</p>')].join("")||empty("No hay elementos disponibles.");
+}
+async function loadInventory(){
+ const box=$("gd21Inventory");if(!box||!signedIn())return;
+ const {data,error}=await db.from("gd_user_inventory").select("id,item_id,equipped,acquired_at").eq("user_id",uid()).order("acquired_at",{ascending:false});
+ if(error){box.innerHTML=empty("No se pudo cargar el inventario.");return;}
+ const ids=(data||[]).map(x=>x.item_id);
+ const catalog=ids.length?await db.from("gd_catalog_items").select("id,name,description,category").in("id",ids):{data:[],error:null};
+ const items={};(catalog.data||[]).forEach(x=>items[x.id]=x);
+ box.innerHTML=data?.length?data.map(x=>'<article class="card gd21-card"><span class="gd21-pill">'+esc(items[x.item_id]?.category||"Objeto")+'</span><h3>'+esc(items[x.item_id]?.name||x.item_id)+'</h3><p class="gd21-muted">'+esc(items[x.item_id]?.description||"")+'</p><div class="gd21-actions"><button class="btn secondary" data-gd21-equip="'+esc(x.item_id)+'" '+(x.equipped?"disabled":"")+'>'+(x.equipped?"Equipado":"Equipar")+'</button></div></article>').join(""):empty("Tu inventario está vacío. Puedes conseguir objetos en la tienda.");
 }
 async function loadShop(){
  if(!signedIn())return;
@@ -270,8 +294,15 @@ function bind(){
   if(del&&confirm("¿Eliminar esta colección? Sus publicaciones guardadas no se borrarán.")){const {error}=await db.from("gd_collections").delete().eq("id",del.dataset.gd21CollectionDelete).eq("owner_id",uid());if(error)toast(rpcError(error),true);else loadCollections();}
  });
  $("gd21SavedPosts")?.addEventListener("click",async e=>{
+  const add=e.target.closest("[data-gd21-add-post]");
+  if(add){const row=add.closest(".gd21-row"),collectionId=row?.querySelector("[data-gd21-collection-target]")?.value;if(!collectionId)return;const {error}=await db.from("gd_collection_items").insert({collection_id:collectionId,post_id:add.dataset.gd21AddPost});if(error&&error.code!=="23505")toast(rpcError(error),true);else toast("Publicación añadida a la colección.");return;}
   const b=e.target.closest("[data-gd21-unsave]");if(!b)return;
   const {error}=await db.from("gd_saved_posts").delete().eq("user_id",uid()).eq("post_id",b.dataset.gd21Unsave);if(error)toast(rpcError(error),true);else loadCollections();
+ });
+ $("gd21Inventory")?.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-gd21-equip]");if(!b||!signedIn())return;
+  const {error}=await db.rpc("gd_equip_item",{p_item_id:b.dataset.gd21Equip});
+  if(error){toast(rpcError(error),true);return;}toast("Objeto equipado.");await loadInventory();
  });
  $("gd21ShopItems")?.addEventListener("click",async e=>{
   const b=e.target.closest("[data-gd21-buy]");if(!b||!signedIn())return;
