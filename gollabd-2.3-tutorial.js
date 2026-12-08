@@ -4,7 +4,7 @@
 */
 (function(){
 "use strict";
-const KEY="gollabd_tutorial_seen_v23";
+const KEY="gollabd_tutorial_seen_v23_guided";
 const lessons=[
 {chapter:"BIENVENIDA",title:"Bienvenido a Gollab-D",subtitle:"Mucho más que una página de Geometry Dash",symbol:"G",color:"#69f1d7",body:"Gollab-D es una comunidad pensada para quienes crean Geometry Dash: personas que diseñan layouts, decoran, verifican, componen música, hacen arte, prueban niveles o simplemente quieren encontrar un equipo. La idea es que no tengas que buscar colaboradores en diez lugares distintos: aquí puedes descubrir gente, enseñar lo que haces y organizar proyectos.",detail:"Este recorrido te enseñará cómo está organizada la plataforma, qué puedes hacer en cada apartado y cómo empezar. Puedes avanzar a tu ritmo, volver atrás y repetirlo siempre que quieras.",example:"Piensa en Gollab-D como el punto de encuentro de tu próximo proyecto: desde encontrar a un músico hasta reunir un equipo completo."},
 {chapter:"PRIMEROS PASOS",title:"Conoce la navegación",subtitle:"Encuentra cada herramienta sin perderte",symbol:"⌘",color:"#78b8ff",body:"La barra superior te permite volver al inicio, buscar y acceder a tu cuenta. La navegación lateral agrupa las secciones por propósito: descubrir creadores y contenido, colaborar en proyectos y grupos, y administrar tu espacio personal.",detail:"En pantallas pequeñas, la navegación se adapta para que puedas recorrer las secciones horizontalmente. El logotipo GOLLAB-D te devuelve al inicio. El botón «Tutorial» permanece disponible para repetir esta visita guiada.",example:"¿Quieres conocer equipos? Entra en Proyectos o Grupos. ¿Quieres conocer personas? Abre Creadores. ¿Quieres revisar tus objetos y progreso? Ve a Colección o Recompensas."},
@@ -52,13 +52,15 @@ const lessonTargets={
  "Tu primera ruta por Gollab-D":{selector:"#gd23TutorialButton"}
 };
 
-let index=0,guideRoot=null,guideSvg=null,guideCard=null,guideTarget=null;
+let index=0,guideRoot=null,guideSvg=null,guideCard=null,guideTarget=null,guideRaf=0,guideObserver=null;
 
 const $=id=>document.getElementById(id);
 const overlay=$("gdTutorial");
 function setSeen(){try{localStorage.setItem(KEY,"1");}catch(_){}}
 function show(){overlay.classList.add("show");overlay.classList.remove("guided");overlay.setAttribute("aria-hidden","false");document.body.classList.add("gd23-tutorial-open");}
 function removeGuide(){
+ if(guideObserver){guideObserver.disconnect();guideObserver=null;}
+ if(guideRaf){cancelAnimationFrame(guideRaf);guideRaf=0;}
  if(guideRoot){guideRoot.remove();guideRoot=null;guideSvg=null;guideCard=null;}
  guideTarget=null;document.body.classList.remove("gd23-guided-open");
 }
@@ -69,14 +71,19 @@ function ensureGuide(){
  guideRoot.innerHTML='<svg class="gd23-guide-svg" aria-hidden="true" preserveAspectRatio="none"><defs><mask id="gd23SpotMask" maskUnits="userSpaceOnUse"><rect id="gd23MaskFull" x="0" y="0" width="0" height="0" fill="white"></rect><rect id="gd23MaskHole" x="0" y="0" width="0" height="0" rx="14" fill="black"></rect></mask><marker id="gd23ArrowHead" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="none" stroke="#79f0dc" stroke-width="1.8"></path></marker></defs><rect id="gd23DimRect" x="0" y="0" width="0" height="0" fill="rgba(3,8,18,.78)" mask="url(#gd23SpotMask)"></rect><rect id="gd23SpotOutline" x="0" y="0" width="0" height="0" rx="14" fill="none" stroke="#79f0dc" stroke-width="3"></rect><path id="gd23ArrowPath" d="" fill="none" stroke="#79f0dc" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 7" marker-end="url(#gd23ArrowHead)"></path></svg><section class="gd23-guide-card" role="dialog" aria-modal="false" aria-live="polite"><div class="gd23-guide-top"><span class="gd23-guide-kicker" id="gd23GuideChapter"></span><button type="button" class="gd23-guide-close" data-gd23-action="close" aria-label="Cerrar tutorial">×</button></div><div class="gd23-guide-count" id="gd23GuideCount"></div><h2 id="gd23GuideTitle"></h2><p id="gd23GuideBody"></p><div class="gd23-guide-detail" id="gd23GuideDetail"></div><div class="gd23-guide-example" id="gd23GuideExample"></div><div class="gd23-guide-actions"><button type="button" class="gd23-btn" data-gd23-action="prev">← Atrás</button><button type="button" class="gd23-btn" data-gd23-action="skip">Salir</button><button type="button" class="gd23-btn primary" data-gd23-action="next">Continuar →</button></div></section>';
  document.body.appendChild(guideRoot);
  guideSvg=guideRoot.querySelector("svg");guideCard=guideRoot.querySelector(".gd23-guide-card");
+ if(typeof ResizeObserver!=="undefined"){
+  guideObserver=new ResizeObserver(scheduleGuidePosition);
+  guideObserver.observe(guideCard);
+ }
  guideRoot.addEventListener("click",event=>{
   const action=event.target.closest("[data-gd23-action]")?.dataset.gd23Action;
   if(action==="close"||action==="skip")close();
   if(action==="prev")previous();
   if(action==="next")next();
  });
- window.addEventListener("resize",positionGuide,{passive:true});
- window.addEventListener("scroll",positionGuide,{passive:true,capture:true});
+ window.addEventListener("resize",scheduleGuidePosition,{passive:true});
+ window.addEventListener("scroll",scheduleGuidePosition,{passive:true,capture:true});
+ window.addEventListener("orientationchange",scheduleGuidePosition,{passive:true});
 }
 function findLessonTarget(item){
  const selector=lessonTargets[item.title]?.selector||".sidebar";
@@ -87,28 +94,50 @@ function findLessonTarget(item){
  }
  return document.querySelector(".sidebar")||document.querySelector(".topbar");
 }
+function scheduleGuidePosition(){
+ if(guideRaf)return;
+ guideRaf=requestAnimationFrame(()=>{
+  guideRaf=0;
+  positionGuide();
+ });
+}
 function positionGuide(){
- if(!guideRoot||!guideTarget||guideRoot.hidden)return;
- const rect=guideTarget.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
- const pad=9,x=Math.max(8,rect.left-pad),y=Math.max(8,rect.top-pad);
- const w=Math.min(vw-16,rect.width+pad*2),h=Math.min(vh-16,rect.height+pad*2);
+ if(!guideRoot||!guideTarget||guideRoot.hidden||!guideTarget.isConnected)return;
+ const rect=guideTarget.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight;
+ if(!vw||!vh)return;
+ const pad=10;
+ const x=Math.max(6,Math.min(vw-12,rect.left-pad));
+ const y=Math.max(6,Math.min(vh-12,rect.top-pad));
+ const w=Math.max(12,Math.min(vw-12-x,rect.width+pad*2));
+ const h=Math.max(12,Math.min(vh-12-y,rect.height+pad*2));
  guideSvg.setAttribute("viewBox","0 0 "+vw+" "+vh);
  guideSvg.setAttribute("width",vw);guideSvg.setAttribute("height",vh);
  const full=guideSvg.querySelector("#gd23MaskFull"),hole=guideSvg.querySelector("#gd23MaskHole"),dim=guideSvg.querySelector("#gd23DimRect"),outline=guideSvg.querySelector("#gd23SpotOutline");
- full.setAttribute("width",vw);full.setAttribute("height",vh);hole.setAttribute("x",x);hole.setAttribute("y",y);hole.setAttribute("width",w);hole.setAttribute("height",h);
+ full.setAttribute("width",vw);full.setAttribute("height",vh);
+ hole.setAttribute("x",x);hole.setAttribute("y",y);hole.setAttribute("width",w);hole.setAttribute("height",h);
  dim.setAttribute("width",vw);dim.setAttribute("height",vh);
  outline.setAttribute("x",x);outline.setAttribute("y",y);outline.setAttribute("width",w);outline.setAttribute("height",h);
  const cardRect=guideCard.getBoundingClientRect();
+ const gap=22;
  let left=Math.max(12,Math.min(vw-cardRect.width-12,rect.left+rect.width/2-cardRect.width/2));
  let top;
- if(rect.bottom+cardRect.height+38<vh)top=rect.bottom+28;
- else if(rect.top-cardRect.height-28>8)top=rect.top-cardRect.height-28;
- else top=Math.max(12,vh-cardRect.height-14);
- guideCard.style.left=left+"px";guideCard.style.top=top+"px";
- const cr=guideCard.getBoundingClientRect(),tx=rect.left+rect.width/2,ty=rect.top+rect.height/2;
- const sx=Math.max(cr.left+18,Math.min(tx,cr.right-18)),sy=ty>cr.bottom?cr.bottom:ty<cr.top?cr.top:cr.top+cr.height/2;
- const midY=(sy+ty)/2;
- guideSvg.querySelector("#gd23ArrowPath").setAttribute("d","M "+sx+" "+sy+" Q "+(sx+tx)/2+" "+midY+" "+tx+" "+ty);
+ if(rect.bottom+cardRect.height+gap<vh)top=rect.bottom+gap;
+ else if(rect.top-cardRect.height-gap>8)top=rect.top-cardRect.height-gap;
+ else{
+  top=Math.max(12,Math.min(vh-cardRect.height-12,rect.bottom+gap));
+  if(top+cardRect.height>vh-8)top=Math.max(8,rect.top-cardRect.height-gap);
+ }
+ guideCard.style.left=Math.round(left)+"px";
+ guideCard.style.top=Math.round(top)+"px";
+ const cr=guideCard.getBoundingClientRect();
+ const tx=Math.max(x,Math.min(x+w,x+w/2)),ty=Math.max(y,Math.min(y+h,y+h/2));
+ const sx=Math.max(cr.left+16,Math.min(tx,cr.right-16));
+ const sy=ty>cr.bottom?cr.bottom:ty<cr.top?cr.top:(cr.top+cr.height/2);
+ const ex=tx,ey=ty;
+ const dx=ex-sx,dy=ey-sy;
+ const bend=Math.max(-42,Math.min(42,dx*.12));
+ const path="M "+sx.toFixed(1)+" "+sy.toFixed(1)+" C "+(sx+bend).toFixed(1)+" "+(sy+dy*.28).toFixed(1)+", "+(ex-bend).toFixed(1)+" "+(ey-dy*.28).toFixed(1)+", "+ex.toFixed(1)+" "+ey.toFixed(1);
+ guideSvg.querySelector("#gd23ArrowPath").setAttribute("d",path);
 }
 function showGuidedStep(item){
  ensureGuide();overlay.classList.remove("show");overlay.classList.add("guided");overlay.setAttribute("aria-hidden","true");document.body.classList.remove("gd23-tutorial-open");document.body.classList.add("gd23-guided-open");
@@ -124,8 +153,12 @@ function showGuidedStep(item){
  if(page&&!page.classList.contains("active")&&typeof window.go==="function")window.go(page.id);
  if(!target?.getClientRects().length)target=document.querySelector(".sidebar")||document.querySelector(".topbar");
  guideTarget=target;
- if(guideTarget)guideTarget.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"});
- requestAnimationFrame(()=>requestAnimationFrame(positionGuide));
+ if(guideObserver){guideObserver.disconnect();if(guideTarget)guideObserver.observe(guideTarget);guideObserver.observe(guideCard);}
+ if(guideTarget)guideTarget.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center",inline:"nearest"});
+ scheduleGuidePosition();
+ setTimeout(scheduleGuidePosition,180);
+ setTimeout(scheduleGuidePosition,420);
+ setTimeout(scheduleGuidePosition,760);
 }
 function render(){
  const item=lessons[index];overlay.style.setProperty("--tut-accent",item.color);
@@ -140,7 +173,7 @@ function render(){
 }
 function start(){index=0;render();}
 function finish(){
- removeGuide();overlay.classList.remove("guided");$("gd23Welcome").hidden=true;$("gd23Lesson").hidden=true;$("gd23Finish").hidden=false;show();
+ setSeen();removeGuide();overlay.classList.remove("guided");$("gd23Welcome").hidden=true;$("gd23Lesson").hidden=true;$("gd23Finish").hidden=false;show();
  $("gd23Window").scrollTop=0;
 }
 function next(){if(index<lessons.length-1){index++;render();}else finish();}
@@ -170,7 +203,7 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&(overlay?.c
 function init(){
  if(!overlay||!$("gd23Welcome")||!$("gd23Lesson")||!$("gd23Finish"))return;
  let seen=false;try{seen=localStorage.getItem(KEY)==="1";}catch(_){}
- if(!seen){$("gd23Welcome").hidden=false;$("gd23Lesson").hidden=true;$("gd23Finish").hidden=true;show();}
+ if(!seen){$("gd23Welcome").hidden=true;$("gd23Lesson").hidden=false;$("gd23Finish").hidden=true;start();}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 window.gdTutorialStart=start;window.gdTutorialFinish=close;window.gdTutorialRestart=start;
