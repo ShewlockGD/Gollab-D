@@ -349,9 +349,18 @@ function bind(){
   if(del&&confirm("¿Eliminar este archivo de tu biblioteca?")){const {data,error}=await db.from("gd_library_files").select("object_path").eq("id",del.dataset.gd21FileDelete).eq("owner_id",uid()).single();if(error){toast(rpcError(error),true);return;}const removed=await db.storage.from("gollabd-library").remove([data.object_path]);if(removed.error){toast(rpcError(removed.error),true);return;}const row=await db.from("gd_library_files").delete().eq("id",del.dataset.gd21FileDelete).eq("owner_id",uid());if(row.error)toast(rpcError(row.error),true);else loadLibrary();}
  });
  $("gdDetailBody")?.addEventListener("click",async e=>{
-  const apply=e.target.closest("[data-gd21-project-apply]"),apps=e.target.closest("[data-gd21-project-apps]"),follow=e.target.closest("[data-gd21-follow]");
+  const apply=e.target.closest("[data-gd21-project-apply]"),apps=e.target.closest("[data-gd21-project-apps]"),follow=e.target.closest("[data-gd21-follow]"),saveProject=e.target.closest("[data-gd21-save-project]");
   if(apply)projectApply(apply.dataset.gd21ProjectApply);
   if(apps)showApplications(apps.dataset.gd21ProjectApps);
+  if(saveProject&&signedIn()){
+   const {data:collections,error}=await db.from("gd_collections").select("id,name").eq("owner_id",uid()).order("created_at",{ascending:false});
+   if(error){toast(rpcError(error),true);return;}
+   if(!collections?.length){toast("Primero crea una colección en Tu espacio.",true);return;}
+   const choice=prompt("Elige la colección escribiendo su número:\\n"+collections.map((c,i)=>(i+1)+". "+c.name).join("\\n"));
+   const selected=collections[Number(choice)-1];if(!selected)return;
+   const {error:addError}=await db.from("gd_collection_items").insert({collection_id:selected.id,project_id:saveProject.dataset.gd21SaveProject});
+   if(addError&&addError.code!=="23505")toast(rpcError(addError),true);else toast("Proyecto guardado en "+selected.name+".");
+  }
   if(follow)toggleFollow(follow.dataset.gd21Follow,follow);
   const status=e.target.closest("[data-gd21-app-status]");
   if(status){const {error}=await db.from("gd_project_applications").update({status:status.dataset.gd21AppStatus,updated_at:new Date().toISOString()}).eq("id",status.dataset.id);if(error)toast(rpcError(error),true);else{toast("Solicitud actualizada.");const host=$("gd21Applications");if(host)host.remove();}}
