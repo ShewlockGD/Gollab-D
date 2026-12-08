@@ -83,3 +83,11 @@ Para activar el backend, ejecutar los cinco archivos SQL en este orden, desde el
 
 No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos extendidos dependen de las tablas base de 2.1.
 \n\n### Verificación posterior a la ejecución del usuario\n\n- El usuario confirmó que los cinco scripts SQL terminaron correctamente.\n- Se corrigió el guardado de proyectos en colecciones para usar un modal interno y se validó sintácticamente `gollabd-2.1-completion.js` después del cambio.\n- Se añadió el script complementario `20261208040000_gollabd_achievement_backfill.sql` para acreditar primeras acciones históricas y sus recompensas sin duplicar logros ya otorgados.\n- No se ha realizado una prueba autenticada contra el proyecto Supabase real ni una prueba visual completa del sitio; no se debe afirmar que todos los módulos funcionan hasta que se validen en el navegador.\n
+
+### Reparaciones solicitadas (8 de diciembre de 2026)
+
+- La tienda muestra un botón de vista previa en cada artículo del catálogo; abre una simulación visual de cómo podría verse el cosmético en la interfaz de Gollab-D y permite comprarlo desde esa ventana.
+- Se corrigió la función SQL de notificación de invitaciones a grupos: el INSERT ahora envía los cinco valores correspondientes a las cinco columnas (recipient_id, actor_id, type, group_id, preview).
+- Se añadió una migración de reparación que garantiza misiones iniciales jugables y corrige la detección del usuario que realiza cada evento para el progreso de misiones.
+- Migración adicional: supabase/migrations/20261208050000_fix_group_invites_and_missions.sql. Debe ejecutarse en Supabase después de las migraciones anteriores.
+- Validación estática: JavaScript parseado correctamente y CSS con llaves balanceadas. No se ha ejecutado una prueba autenticada de compra, reclamación de misiones o invitación de miembros contra el proyecto Supabase remoto.
