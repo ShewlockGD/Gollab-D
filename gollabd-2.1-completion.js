@@ -94,6 +94,18 @@ async function openGroup(id){
  if(!mine){$("gd21GroupMessages").innerHTML=empty("Únete al grupo público para participar en su conversación.");$("gd21GroupMessageForm").hidden=true;return;}
  const myRole=(members||[]).find(m=>m.user_id===uid())?.role;
  if(myRole==="owner"||myRole==="admin"){
+  const memberIds=(members||[]).map(m=>m.user_id);
+  const memberProfiles=memberIds.length?await db.from("profiles").select("id,username").in("id",memberIds):{data:[]};
+  const memberNames={};(memberProfiles.data||[]).forEach(p=>memberNames[p.id]=p.username||"Creador");
+  const memberHost=document.createElement("div");memberHost.id="gd21GroupMembers";memberHost.className="gd21-list";
+  memberHost.innerHTML='<h4>Miembros y roles</h4>'+(members||[]).map(m=>'<div class="gd21-row"><div class="gd21-row-main"><strong>'+esc(memberNames[m.user_id]||"Creador")+'</strong><small>'+esc(m.role)+'</small></div>'+(m.role==="owner"?'':'<select data-gd21-member-role="'+esc(m.user_id)+'"><option value="member" '+(m.role==="member"?"selected":"")+'>Miembro</option><option value="admin" '+(m.role==="admin"?"selected":"")+'>Administrador</option></select>')+'</div>').join("");
+  detail.querySelector(".gd21-page-head")?.after(memberHost);
+  memberHost.addEventListener("change",async e=>{
+   const select=e.target.closest("[data-gd21-member-role]");if(!select)return;
+   const {error}=await db.from("gd_group_members").update({role:select.value}).eq("group_id",id).eq("user_id",select.dataset.gd21MemberRole);
+   if(error){toast(rpcError(error),true);return;}toast("Rol del miembro actualizado.");await openGroup(id);
+  });
+
   const invite=document.createElement("form");invite.className="gd21-inline";invite.id="gd21InviteForm";
   invite.innerHTML='<input id="gd21InviteUsername" maxlength="30" placeholder="Usuario de Gollab-D para invitar" required><button class="btn secondary" type="submit">Invitar</button>';
   detail.querySelector(".gd21-page-head")?.after(invite);
