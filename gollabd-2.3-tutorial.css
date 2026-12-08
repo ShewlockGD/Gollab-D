@@ -1,0 +1,52 @@
+/* Gollab-D 2.3 — tutorial editorial, inmersivo y accesible */
+#gdTutorial.gd23-tutorial{--tut-accent:#69f1d7;position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;padding:clamp(8px,2vw,24px);background:radial-gradient(ellipse at 15% 15%,#267d9b55,transparent 35%),radial-gradient(ellipse at 85% 85%,#6852a655,transparent 35%),rgba(2,7,16,.94);backdrop-filter:blur(18px);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#f2f8ff}
+#gdTutorial.gd23-tutorial.show{display:flex}
+#gdTutorial .gd23-window{position:relative;width:min(920px,100%);max-height:min(92vh,980px);overflow:auto;border:1px solid color-mix(in srgb,var(--tut-accent) 45%,#243951);border-radius:28px;background:linear-gradient(145deg,#14243a,#0b1525 72%);box-shadow:0 35px 130px #000b,0 0 70px color-mix(in srgb,var(--tut-accent) 12%,transparent);scrollbar-color:#36546b #101c2d}
+#gdTutorial .gd23-close{position:absolute;right:17px;top:17px;z-index:3;width:42px;height:42px;border:1px solid #ffffff24;border-radius:13px;background:#ffffff0d;color:#eaf6ff;font-size:24px}
+#gdTutorial .gd23-welcome,#gdTutorial .gd23-finish{min-height:600px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:clamp(30px,7vw,78px);background:radial-gradient(circle at 50% 30%,#62e9d51c,transparent 37%)}
+#gdTutorial .gd23-brand{width:86px;height:86px;display:grid;place-items:center;border-radius:25px;background:linear-gradient(145deg,#7af4db,#5598ff);color:#071b2a;font-size:40px;font-weight:1000;box-shadow:0 14px 55px #63ebd655;transform:rotate(-5deg);margin-bottom:24px}
+#gdTutorial .gd23-eyebrow{color:#7cebd7;font-size:10px;font-weight:950;letter-spacing:2.8px}
+#gdTutorial .gd23-welcome h1,#gdTutorial .gd23-finish h2{font-size:clamp(36px,6vw,66px);line-height:.99;letter-spacing:-3px;margin:14px 0 17px;max-width:720px}
+#gdTutorial .gd23-welcome h1 em{font-style:normal;background:linear-gradient(90deg,#75f3d9,#8bb4ff,#c19bff);background-clip:text;color:transparent}
+#gdTutorial .gd23-lead{max-width:650px;color:#b2c5d9;font-size:clamp(14px,2vw,17px);line-height:1.8}
+#gdTutorial .gd23-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 27px}
+#gdTutorial .gd23-pills span{padding:8px 12px;border:1px solid #b1d6e22a;border-radius:99px;background:#ffffff08;color:#c8dce9;font-size:11px;font-weight:750}
+#gdTutorial .gd23-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:15px}
+#gdTutorial .gd23-btn{min-height:46px;padding:12px 18px;border:1px solid #ffffff24;border-radius:12px;background:#1b3048;color:#edf7ff;font-size:13px;font-weight:850;cursor:pointer;transition:transform .18s,border-color .18s,filter .18s}
+#gdTutorial .gd23-btn:hover{transform:translateY(-2px);border-color:var(--tut-accent);filter:brightness(1.08)}
+#gdTutorial .gd23-btn.primary{background:linear-gradient(100deg,#72f1d7,#7bb9ff);border:0;color:#071c2b}
+#gdTutorial .gd23-lesson[hidden],#gdTutorial .gd23-welcome[hidden],#gdTutorial .gd23-finish[hidden]{display:none!important}
+#gdTutorial .gd23-lesson{display:block}
+#gdTutorial .gd23-head{padding:35px clamp(22px,5vw,54px) 25px;border-bottom:1px solid #ffffff12;background:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--tut-accent) 18%,transparent),transparent 48%)}
+#gdTutorial .gd23-headrow{display:flex;align-items:center;gap:16px}
+#gdTutorial .gd23-icon{width:62px;height:62px;flex:0 0 auto;display:grid;place-items:center;border-radius:19px;background:color-mix(in srgb,var(--tut-accent) 17%,#122239);border:1px solid color-mix(in srgb,var(--tut-accent) 40%,transparent);color:var(--tut-accent);font-size:30px;font-weight:950}
+#gdTutorial .gd23-chapter{font-size:9px;font-weight:950;letter-spacing:2px;color:var(--tut-accent)}
+#gdTutorial .gd23-head h2{font-size:clamp(25px,4vw,39px);letter-spacing:-1.5px;margin:5px 0}
+#gdTutorial .gd23-subtitle{font-size:13px;color:#9fb5ca}
+#gdTutorial .gd23-body{padding:clamp(22px,5vw,48px)}
+#gdTutorial .gd23-copy{font-size:15px;line-height:1.9;color:#d9e5f1;margin:0 0 19px}
+#gdTutorial .gd23-detail{padding:17px 19px;border-left:3px solid var(--tut-accent);border-radius:0 13px 13px 0;background:color-mix(in srgb,var(--tut-accent) 8%,#101e30);color:#b9ccdf;font-size:13px;line-height:1.8}
+#gdTutorial .gd23-example{margin-top:13px;padding:17px 19px;border:1px solid #ffffff17;border-radius:14px;background:#ffffff06;color:#e9f4ff;font-size:13px;line-height:1.8}
+#gdTutorial .gd23-example strong{display:block;color:var(--tut-accent);font-size:9px;letter-spacing:1.8px;margin-bottom:5px}
+#gdTutorial .gd23-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px clamp(18px,4vw,42px);border-top:1px solid #ffffff12;background:#091321aa}
+#gdTutorial .gd23-progress-wrap{min-width:100px;flex:1}
+#gdTutorial .gd23-counter{font-size:10px;color:#8fa7bf;font-weight:850;letter-spacing:1.2px}
+#gdTutorial .gd23-track{height:5px;border-radius:99px;background:#ffffff13;margin-top:9px;overflow:hidden}
+#gdTutorial .gd23-track span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--tut-accent),#8eb8ff);transition:width .25s}
+#gdTutorial .gd23-footer-actions{display:flex;gap:8px}
+#gdTutorial .gd23-footer .gd23-btn{min-height:40px;padding:9px 13px}
+#gdTutorial .gd23-finish h2{color:#f3fbff}
+#gdTutorial .gd23-finish strong{color:#75f1d7}
+#gdTutorial .gd23-finish-note{max-width:620px;color:#b6c8da;line-height:1.8}
+@media(max-width:600px){
+ #gdTutorial.gd23-tutorial{padding:0}
+ #gdTutorial .gd23-window{width:100%;height:100%;max-height:100%;border-radius:0;border:0}
+ #gdTutorial .gd23-welcome,#gdTutorial .gd23-finish{min-height:100%;padding:65px 22px 35px}
+ #gdTutorial .gd23-welcome h1,#gdTutorial .gd23-finish h2{letter-spacing:-1.8px}
+ #gdTutorial .gd23-head{padding:66px 20px 20px}
+ #gdTutorial .gd23-body{padding:22px 20px 30px}
+ #gdTutorial .gd23-footer{align-items:stretch;flex-direction:column}
+ #gdTutorial .gd23-footer-actions{display:grid;grid-template-columns:1fr 1fr 1fr}
+ #gdTutorial .gd23-footer .gd23-btn{padding:9px 7px;font-size:11px}
+ #gdTutorial .gd23-close{position:fixed;right:12px;top:12px}
+}
