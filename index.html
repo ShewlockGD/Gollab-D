@@ -1463,7 +1463,7 @@ startApp();
       subtitle: "Construye algo en equipo",
       symbol: "◇",
       color: "#aa79ff",
-      description: "Publica proyectos con nombre, descripción, estado y roles que necesitas. En esta versión puedes consultar los detalles; las solicitudes y páginas de equipo llegarán después.",
+      description: "Publica proyectos con nombre, descripción, estado, roles y archivos. Los creadores pueden recibir solicitudes de colaboración y revisar quién quiere participar.",
       example: "Podrás publicar que necesitas un decorator, recibir solicitudes, invitar colaboradores y mostrar el progreso del nivel."
     },
     {
@@ -1479,7 +1479,7 @@ startApp();
       subtitle: "Conoce a la comunidad",
       symbol: "◉",
       color: "#ff6e91",
-      description: "Cada creador tendrá un perfil personalizable con avatar, banner, biografía, usuario de Geometry Dash, especialidades, portafolio, estadísticas e insignias.",
+      description: "Los perfiles muestran usuario de Geometry Dash, biografía y especialidades. Puedes descubrir publicaciones y proyectos, seguir a otros creadores y enviarles mensajes.",
       example: "Podrás seguir a otros usuarios, consultar sus trabajos y descubrir qué tipo de colaboraciones buscan."
     },
     {
@@ -1487,7 +1487,7 @@ startApp();
       subtitle: "Habla con otros creadores",
       symbol: "✉",
       color: "#f16bc9",
-      description: "El apartado está reservado para mensajes privados. El envío y la recepción todavía no están conectados, así que esta función sigue en desarrollo.",
+      description: "Envía mensajes privados, comparte archivos y consulta tus conversaciones. También puedes bloquear o denunciar cuentas y recibir avisos de actividad.",
       example: "Podrás hablar sobre una colaboración, compartir información y mantener organizadas tus conversaciones."
     },
     {
@@ -1495,7 +1495,7 @@ startApp();
       subtitle: "Reúne a tu equipo",
       symbol: "♧",
       color: "#31d5c4",
-      description: "Los grupos están planeados para reunir equipos y comunidades. La creación de grupos y sus conversaciones todavía está en desarrollo.",
+      description: "Crea grupos públicos o privados, invita integrantes y coordina al equipo en una conversación compartida.",
       example: "Un equipo que esté creando un nivel podrá tener su propio grupo para organizarse."
     },
     {
@@ -1503,7 +1503,7 @@ startApp();
       subtitle: "Organiza tus recursos",
       symbol: "▤",
       color: "#70a6ff",
-      description: "Este espacio servirá para organizar archivos relacionados con tus proyectos y colaboraciones.",
+      description: "Guarda archivos privados en carpetas, búscalos y abre o elimina tus recursos desde tu biblioteca.",
       example: "Podrás compartir recursos e imágenes de referencia y mantener los materiales de trabajo más ordenados."
     },
     {
@@ -1511,7 +1511,7 @@ startApp();
       subtitle: "Comparte contenido visual",
       symbol: "▧",
       color: "#ffb65c",
-      description: "Aquí se reunirán imágenes, capturas, videos y otros contenidos multimedia que quieras compartir con la comunidad.",
+      description: "Publica imágenes, videos y archivos con categorías, y muestra galerías y avances de tus proyectos.",
       example: "Podrás mostrar avances visuales, galerías y presentaciones de tus niveles."
     },
     {
@@ -1519,7 +1519,7 @@ startApp();
       subtitle: "Personaliza tu experiencia",
       symbol: "✧",
       color: "#d69aff",
-      description: "La colección está planeada para guardar cosméticos y elementos de personalización. El inventario todavía no se guarda en esta versión.",
+      description: "Guarda publicaciones, organiza colecciones privadas o públicas y consulta los objetos de tu inventario.",
       example: "Podrás revisar tus objetos y equipar los que quieras utilizar en tu perfil."
     },
     {
@@ -1527,7 +1527,7 @@ startApp();
       subtitle: "Descubre nuevos cosméticos",
       symbol: "✦",
       color: "#f2cc4b",
-      description: "La tienda está planeada para ofrecer artículos cosméticos. Las GD Orbs y las compras todavía no están activas.",
+      description: "Consigue temas, marcos, insignias y efectos usando GD Orbs obtenidas al completar actividades. Las compras se validan en el servidor.",
       example: "Los artículos serán elementos de personalización; las funciones esenciales de la comunidad no dependerán de comprar cosméticos."
     },
     {
@@ -1535,7 +1535,7 @@ startApp();
       subtitle: "Tu actividad tiene reconocimiento",
       symbol: "★",
       color: "#ff825d",
-      description: "Podrás ganar experiencia, subir de nivel y conseguir insignias por participar y contribuir. Las notificaciones te avisarán de mensajes, invitaciones, solicitudes y novedades.",
+      description: "Completa misiones diarias y semanales, gana experiencia y GD Orbs, desbloquea logros y consulta las notificaciones de la comunidad.",
       example: "Ayudar en proyectos, participar en la comunidad y conseguir logros podrá formar parte de tu progreso."
     }
   ];
@@ -2494,7 +2494,7 @@ body{background:radial-gradient(ellipse at 75% -12%,rgba(76,102,196,.2),transpar
 .gd-dm-bubble{padding:13px 16px;border:1px solid var(--gd-border);border-radius:17px;line-height:1.55}
 .gd-dm-bubble.mine{background:linear-gradient(135deg,rgba(34,137,127,.35),rgba(35,92,130,.3));border-color:rgba(100,240,209,.22)}
 .gd-dm-bubble:not(.mine){background:rgba(120,150,195,.1)}
-.gd-dm-bubble>div{direction:auto;unicode-bidi:plaintext;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere}
+.gd-dm-bubble>div{unicode-bidi:plaintext;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere}
 .gd-dm-compose{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px;align-items:center;padding-top:13px;border-top:1px solid var(--gd-border)}
 .gd-dm-compose input{min-height:48px;border-radius:12px}.gd-dm-compose .btn{min-height:46px}
 .gd-dm-chat-head{padding-bottom:12px;border-bottom:1px solid var(--gd-border)}
@@ -2517,7 +2517,7 @@ input,textarea,select{border-radius:11px}.page>.sectionhead:first-child{margin-t
 @media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{position:sticky;top:76px;height:auto;display:flex;flex-wrap:nowrap;overflow-x:auto;padding:8px;gap:5px;z-index:4}.gd-nav-brand,.gd-sidebar-note,.sidebar .navtitle{display:none}.navbtn{white-space:nowrap;width:auto;flex:0 0 auto;min-height:40px}.navbtn:hover{transform:none}.main{padding:18px 14px}.gd-hero-art{display:none}}
 @media(max-width:650px){.topbar{height:68px;padding:0 12px}.layout{min-height:calc(100vh - 68px)}.sidebar{top:68px}.gd-dm-layout{grid-template-columns:1fr}.gd-dm-list{max-height:190px}.gd-dm-thread{max-height:48vh}.gd-dm-compose{grid-template-columns:minmax(0,1fr) auto}.gd-dm-compose input{grid-column:1/-1}.hero{min-height:310px}.hero h1{font-size:38px}.hero-orbit{opacity:.4}.search{width:38vw}}
 </style>
-<style id="gollabd-chat-text-safety">.gd-dm-text-preview{display:block;min-height:1.2em;margin:5px 2px 0;overflow-wrap:anywhere;unicode-bidi:plaintext;direction:auto}.gd-dm-compose input{direction:auto;unicode-bidi:plaintext}</style>
+<style id="gollabd-chat-text-safety">.gd-dm-text-preview{display:block;min-height:1.2em;margin:5px 2px 0;overflow-wrap:anywhere;unicode-bidi:plaintext}.gd-dm-compose input{unicode-bidi:plaintext}</style>
 <style id="gollabd-creators-dual-view">
 .gd-creator-view-tabs{display:flex;gap:8px;margin:14px 0 12px;border-bottom:1px solid var(--gd-border);padding-bottom:10px}
 .gd-creator-view-tabs button{border:1px solid var(--gd-border);border-radius:10px;padding:9px 18px;background:var(--gd-card);color:var(--gd-text);font-weight:700;cursor:pointer}
@@ -2679,7 +2679,7 @@ window.loadProjects=async function(){
 $("projectList")?.addEventListener("click",event=>{
  const button=event.target.closest("[data-project-detail]");if(!button)return;
  const p=projectCacheSocial.find(x=>String(x.id)===button.dataset.projectDetail);if(!p)return;
- const body='<span class="gd-status '+esc(p.status)+'">'+esc(statusText[p.status]||p.status)+'</span><p>'+esc(p.description||"Sin descripción.")+'</p><p class="muted">Creado por '+esc(p.profiles.username||"Creador")+' · '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p><h3>Colaboradores que busca</h3><div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><h3 style="margin-top:18px">Galería del proyecto</h3>'+projectMediaHtml(p.media);
+  const body='<span class="gd-status '+esc(p.status)+'">'+esc(statusText[p.status]||p.status)+'</span><p>'+esc(p.description||"Sin descripción.")+'</p><p class="muted">Creado por '+esc(p.profiles.username||"Creador")+' · '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p><h3>Colaboradores que busca</h3><div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><h3 style="margin-top:18px">Galería del proyecto</h3>'+projectMediaHtml(p.media)+'<div class="gd21-actions"><button class="btn" type="button" data-gd21-project-apply="'+esc(p.id)+'">Solicitar unirme</button><button class="btn secondary" type="button" data-gd21-save-project="'+esc(p.id)+'">Guardar proyecto</button>'+(p.owner_id===currentUser?.id?'<button class="btn secondary" type="button" data-gd21-project-apps="'+esc(p.id)+'">Ver solicitudes</button>':'')+'</div>';
  window.gdOpenDetail(p.title,body);
 });
 let activeNotificationTab="all";
@@ -2705,7 +2705,7 @@ async function showNotificationTab(type){
  if(type==="messages"){
   content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div class="gd-dm-chat-head"><strong id="gdDmTitle">Selecciona una conversación</strong><div><button type="button" class="btn secondary" id="gdDmBlock" disabled>Bloquear</button> <button type="button" class="btn secondary" id="gdDmReport" disabled>Denunciar</button></div></div><p id="gdDmSafetyStatus" class="gd-dm-safety" aria-live="polite"></p><div class="gd-dm-thread" id="gdDmThread"></div><small id="gdDmTextPreview" class="gd-dm-text-preview muted" aria-live="polite"></small><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" dir="auto" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn secondary gd-dm-attach" type="button" id="gdDmPickFiles" title="Adjuntar archivos">＋ Archivo</button><input id="gdDmFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain" hidden><button class="btn" type="submit">Enviar</button><small id="gdDmFileStatus" class="muted" style="grid-column:1/-1">Sin archivos adjuntos</small></form><small class="muted">Hasta 10 archivos por mensaje · 50 MB cada uno</small></div></div>';
   $("gdDmForm").addEventListener("submit",sendDm);
-  $("gdDmInput").addEventListener("input",()=>{const preview=$("gdDmTextPreview"),value=$("gdDmInput").value; if(preview)preview.textContent=value?"Vista previa exacta: "+value:"";});
+  $("gdDmInput").addEventListener("input",()=>{const preview=$("gdDmTextPreview"),value=$("gdDmInput").value; if(preview){preview.setAttribute("dir","auto");preview.textContent=value;}});
   $("gdDmBlock").addEventListener("click",toggleDmBlock);
   $("gdDmReport").addEventListener("click",reportActiveDm);
   $("gdDmPickFiles").addEventListener("click",()=> $("gdDmFiles").click());
@@ -2744,7 +2744,7 @@ async function loadNotificationItems(type){
  activeNotificationTab=type;
  const box=$("gdNotifContent");if(!box||!currentUser){if(box)box.innerHTML='<div class="empty">Inicia sesión para ver tus notificaciones.</div>';return;}
  box.innerHTML='<div class="empty">Cargando...</div>';
- let query=db.from("notifications").select("id,type,actor_id,post_id,comment_id,message_id,preview,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ let query=db.from("notifications").select("id,type,actor_id,post_id,comment_id,message_id,project_id,group_id,application_id,preview,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
  if(type!=="all")query=query.eq("type",type);
  const {data,error}=await query;
  if(error){box.innerHTML='<div class="empty-state">No se pudieron cargar las notificaciones: '+esc(error.message)+'</div>';return;}
@@ -2752,8 +2752,8 @@ async function loadNotificationItems(type){
  const people=ids.length?await db.from("profiles").select("id,username").in("id",ids):{data:[],error:null};
  if(people.error){box.textContent=people.error.message;return;}
  const names={};(people.data||[]).forEach(p=>names[p.id]=p.username||"Creador");
- const labels={message:"te envió un mensaje privado",like:"le dio like a tu publicación",comment:"comentó tu publicación",reply:"respondió a tu comentario"};
- box.innerHTML=rows.length?'<div class="gd-notification-list">'+rows.map(n=>'<article class="gd-notification-card '+(n.read_at?"":"unread")+'"><div><strong>'+esc(names[n.actor_id]||"Alguien")+'</strong> '+(labels[n.type]||"interactuó contigo")+'<p>'+esc(n.preview||"")+'</p><small>'+esc(new Date(n.created_at).toLocaleString("es-MX"))+'</small></div><button type="button" class="btn secondary" data-notif-open="'+esc(n.id)+'" data-notif-type="'+esc(n.type)+'" data-notif-actor="'+esc(n.actor_id||"")+'" data-notif-post="'+esc(n.post_id||"")+'">'+(n.type==="message"?"Abrir chat":"Ver")+'</button></article>').join("")+'</div>':'<div class="empty-state">No tienes notificaciones en este apartado.</div>';
+ const labels={message:"te envió un mensaje privado",like:"le dio like a tu publicación",comment:"comentó tu publicación",reply:"respondió a tu comentario",follow:"empezó a seguirte",group_invite:"te invitó a un grupo",project_application:"envió una solicitud a tu proyecto",application_accepted:"aceptó tu solicitud",application_rejected:"actualizó tu solicitud"};
+ box.innerHTML=rows.length?'<div class="gd-notification-list">'+rows.map(n=>'<article class="gd-notification-card '+(n.read_at?"":"unread")+'"><div><strong>'+esc(names[n.actor_id]||"Alguien")+'</strong> '+(labels[n.type]||"interactuó contigo")+'<p>'+esc(n.preview||"")+'</p><small>'+esc(new Date(n.created_at).toLocaleString("es-MX"))+'</small></div><button type="button" class="btn secondary" data-notif-open="'+esc(n.id)+'" data-notif-type="'+esc(n.type)+'" data-notif-actor="'+esc(n.actor_id||"")+'" data-notif-post="'+esc(n.post_id||"")+'" data-notif-project="'+esc(n.project_id||"")+'" data-notif-group="'+esc(n.group_id||"")+'">'+(n.type==="message"?"Abrir chat":"Ver")+'</button></article>').join("")+'</div>':'<div class="empty-state">No tienes notificaciones en este apartado.</div>';
  box.querySelectorAll("[data-notif-open]").forEach(button=>button.addEventListener("click",async()=>{
   const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",button.dataset.notifOpen).eq("recipient_id",currentUser.id);
   if(readError){toast("No se pudo actualizar la notificación: "+readError.message,true);return;}
@@ -2763,12 +2763,20 @@ async function loadNotificationItems(type){
    const actor=button.dataset.notifActor;
    const {data:p}=await db.from("profiles").select("username").eq("id",actor).maybeSingle();
    await openDm(actor,p?.username||"Creador");
+  }else if(button.dataset.notifType==="group_invite"){
+   go("groups");if(button.dataset.notifGroup)await window.gd21OpenGroup?.(button.dataset.notifGroup);
+  }else if(button.dataset.notifType==="project_application"){
+   await window.gd21OpenProjectApplications?.(button.dataset.notifProject);
+  }else if(button.dataset.notifType==="application_accepted"||button.dataset.notifType==="application_rejected"){
+   go("projects");toast(button.dataset.notifType==="application_accepted"?"Tu solicitud fue aceptada.":"Tu solicitud no fue aceptada.");
+  }else if(button.dataset.notifType==="follow"){
+   if(button.dataset.notifActor)await window.gdShowCreator?.(button.dataset.notifActor);
   }else{
    const postId=button.dataset.notifPost,post=(window.gdPostCache13||[]).find(p=>String(p.id)===String(postId));
    if(post){await window.gdOpenPostDetail(postId);}
    else{go("explore");toast("La publicación no está en la lista actual. Busca la publicación para verla.");}
-   await loadNotificationItems(activeNotificationTab||"all");
   }
+  await loadNotificationItems(activeNotificationTab||"all");
  }));
 }
 async function loadDmList(){
@@ -2816,12 +2824,18 @@ async function openDm(userId,username){
 async function loadDmThread(){
  const box=$("gdDmThread");if(!box||!activeDmUser||!currentUser)return;
  if(activeDmBlocked){box.innerHTML='<p class="empty-state">La conversación está pausada porque uno de los dos contactos bloqueó al otro.</p>';return;}
- const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,created_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+activeDmUser+"),and(sender_id.eq."+activeDmUser+",receiver_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(200);
+ const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,created_at,read_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+activeDmUser+"),and(sender_id.eq."+activeDmUser+",receiver_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(200);
  if(error){box.textContent="No se pudo cargar la conversación: "+error.message;return;}
  const messages=data||[],ids=messages.map(m=>m.id);
+ const unreadIds=messages.filter(m=>m.receiver_id===currentUser.id&&!m.read_at).map(m=>m.id);
+ if(unreadIds.length){
+  const readAt=new Date().toISOString();
+  const {error:readError}=await db.from("direct_messages").update({read_at:readAt}).in("id",unreadIds);
+  if(!readError)messages.forEach(m=>{if(unreadIds.includes(m.id))m.read_at=readAt;});
+ }
  const mediaResult=ids.length?await db.from("direct_message_media").select("id,message_id,object_path,file_name,mime_type,media_type,size_bytes").in("message_id",ids):{data:[],error:null};
  if(mediaResult.error){box.textContent="No se pudieron cargar los archivos: "+mediaResult.error.message;return;}
- const renderSignature=JSON.stringify([activeDmUser,messages.map(m=>[m.id,m.content,m.created_at]),(mediaResult.data||[]).map(a=>[a.id,a.object_path,a.file_name])]);
+ const renderSignature=JSON.stringify([activeDmUser,messages.map(m=>[m.id,m.content,m.created_at,m.read_at]),(mediaResult.data||[]).map(a=>[a.id,a.object_path,a.file_name])]);
  if(renderSignature===dmThreadRenderSignature)return;
  const attachments={};
  for(const item of (mediaResult.data||[])){
@@ -2837,7 +2851,8 @@ async function loadDmThread(){
    if(a.media_type==="audio")return '<div class="gd-dm-attachment"><audio controls preload="none" src="'+url+'"></audio><small>'+name+'</small></div>';
    return '<a class="gd-dm-file" href="'+url+'" target="_blank" rel="noopener">▤ '+name+' · Descargar</a>';
   }).join("");
-  return '<div class="gd-dm-bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+(m.content?'<div dir="auto">'+esc(m.content)+'</div>':'')+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+'</small></div>';
+  const mine=m.sender_id===currentUser.id;
+   return '<div class="gd-dm-bubble '+(mine?"mine":"")+'">'+(m.content?'<div dir="auto">'+esc(m.content)+'</div>':'')+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+(mine?' · '+(m.read_at?"Leído":"Enviado"):'')+'</small></div>';
  }).join("")||'<p class="muted">Inicia la conversación.</p>';
  box.scrollTop=box.scrollHeight;
  dmThreadRenderSignature=renderSignature;
@@ -3114,5 +3129,7 @@ if(db&&$("projectList"))window.loadProjects();
 .gd-light-theme .gd-creator-tabs button{background:#fff;color:#263b55;border-color:#cbd8e6}
 .gd-light-theme .gd-creator-tabs button.active{background:#176e68;color:#fff;border-color:#38b7a8}
 </style>
+<link rel="stylesheet" href="gollabd-2.1-completion.css">
+<script src="gollabd-2.1-completion.js"></script>
 </body>
 </html>
