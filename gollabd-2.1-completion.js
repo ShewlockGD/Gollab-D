@@ -356,7 +356,7 @@ function bind(){
    const {data:collections,error}=await db.from("gd_collections").select("id,name").eq("owner_id",uid()).order("created_at",{ascending:false});
    if(error){toast(rpcError(error),true);return;}
    if(!collections?.length){toast("Primero crea una colección en Tu espacio.",true);return;}
-   const choice=prompt("Elige la colección escribiendo su número:\\n"+collections.map((c,i)=>(i+1)+". "+c.name).join("\\n"));
+   const choice=prompt("Elige la colección escribiendo su número:\n"+collections.map((c,i)=>(i+1)+". "+c.name).join("\n"));
    const selected=collections[Number(choice)-1];if(!selected)return;
    const {error:addError}=await db.from("gd_collection_items").insert({collection_id:selected.id,project_id:saveProject.dataset.gd21SaveProject});
    if(addError&&addError.code!=="23505")toast(rpcError(addError),true);else toast("Proyecto guardado en "+selected.name+".");
