@@ -2494,7 +2494,7 @@ body{background:radial-gradient(ellipse at 75% -12%,rgba(76,102,196,.2),transpar
 .gd-dm-bubble{padding:13px 16px;border:1px solid var(--gd-border);border-radius:17px;line-height:1.55}
 .gd-dm-bubble.mine{background:linear-gradient(135deg,rgba(34,137,127,.35),rgba(35,92,130,.3));border-color:rgba(100,240,209,.22)}
 .gd-dm-bubble:not(.mine){background:rgba(120,150,195,.1)}
-.gd-dm-bubble>div{direction:auto;unicode-bidi:plaintext;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere}
+.gd-dm-bubble>div{unicode-bidi:plaintext;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere}
 .gd-dm-compose{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px;align-items:center;padding-top:13px;border-top:1px solid var(--gd-border)}
 .gd-dm-compose input{min-height:48px;border-radius:12px}.gd-dm-compose .btn{min-height:46px}
 .gd-dm-chat-head{padding-bottom:12px;border-bottom:1px solid var(--gd-border)}
@@ -2517,7 +2517,7 @@ input,textarea,select{border-radius:11px}.page>.sectionhead:first-child{margin-t
 @media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{position:sticky;top:76px;height:auto;display:flex;flex-wrap:nowrap;overflow-x:auto;padding:8px;gap:5px;z-index:4}.gd-nav-brand,.gd-sidebar-note,.sidebar .navtitle{display:none}.navbtn{white-space:nowrap;width:auto;flex:0 0 auto;min-height:40px}.navbtn:hover{transform:none}.main{padding:18px 14px}.gd-hero-art{display:none}}
 @media(max-width:650px){.topbar{height:68px;padding:0 12px}.layout{min-height:calc(100vh - 68px)}.sidebar{top:68px}.gd-dm-layout{grid-template-columns:1fr}.gd-dm-list{max-height:190px}.gd-dm-thread{max-height:48vh}.gd-dm-compose{grid-template-columns:minmax(0,1fr) auto}.gd-dm-compose input{grid-column:1/-1}.hero{min-height:310px}.hero h1{font-size:38px}.hero-orbit{opacity:.4}.search{width:38vw}}
 </style>
-<style id="gollabd-chat-text-safety">.gd-dm-text-preview{display:block;min-height:1.2em;margin:5px 2px 0;overflow-wrap:anywhere;unicode-bidi:plaintext;direction:auto}.gd-dm-compose input{direction:auto;unicode-bidi:plaintext}</style>
+<style id="gollabd-chat-text-safety">.gd-dm-text-preview{display:block;min-height:1.2em;margin:5px 2px 0;overflow-wrap:anywhere;unicode-bidi:plaintext}.gd-dm-compose input{direction:auto;unicode-bidi:plaintext}</style>
 <style id="gollabd-creators-dual-view">
 .gd-creator-view-tabs{display:flex;gap:8px;margin:14px 0 12px;border-bottom:1px solid var(--gd-border);padding-bottom:10px}
 .gd-creator-view-tabs button{border:1px solid var(--gd-border);border-radius:10px;padding:9px 18px;background:var(--gd-card);color:var(--gd-text);font-weight:700;cursor:pointer}
@@ -2679,7 +2679,7 @@ window.loadProjects=async function(){
 $("projectList")?.addEventListener("click",event=>{
  const button=event.target.closest("[data-project-detail]");if(!button)return;
  const p=projectCacheSocial.find(x=>String(x.id)===button.dataset.projectDetail);if(!p)return;
- const body='<span class="gd-status '+esc(p.status)+'">'+esc(statusText[p.status]||p.status)+'</span><p>'+esc(p.description||"Sin descripción.")+'</p><p class="muted">Creado por '+esc(p.profiles.username||"Creador")+' · '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p><h3>Colaboradores que busca</h3><div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><h3 style="margin-top:18px">Galería del proyecto</h3>'+projectMediaHtml(p.media);
+  const body='<span class="gd-status '+esc(p.status)+'">'+esc(statusText[p.status]||p.status)+'</span><p>'+esc(p.description||"Sin descripción.")+'</p><p class="muted">Creado por '+esc(p.profiles.username||"Creador")+' · '+esc(new Date(p.created_at).toLocaleDateString("es-MX"))+'</p><h3>Colaboradores que busca</h3><div class="gd-role-list">'+(p.required_roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><h3 style="margin-top:18px">Galería del proyecto</h3>'+projectMediaHtml(p.media)+'<div class="gd21-actions"><button class="btn" type="button" data-gd21-project-apply="'+esc(p.id)+'">Solicitar unirme</button>'+(p.owner_id===currentUser?.id?'<button class="btn secondary" type="button" data-gd21-project-apps="'+esc(p.id)+'">Ver solicitudes</button>':'')+'</div>';
  window.gdOpenDetail(p.title,body);
 });
 let activeNotificationTab="all";
@@ -2705,7 +2705,7 @@ async function showNotificationTab(type){
  if(type==="messages"){
   content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div class="gd-dm-chat-head"><strong id="gdDmTitle">Selecciona una conversación</strong><div><button type="button" class="btn secondary" id="gdDmBlock" disabled>Bloquear</button> <button type="button" class="btn secondary" id="gdDmReport" disabled>Denunciar</button></div></div><p id="gdDmSafetyStatus" class="gd-dm-safety" aria-live="polite"></p><div class="gd-dm-thread" id="gdDmThread"></div><small id="gdDmTextPreview" class="gd-dm-text-preview muted" aria-live="polite"></small><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" dir="auto" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn secondary gd-dm-attach" type="button" id="gdDmPickFiles" title="Adjuntar archivos">＋ Archivo</button><input id="gdDmFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain" hidden><button class="btn" type="submit">Enviar</button><small id="gdDmFileStatus" class="muted" style="grid-column:1/-1">Sin archivos adjuntos</small></form><small class="muted">Hasta 10 archivos por mensaje · 50 MB cada uno</small></div></div>';
   $("gdDmForm").addEventListener("submit",sendDm);
-  $("gdDmInput").addEventListener("input",()=>{const preview=$("gdDmTextPreview"),value=$("gdDmInput").value; if(preview)preview.textContent=value?"Vista previa exacta: "+value:"";});
+  $("gdDmInput").addEventListener("input",()=>{const preview=$("gdDmTextPreview"),value=$("gdDmInput").value; if(preview){preview.setAttribute("dir","auto");preview.textContent=value;}});
   $("gdDmBlock").addEventListener("click",toggleDmBlock);
   $("gdDmReport").addEventListener("click",reportActiveDm);
   $("gdDmPickFiles").addEventListener("click",()=> $("gdDmFiles").click());
@@ -3114,5 +3114,7 @@ if(db&&$("projectList"))window.loadProjects();
 .gd-light-theme .gd-creator-tabs button{background:#fff;color:#263b55;border-color:#cbd8e6}
 .gd-light-theme .gd-creator-tabs button.active{background:#176e68;color:#fff;border-color:#38b7a8}
 </style>
+<link rel="stylesheet" href="gollabd-2.1-completion.css">
+<script src="gollabd-2.1-completion.js"></script>
 </body>
 </html>
