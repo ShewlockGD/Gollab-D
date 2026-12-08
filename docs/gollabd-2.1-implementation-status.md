@@ -110,3 +110,15 @@ No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos
 - No requiere sesión ni migración SQL; el indicador de primera visita se guarda localmente en el navegador.
 - **Regla permanente de mantenimiento:** cada vez que se añada, retire o cambie una función visible de Gollab-D, actualizar las etapas, ejemplos y navegación del tutorial en el mismo ciclo de implementación. No esperar a que el usuario lo solicite.
 - Validaciones estáticas: JavaScript parsea correctamente, CSS con llaves equilibradas, 21 etapas presentes, CTA final, arranque de primera visita y dos accesos persistentes verificados. Falta validar el flujo visual y de interacción en navegador real y confirmar el despliegue de GitHub Pages.
+
+
+
+### Mejora del tutorial guiado contextual (8 de diciembre de 2026)
+
+- El recorrido de 21 etapas deja de mostrar únicamente una ventana central durante las explicaciones.
+- Cada etapa apunta a un control o sección real de Gollab-D mediante una máscara de enfoque con recorte, contorno luminoso y flecha direccional.
+- La tarjeta explicativa se posiciona cerca del elemento señalado, con controles para avanzar, retroceder o salir.
+- La guía intenta activar la página correspondiente y desplaza el elemento al centro de la vista antes de mostrar el foco.
+- Se mantiene la bienvenida inicial, el cierre con invitación a iniciar sesión, el acceso persistente desde la barra superior/lateral y el almacenamiento local de la primera visita.
+- La guía es solo de interfaz: no requiere nuevas tablas ni migraciones de Supabase.
+- Verificación estática: JavaScript parseado con `new Function` y objetivos conectados a las secciones actuales del HTML. La experiencia visual, la posición de cada foco en escritorio/móvil y la publicación de GitHub Pages aún requieren prueba en navegador.
