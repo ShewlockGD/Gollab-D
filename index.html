@@ -2824,12 +2824,12 @@ async function openDm(userId,username){
 async function loadDmThread(){
  const box=$("gdDmThread");if(!box||!activeDmUser||!currentUser)return;
  if(activeDmBlocked){box.innerHTML='<p class="empty-state">La conversación está pausada porque uno de los dos contactos bloqueó al otro.</p>';return;}
- const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,created_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+activeDmUser+"),and(sender_id.eq."+activeDmUser+",receiver_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(200);
+ const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,created_at,read_at,edited_at,deleted_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+activeDmUser+"),and(sender_id.eq."+activeDmUser+",receiver_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(200);
  if(error){box.textContent="No se pudo cargar la conversación: "+error.message;return;}
  const messages=data||[],ids=messages.map(m=>m.id);
  const mediaResult=ids.length?await db.from("direct_message_media").select("id,message_id,object_path,file_name,mime_type,media_type,size_bytes").in("message_id",ids):{data:[],error:null};
  if(mediaResult.error){box.textContent="No se pudieron cargar los archivos: "+mediaResult.error.message;return;}
- const renderSignature=JSON.stringify([activeDmUser,messages.map(m=>[m.id,m.content,m.created_at]),(mediaResult.data||[]).map(a=>[a.id,a.object_path,a.file_name])]);
+ const renderSignature=JSON.stringify([activeDmUser,messages.map(m=>[m.id,m.content,m.created_at,m.read_at,m.edited_at,m.deleted_at]),(mediaResult.data||[]).map(a=>[a.id,a.object_path,a.file_name])]);
  if(renderSignature===dmThreadRenderSignature)return;
  const attachments={};
  for(const item of (mediaResult.data||[])){
