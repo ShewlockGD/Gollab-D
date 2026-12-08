@@ -14,3 +14,9 @@ Reparaciones adicionales de 2.1: cada artículo de la tienda incluye vista previ
 
 ## Gollab-D 2.2
 La renovación 2.2 mejora el panel de inicio y recompensas, corrige el renderizado de misiones/logros y permite compartir publicaciones en mensajes privados y grupos. Ejecuta `supabase/migrations/20261208060000_gollabd_22_shared_posts.sql` después de las migraciones 2.1 para activar las referencias a publicaciones compartidas.
+
+
+## Gollab-D 2.3 — tutorial interactivo
+El tutorial público de 21 etapas se abre en la primera visita, explica las secciones principales y termina invitando a iniciar sesión o crear una cuenta. Se puede repetir en cualquier momento desde «Tutorial» en la barra superior o «Volver a ver el tutorial» en la barra lateral. No requiere migración de Supabase.
+
+**Regla de desarrollo:** cada nueva función pública o cambio importante de navegación debe reflejarse en el tutorial durante la misma actualización.
