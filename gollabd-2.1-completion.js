@@ -40,7 +40,7 @@ function mountPages(){
  '<form class="card gd21-form" id="gd21CollectionForm"><div><label for="gd21CollectionName">Nueva colección</label><input id="gd21CollectionName" maxlength="48" required placeholder="Inspiración, proyectos favoritos..."></div><div><label for="gd21CollectionVisibility">Visibilidad</label><select id="gd21CollectionVisibility"><option value="false">Privada</option><option value="true">Pública</option></select></div><div class="wide"><label for="gd21CollectionDescription">Descripción (opcional)</label><input id="gd21CollectionDescription" maxlength="300" placeholder="Describe qué guardarás aquí"></div><div class="wide"><button class="btn" type="submit">Crear colección</button></div></form><div class="sectionhead"><h3>Mis colecciones</h3></div><div id="gd21Collections" class="gd21-grid"></div><div class="sectionhead"><h3>Publicaciones guardadas</h3></div><div id="gd21SavedPosts" class="gd21-list"></div><div class="sectionhead"><h3>Inventario</h3></div><div id="gd21Inventory" class="gd21-grid"></div>';
  const shop=$("shop");
  if(shop)shop.innerHTML=pageHead("Tienda de GD Orbs","Cosméticos virtuales que se consiguen con actividad dentro de Gollab-D.")+
- '<div class="wallet"><span class="muted">Tu saldo</span><br><strong id="gd21ShopBalance">— GD Orbs</strong></div><div class="sectionhead"><h3>Catálogo</h3></div><div id="gd21ShopItems" class="gd21-grid">'+empty("Cargando catálogo...")+'</div>';
+ '<div class="wallet"><span class="muted">Tu saldo</span><br><strong id="gd21ShopBalance">— GD Orbs</strong></div><div class="gd21-shop-tools"><input id="gd21ShopSearch" type="search" placeholder="Buscar cosméticos..."><select id="gd21ShopCategory"><option value="">Todas las categorías</option><option value="site_theme">Temas del sitio</option><option value="profile_background">Fondos de perfil</option><option value="font">Tipografías</option><option value="name_style">Estilos de nombre</option><option value="profile_frame">Marcos de perfil</option><option value="avatar_effect">Efectos de avatar</option><option value="badge">Insignias</option><option value="decoration">Decoraciones</option><option value="layout">Diseños de perfil</option><option value="ui_accent">Colores de interfaz</option></select></div><div class="sectionhead"><h3>Catálogo · 1,000 artículos</h3></div><div id="gd21ShopCount" class="gd21-muted"></div><div id="gd21ShopItems" class="gd21-grid">'+empty("Cargando catálogo...")+'</div><div class="gd21-actions"><button class="btn secondary" id="gd21ShopPrev">Anterior</button><button class="btn secondary" id="gd21ShopNext">Siguiente</button></div>';
  const rewards=$("rewards");
  if(rewards)rewards.innerHTML=pageHead("Progreso y recompensas","Completa actividades reales de la comunidad para ganar experiencia y GD Orbs.")+
  '<div class="gd21-metric"><div class="card"><strong id="gd21Level">—</strong><span class="gd21-muted">Nivel</span></div><div class="card"><strong id="gd21Xp">—</strong><span class="gd21-muted">Experiencia</span></div><div class="card"><strong id="gd21RewardBalance">—</strong><span class="gd21-muted">GD Orbs</span></div></div><div class="sectionhead"><h3>Misiones</h3></div><div id="gd21Missions" class="gd21-grid"></div><div class="sectionhead"><h3>Logros</h3></div><div id="gd21Achievements" class="gd21-grid"></div>';
@@ -235,52 +235,81 @@ async function openCollection(id){
  host.innerHTML=[...(posts.data||[]).map(p=>'<p>Publicación: '+esc((p.content||"Publicación con archivos").slice(0,150))+'</p>'),...(projects.data||[]).map(p=>'<p>Proyecto: '+esc(p.title)+'</p>')].join("")||empty("No hay elementos disponibles.");
 }
 function applyEquippedCosmetics(items){
- const find=category=>items.find(x=>x.category===category)?.id||"";
- const theme=find("theme"),frame=find("frame"),effect=find("effect"),decoration=find("decoration");
- document.body.dataset.gd21Theme=theme;document.body.dataset.gd21Frame=frame;
- document.body.dataset.gd21Effect=effect;document.body.dataset.gd21Decoration=decoration;
+ const by=category=>items.find(x=>x.category===category);
+ const css=(name,value)=>{if(typeof value==="string"&&value.length<180&&!/[;{}<>]/.test(value))document.documentElement.style.setProperty(name,value);};
+ const theme=by("site_theme"),accent=by("ui_accent"),font=by("font"),background=by("profile_background"),name=by("name_style"),frame=by("profile_frame"),effect=by("avatar_effect"),layout=by("layout");
+ const appearance=item=>item?.appearance&&typeof item.appearance==="object"?item.appearance:{};
+ const t=appearance(theme),a=appearance(accent),f=appearance(font),bg=appearance(background),n=appearance(name);
+ css("--gd-bg",t.background);css("--gd-cyan",t.accent);css("--gd-text",t.text);css("--gd-cyan",a.accent);
+ const fonts=["Arial","Verdana","Trebuchet MS","Georgia","Tahoma","Courier New","Impact","system-ui"];
+ if(fonts.includes(f.font_family))document.body.style.fontFamily=f.font_family;
+ const profile=document.querySelector("#profile");
+ if(profile&&typeof bg.background==="string"&&/^(linear-gradient|radial-gradient|#[0-9a-fA-F]{3,8})/.test(bg.background))profile.style.background=bg.background;
+ document.body.dataset.gd21Theme=theme?.id||"";document.body.dataset.gd21Frame=frame?.id||"";
+ document.body.dataset.gd21Effect=effect?.id||"";document.body.dataset.gd21Layout=layout?.id||"";
+ document.body.dataset.gd21NameStyle=name?.id||"";
+ if(n.color)css("--gd21-name-color",n.color);
 }
 async function loadInventory(){
  const box=$("gd21Inventory");if(!box||!signedIn())return;
  const {data,error}=await db.from("gd_user_inventory").select("id,item_id,equipped,acquired_at").eq("user_id",uid()).order("acquired_at",{ascending:false});
  if(error){box.innerHTML=empty("No se pudo cargar el inventario.");return;}
  const ids=(data||[]).map(x=>x.item_id);
- const catalog=ids.length?await db.from("gd_catalog_items").select("id,name,description,category").in("id",ids):{data:[],error:null};
+ const catalog=ids.length?await db.from("gd_catalog_items").select("id,name,description,category,appearance").in("id",ids):{data:[],error:null};
  const items={};(catalog.data||[]).forEach(x=>items[x.id]=x);
  const equipped=(data||[]).filter(x=>x.equipped).map(x=>items[x.item_id]).filter(Boolean);
  applyEquippedCosmetics(equipped);
  box.innerHTML=data?.length?data.map(x=>'<article class="card gd21-card"><span class="gd21-pill">'+esc(items[x.item_id]?.category||"Objeto")+'</span><h3>'+esc(items[x.item_id]?.name||x.item_id)+'</h3><p class="gd21-muted">'+esc(items[x.item_id]?.description||"")+'</p><div class="gd21-actions"><button class="btn secondary" data-gd21-equip="'+esc(x.item_id)+'" '+(x.equipped?"disabled":"")+'>'+(x.equipped?"Equipado":"Equipar")+'</button></div></article>').join(""):empty("Tu inventario está vacío. Puedes conseguir objetos en la tienda.");
+}
+let shopCatalogCache=[],shopOwnedCache=new Set(),shopPage=0;
+function renderShop(){
+ const box=$("gd21ShopItems");if(!box)return;
+ const q=($("gd21ShopSearch")?.value||"").toLowerCase().trim(),category=$("gd21ShopCategory")?.value||"";
+ const filtered=shopCatalogCache.filter(i=>(!category||i.category===category)&&(!q||(i.name+" "+i.description).toLowerCase().includes(q)));
+ const pages=Math.max(1,Math.ceil(filtered.length/30));shopPage=Math.min(shopPage,pages-1);
+ const slice=filtered.slice(shopPage*30,(shopPage+1)*30);
+ $("gd21ShopCount").textContent=filtered.length+" objetos · página "+(shopPage+1)+" de "+pages;
+ $("gd21ShopPrev").disabled=shopPage===0;$("gd21ShopNext").disabled=shopPage>=pages-1;
+ box.innerHTML=slice.map(i=>'<article class="card gd21-card"><span class="gd21-pill">'+esc(i.category.replaceAll("_"," "))+'</span><h3>'+esc(i.name)+'</h3><p class="gd21-muted">'+esc(i.description)+'</p><div class="gd21-page-head"><strong>'+Number(i.price).toLocaleString("es-MX")+' GD Orbs</strong><button class="btn '+(shopOwnedCache.has(i.id)?"secondary":"")+'" type="button" data-gd21-buy="'+esc(i.id)+'" '+(shopOwnedCache.has(i.id)?"disabled":"")+'>'+(shopOwnedCache.has(i.id)?"En tu inventario":"Obtener")+'</button></div></article>').join("")||empty("No hay objetos con esos filtros.");
 }
 async function loadShop(){
  if(!signedIn())return;
  const balance=$("gd21ShopBalance"),items=$("gd21ShopItems");
  const [wallet,catalog,inventory]=await Promise.all([
   db.from("gd_wallets").select("balance").eq("user_id",uid()).maybeSingle(),
-  db.from("gd_catalog_items").select("id,name,description,category,price").eq("is_active",true).order("price"),
+  db.from("gd_catalog_items").select("id,name,description,category,price,appearance,rarity").eq("is_active",true).order("sort_order").limit(1100),
   db.from("gd_user_inventory").select("item_id").eq("user_id",uid())
  ]);
- if(wallet.error||catalog.error){items.innerHTML=empty("No se pudo cargar la tienda.");return;}
+ if(wallet.error||catalog.error||inventory.error){items.innerHTML=empty("No se pudo cargar la tienda: "+rpcError(wallet.error||catalog.error||inventory.error));return;}
  const amount=wallet.data?.balance??0;if(balance)balance.textContent=amount.toLocaleString("es-MX")+" GD Orbs";
- const owned=new Set((inventory.data||[]).map(x=>x.item_id));
- items.innerHTML=catalog.data?.length?catalog.data.map(i=>'<article class="card gd21-card"><span class="gd21-pill">'+esc(i.category)+'</span><h3>'+esc(i.name)+'</h3><p class="gd21-muted">'+esc(i.description)+'</p><div class="gd21-page-head"><strong>'+Number(i.price).toLocaleString("es-MX")+' GD Orbs</strong><button class="btn '+(owned.has(i.id)?"secondary":"")+'" type="button" data-gd21-buy="'+esc(i.id)+'" '+(owned.has(i.id)?"disabled":"")+'>'+(owned.has(i.id)?"En tu colección":"Obtener")+'</button></div></article>').join(""):empty("No hay objetos disponibles.");
+ shopCatalogCache=catalog.data||[];shopOwnedCache=new Set((inventory.data||[]).map(x=>x.item_id));shopPage=0;renderShop();
+}
+let missionCache=[],missionProgressMap=new Map(),missionPage=0;
+function renderMissions(){
+ const box=$("gd21Missions");if(!box)return;
+ const q=($("gd21MissionSearch")?.value||"").toLowerCase().trim(),cat=$("gd21MissionCategory")?.value||"",difficulty=$("gd21MissionDifficulty")?.value||"";
+ const filtered=missionCache.filter(m=>(!cat||m.category===cat)&&(!difficulty||String(m.difficulty)===difficulty)&&(!q||(m.name+" "+m.description).toLowerCase().includes(q)));
+ const pages=Math.max(1,Math.ceil(filtered.length/30));missionPage=Math.min(missionPage,pages-1);
+ $("gd21MissionCount").textContent=filtered.length+" misiones · página "+(missionPage+1)+" de "+pages;
+ $("gd21MissionPrev").disabled=missionPage===0;$("gd21MissionNext").disabled=missionPage>=pages-1;
+ box.innerHTML=filtered.slice(missionPage*30,(missionPage+1)*30).map(m=>{
+  const p=missionProgressMap.get(m.id+"|"+period(m.frequency)),value=p?.progress||0,done=value>=m.target_count,claimed=!!p?.claimed_at;
+  return '<article class="card gd21-card"><span class="gd21-pill">'+esc(m.category||"Comunidad")+' · '+esc(m.difficulty_label||("Dificultad "+m.difficulty))+'</span><h3>'+esc(m.name)+'</h3><p class="gd21-muted">'+esc(m.description)+'</p><div class="gd21-progress"><span style="width:'+Math.min(100,value/m.target_count*100)+'%"></span></div><small class="gd21-muted">'+value+'/'+m.target_count+' · +'+m.xp_reward+' XP · +'+m.orb_reward+' GD Orbs</small><div class="gd21-actions"><button class="btn '+(done&&!claimed?"":"secondary")+'" data-gd21-claim="'+esc(m.id)+'" '+(!done||claimed?"disabled":"")+'>'+(claimed?"Reclamada":done?"Reclamar":"En progreso")+'</button></div></article>';
+ }).join("")||empty("No hay misiones con esos filtros.");
 }
 async function loadRewards(){
  if(!signedIn())return;
  const [wallet,missions,progress,achievements,unlocked]=await Promise.all([
   db.from("gd_wallets").select("balance,experience,level").eq("user_id",uid()).maybeSingle(),
-  db.from("gd_missions").select("id,name,description,event_type,target_count,frequency,xp_reward,orb_reward").eq("is_active",true),
-  db.from("gd_user_mission_progress").select("mission_id,period_key,progress,claimed_at").eq("user_id",uid()),
+  db.from("gd_missions").select("id,name,description,event_type,target_count,frequency,xp_reward,orb_reward,category,difficulty,difficulty_label,sort_order").eq("is_active",true).order("sort_order").limit(1100),
+  db.from("gd_user_mission_progress").select("mission_id,period_key,progress,claimed_at").eq("user_id",uid()).limit(2000),
   db.from("gd_achievements").select("id,name,description"),
   db.from("gd_user_achievements").select("achievement_id").eq("user_id",uid())
  ]);
- if(wallet.error||missions.error||progress.error){$("gd21Missions").innerHTML=empty("No se pudo cargar el progreso.");return;}
+ if(wallet.error||missions.error||progress.error){$("gd21Missions").innerHTML=empty("No se pudo cargar el progreso: "+rpcError(wallet.error||missions.error||progress.error));return;}
  const w=wallet.data||{balance:0,experience:0,level:1};
  $("gd21Level").textContent=w.level;$("gd21Xp").textContent=w.experience;$("gd21RewardBalance").textContent=w.balance;
- const progressMap=new Map((progress.data||[]).map(p=>[p.mission_id+"|"+p.period_key,p]));
- $("gd21Missions").innerHTML=(missions.data||[]).map(m=>{
-  const p=progressMap.get(m.id+"|"+period(m.frequency));const value=p?.progress||0,done=value>=m.target_count,claimed=!!p?.claimed_at;
-  return '<article class="card gd21-card"><span class="gd21-pill">'+(m.frequency==="daily"?"Diaria":"Semanal")+'</span><h3>'+esc(m.name)+'</h3><p class="gd21-muted">'+esc(m.description)+'</p><div class="gd21-progress"><span style="width:'+Math.min(100,value/m.target_count*100)+'%"></span></div><small class="gd21-muted">'+value+'/'+m.target_count+' · +'+m.xp_reward+' XP · +'+m.orb_reward+' GD Orbs</small><div class="gd21-actions"><button class="btn '+(done&&!claimed?"":"secondary")+'" data-gd21-claim="'+esc(m.id)+'" '+(!done||claimed?"disabled":"")+'>'+(claimed?"Reclamada":done?"Reclamar":"En progreso")+'</button></div></article>';
- }).join("")||empty("No hay misiones activas.");
+ missionCache=missions.data||[];missionProgressMap=new Map((progress.data||[]).map(p=>[p.mission_id+"|"+p.period_key,p]));missionPage=0;renderMissions();
  const unlockedSet=new Set((unlocked.data||[]).map(a=>a.achievement_id));
  $("gd21Achievements").innerHTML=(achievements.data||[]).map(a=>'<article class="card gd21-card"><span class="gd21-pill">'+(unlockedSet.has(a.id)?"Desbloqueado":"Por desbloquear")+'</span><h3>'+esc(a.name)+'</h3><p class="gd21-muted">'+esc(a.description)+'</p></article>').join("")||empty("No hay logros disponibles.");
 }
@@ -344,6 +373,15 @@ async function startRealtime(){
   }).subscribe();
 }
 function bind(){
+ $("gd21ShopSearch")?.addEventListener("input",()=>{shopPage=0;renderShop();});
+ $("gd21ShopCategory")?.addEventListener("change",()=>{shopPage=0;renderShop();});
+ $("gd21ShopPrev")?.addEventListener("click",()=>{shopPage=Math.max(0,shopPage-1);renderShop();});
+ $("gd21ShopNext")?.addEventListener("click",()=>{shopPage++;renderShop();});
+ $("gd21MissionSearch")?.addEventListener("input",()=>{missionPage=0;renderMissions();});
+ $("gd21MissionCategory")?.addEventListener("change",()=>{missionPage=0;renderMissions();});
+ $("gd21MissionDifficulty")?.addEventListener("change",()=>{missionPage=0;renderMissions();});
+ $("gd21MissionPrev")?.addEventListener("click",()=>{missionPage=Math.max(0,missionPage-1);renderMissions();});
+ $("gd21MissionNext")?.addEventListener("click",()=>{missionPage++;renderMissions();});
  $("gd21FriendSearchButton")?.addEventListener("click",searchFriend);
  $("gd21FriendSearch")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchFriend();}});
  $("gd21CreateGroupToggle")?.addEventListener("click",()=>{const form=$("gd21GroupForm");form.hidden=!form.hidden;if(!form.hidden)renderGroupContactPicker();});
@@ -362,7 +400,7 @@ function bind(){
   if(send){const {error}=await db.from("gd_friend_requests").insert({sender_id:uid(),receiver_id:send.dataset.gd21FriendSend});if(error)toast(rpcError(error),true);else{toast("Solicitud de amistad enviada.");searchFriend();}}
   if(accept){const {error}=await db.from("gd_friend_requests").update({status:"accepted",responded_at:new Date().toISOString()}).eq("id",accept.dataset.gd21FriendAccept).eq("receiver_id",uid());if(error)toast(rpcError(error),true);else{toast("¡Ahora son amistades!");loadFriends();}}
   if(reject){const {error}=await db.from("gd_friend_requests").update({status:"rejected",responded_at:new Date().toISOString()}).eq("id",reject.dataset.gd21FriendReject).eq("receiver_id",uid());if(error)toast(rpcError(error),true);else loadFriends();}
-  if(message){window.go?.("messages");window.gdOpenConversation?.(message.dataset.gd21FriendMessage);}
+  if(message){window.go?.("messages");toast("Abre la conversación con "+(message.closest(".gd21-card")?.querySelector("h3")?.textContent||"tu amistad")+" desde Mensajes.");}
  });
  $("gdDetailBody")?.addEventListener("submit",async e=>{
   if(e.target.id==="gd21ProjectApplyForm"){e.preventDefault();const projectId=e.target.dataset.projectId,message=$("gd21ProjectApplyMessage").value.trim();const {error}=await db.from("gd_project_applications").insert({project_id:projectId,applicant_id:uid(),message:message.slice(0,1200),roles:[]});if(error){toast(error.code==="23505"?"Ya enviaste una solicitud para este proyecto.":rpcError(error),true);return;}window.gdCloseDetail?.();toast("Solicitud enviada al creador del proyecto.");}
