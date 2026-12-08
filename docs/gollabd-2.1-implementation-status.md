@@ -33,7 +33,7 @@ Es una migración aditiva. Añade tablas, políticas RLS, funciones RPC y polít
 - misiones, progreso y logros;
 - permisos de moderación por rol de JWT.
 
-**La migración está guardada en el repositorio, pero no se ha ejecutado en el proyecto remoto de Supabase.** Debe ejecutarse después de las migraciones previas de mensajes/denuncias y notificaciones. No se debe publicar la capa nueva como completamente operativa hasta aplicar la migración y comprobar las políticas RLS y Storage en el proyecto real.
+Las migraciones están guardadas en el repositorio. El usuario confirmó el 8 de diciembre de 2026 que ejecutó los cinco scripts requeridos en su proyecto Supabase. La ejecución remota no puede verificarse desde este repositorio; todavía hacen falta pruebas funcionales con cuentas reales para confirmar permisos RLS, Storage y flujos de extremo a extremo.
 
 ## Verificaciones realizadas en esta rama
 
@@ -62,7 +62,7 @@ La versión 2.1 existente ya contiene feed multimedia, likes/comentarios/respues
 
 - Se incorporó la sección Amistades con solicitudes enviadas/recibidas y aceptación/rechazo.
 - El selector de miembros de grupos solo ofrece amistades aceptadas o personas con mensajes intercambiados en ambas direcciones. La base de datos valida esta regla al insertar miembros; no depende solo del filtro visual.
-- La solicitud para unirse a un proyecto y el guardado de proyectos usan el modal propio de Gollab-D, no los cuadros nativos del navegador.
+- La solicitud para unirse a un proyecto y el guardado de proyectos usan el modal propio de Gollab-D, no los cuadros nativos del navegador. El guardado de proyectos se corrigió para eliminar el último `prompt()` que quedaba en el módulo.
 - Las solicitudes de colaboración muestran un estado vacío explícito y tarjetas desplazables horizontalmente.
 - La tienda y las misiones tienen búsqueda, filtros y paginación.
 - El inventario aparece también en la tienda y permite equipar un artículo por categoría; la aplicación visual incluye tema, color de interfaz, tipografía y fondo de perfil con valores validados.
@@ -82,3 +82,4 @@ Para activar el backend, ejecutar los cinco archivos SQL en este orden, desde el
 5. `20261208030000_gollabd_social_catalogs_and_repairs.sql`
 
 No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos extendidos dependen de las tablas base de 2.1.
+\n\n### Verificación posterior a la ejecución del usuario\n\n- El usuario confirmó que los cinco scripts SQL terminaron correctamente.\n- Se corrigió el guardado de proyectos en colecciones para usar un modal interno y se validó sintácticamente `gollabd-2.1-completion.js` después del cambio.\n- Se añadió el script complementario `20261208040000_gollabd_achievement_backfill.sql` para acreditar primeras acciones históricas y sus recompensas sin duplicar logros ya otorgados.\n- No se ha realizado una prueba autenticada contra el proyecto Supabase real ni una prueba visual completa del sitio; no se debe afirmar que todos los módulos funcionan hasta que se validen en el navegador.\n
