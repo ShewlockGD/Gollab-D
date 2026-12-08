@@ -43,8 +43,8 @@ function mountPages(){
  if(shop)shop.innerHTML=pageHead("Tienda de GD Orbs","Cosméticos virtuales que se consiguen con actividad dentro de Gollab-D.")+
  '<div class="wallet"><span class="muted">Tu saldo</span><br><strong id="gd21ShopBalance">— GD Orbs</strong></div><div class="sectionhead"><h3>Mi inventario</h3></div><div id="gd21ShopInventory" class="gd21-grid"></div><div class="sectionhead"><h3>Personaliza tu Gollab-D</h3></div><p class="gd21-muted">Equipa temas, fondos, tipografías, estilos de nombre, marcos, efectos, insignias y diseños desde tu inventario.</p><div class="gd21-shop-tools"><input id="gd21ShopSearch" type="search" placeholder="Buscar cosméticos..."><select id="gd21ShopCategory"><option value="">Todas las categorías</option><option value="site_theme">Temas del sitio</option><option value="profile_background">Fondos de perfil</option><option value="font">Tipografías</option><option value="name_style">Estilos de nombre</option><option value="profile_frame">Marcos de perfil</option><option value="avatar_effect">Efectos de avatar</option><option value="badge">Insignias</option><option value="decoration">Decoraciones</option><option value="layout">Diseños de perfil</option><option value="ui_accent">Colores de interfaz</option></select></div><div class="sectionhead"><h3>Catálogo · 1,000 artículos</h3></div><div id="gd21ShopCount" class="gd21-muted"></div><div id="gd21ShopItems" class="gd21-grid">'+empty("Cargando catálogo...")+'</div><div class="gd21-actions"><button class="btn secondary" id="gd21ShopPrev">Anterior</button><button class="btn secondary" id="gd21ShopNext">Siguiente</button></div>';
  const rewards=$("rewards");
- if(rewards)rewards.innerHTML=pageHead("Progreso y recompensas","Completa actividades reales de la comunidad para ganar experiencia y GD Orbs.")+
- '<div class="gd21-metric"><div class="card"><strong id="gd21Level">—</strong><span class="gd21-muted">Nivel</span></div><div class="card"><strong id="gd21Xp">—</strong><span class="gd21-muted">Experiencia</span></div><div class="card"><strong id="gd21RewardBalance">—</strong><span class="gd21-muted">GD Orbs</span></div></div><div class="sectionhead"><h3>Misiones</h3></div><div id="gd21Missions" class="gd21-grid"></div><div class="sectionhead"><h3>Logros</h3></div><div id="gd21Achievements" class="gd21-grid"></div>';
+ if(rewards)rewards.innerHTML=pageHead("Tu progreso","Cada colaboración, publicación y aporte a la comunidad suma experiencia. Las recompensas se ganan participando.")+
+ '<div class="gd22-reward-hero"><div><span class="gd22-eyebrow">TU CAMINO EN GOLLAB-D</span><h2>Sube de nivel creando.</h2><p>Comparte, colabora, ayuda a otros creadores y desbloquea recompensas.</p></div><div class="gd22-orb-mark">✦<small>GD ORBS</small></div></div><div class="gd21-metric gd22-reward-metrics"><div class="card"><span class="gd21-muted">Nivel actual</span><strong id="gd21Level">—</strong><small>Tu rango de creador</small></div><div class="card"><span class="gd21-muted">Experiencia total</span><strong id="gd21Xp">—</strong><small>XP acumulada</small></div><div class="card"><span class="gd21-muted">Saldo disponible</span><strong id="gd21RewardBalance">—</strong><small>GD Orbs para tu inventario</small></div></div><div class="gd22-howto"><strong>¿Cómo conseguir GD Orbs?</strong><span>Completa misiones y pulsa «Reclamar recompensa» cuando la barra llegue al 100%. También desbloqueas logros al realizar hitos reales.</span></div><div class="sectionhead"><div><span class="gd22-eyebrow">RETOS ACTIVOS</span><h3>Misiones</h3></div><span class="gd21-pill">Hasta 1,000 retos</span></div><div class="gd22-mission-tools"><input id="gd21MissionSearch" type="search" placeholder="Buscar misión..."><select id="gd21MissionCategory"><option value="">Todas las categorías</option><option>Creación</option><option>Comunidad</option><option>Colaboración</option><option>Mensajes</option><option>Seguidores</option></select><select id="gd21MissionDifficulty"><option value="">Todas las dificultades</option>'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+["Inicial","Fácil","Normal","Intermedia","Avanzada","Difícil","Experta","Élite","Maestra","Extrema"][i]+'</option>').join("")+'</select></div><div id="gd21MissionCount" class="gd21-muted gd22-count">Cargando misiones...</div><div id="gd21Missions" class="gd21-grid"></div><div class="gd21-actions gd22-pager"><button class="btn secondary" id="gd21MissionPrev" type="button">← Anterior</button><button class="btn secondary" id="gd21MissionNext" type="button">Siguiente →</button></div><div class="sectionhead"><div><span class="gd22-eyebrow">HITOS DE COMUNIDAD</span><h3>Logros</h3></div></div><div id="gd21Achievements" class="gd21-grid"></div>';
  const library=$("library");
  if(library)library.innerHTML=pageHead("Biblioteca","Tus archivos privados, organizados por carpetas.")+
  '<form class="card gd21-form" id="gd21LibraryForm"><div><label for="gd21LibraryFolder">Carpeta</label><input id="gd21LibraryFolder" maxlength="80" placeholder="Ej. Future Funk 3 / Capturas"></div><div><label for="gd21LibraryFiles">Archivos (máx. 10, 50 MB c/u)</label><input id="gd21LibraryFiles" type="file" multiple accept="image/*,video/mp4,video/webm,audio/*,application/pdf,application/zip,text/plain"></div><div class="wide"><button class="btn" type="submit">Subir a mi biblioteca</button><span class="gd21-status" id="gd21LibraryStatus"></span></div></form><div class="gd21-inline"><input id="gd21LibrarySearch" type="search" placeholder="Buscar archivos o carpetas..." aria-label="Buscar en la biblioteca"></div><div id="gd21LibraryList" class="gd21-file-list">'+empty("Inicia sesión para consultar tu biblioteca.")+'</div>';
@@ -192,12 +192,20 @@ async function openGroup(id){
 }
 async function loadGroupMessages(id){
  const box=$("gd21GroupMessages");if(!box)return;
- const {data,error}=await db.from("gd_group_messages").select("id,author_id,content,created_at").eq("group_id",id).order("created_at",{ascending:true}).limit(150);
- if(error){box.innerHTML=empty("No se pudieron cargar los mensajes.");return;}
- const ids=[...new Set((data||[]).map(m=>m.author_id))];
- const people=ids.length?await db.from("profiles").select("id,username").in("id",ids):{data:[],error:null};
+ const {data,error}=await db.from("gd_group_messages").select("id,author_id,content,shared_post_id,created_at").eq("group_id",id).order("created_at",{ascending:true}).limit(150);
+ if(error){box.innerHTML=empty("No se pudieron cargar los mensajes: "+rpcError(error));return;}
+ const ids=[...new Set((data||[]).map(m=>m.author_id))],postIds=[...new Set((data||[]).map(m=>m.shared_post_id).filter(Boolean))];
+ const [people,shared]=await Promise.all([
+  ids.length?db.from("profiles").select("id,username").in("id",ids):Promise.resolve({data:[]}),
+  postIds.length?db.from("posts").select("id,content,category,created_at").in("id",postIds):Promise.resolve({data:[]})
+ ]);
  const names={};(people.data||[]).forEach(p=>names[p.id]=p.username||"Creador");
- box.innerHTML=data?.length?data.map(m=>'<div class="gd21-message"><strong>'+esc(names[m.author_id]||"Creador")+'</strong><div dir="auto" style="unicode-bidi:plaintext;white-space:pre-wrap">'+esc(m.content)+'</div><small>'+esc(date(m.created_at))+'</small></div>').join(""):empty("Todavía no hay mensajes en este grupo.");
+ const posts={};(shared.data||[]).forEach(p=>posts[p.id]=p);
+ box.innerHTML=data?.length?data.map(m=>{
+  const p=posts[m.shared_post_id];
+  const card=p?'<a class="gd22-shared-post" href="#" data-gd22-open-shared="'+esc(p.id)+'"><span>PUBLICACIÓN COMPARTIDA</span><strong>'+esc((p.content||"Publicación con archivos").slice(0,150))+'</strong><small>'+esc(p.category||"Comunidad")+' · Abrir publicación ↗</small></a>':'';
+  return '<div class="gd21-message"><strong>'+esc(names[m.author_id]||"Creador")+'</strong><div dir="auto" style="unicode-bidi:plaintext;white-space:pre-wrap">'+esc(m.content)+'</div>'+card+'<small>'+esc(date(m.created_at))+'</small></div>';
+ }).join(""):empty("Todavía no hay mensajes en este grupo.");
  box.scrollTop=box.scrollHeight;
 }
 async function loadCollections(){
@@ -308,16 +316,24 @@ function renderMissions(){
  const box=$("gd21Missions");if(!box)return;
  const q=($("gd21MissionSearch")?.value||"").toLowerCase().trim(),cat=$("gd21MissionCategory")?.value||"",difficulty=$("gd21MissionDifficulty")?.value||"";
  const filtered=missionCache.filter(m=>(!cat||m.category===cat)&&(!difficulty||String(m.difficulty)===difficulty)&&(!q||(m.name+" "+m.description).toLowerCase().includes(q)));
- const pages=Math.max(1,Math.ceil(filtered.length/30));missionPage=Math.min(missionPage,pages-1);
- $("gd21MissionCount").textContent=filtered.length+" misiones · página "+(missionPage+1)+" de "+pages;
- $("gd21MissionPrev").disabled=missionPage===0;$("gd21MissionNext").disabled=missionPage>=pages-1;
- box.innerHTML=filtered.slice(missionPage*30,(missionPage+1)*30).map(m=>{
+ const pages=Math.max(1,Math.ceil(filtered.length/24));missionPage=Math.min(missionPage,pages-1);
+ const count=$("gd21MissionCount"),prev=$("gd21MissionPrev"),next=$("gd21MissionNext");
+ if(count)count.textContent=filtered.length+" misiones · página "+(missionPage+1)+" de "+pages;
+ if(prev)prev.disabled=missionPage===0;if(next)next.disabled=missionPage>=pages-1;
+ box.innerHTML=filtered.slice(missionPage*24,(missionPage+1)*24).map(m=>{
   const p=missionProgressMap.get(m.id+"|"+period(m.frequency)),value=p?.progress||0,done=value>=m.target_count,claimed=!!p?.claimed_at;
-  return '<article class="card gd21-card"><span class="gd21-pill">'+esc(m.category||"Comunidad")+' · '+esc(m.difficulty_label||("Dificultad "+m.difficulty))+'</span><h3>'+esc(m.name)+'</h3><p class="gd21-muted">'+esc(m.description)+'</p><div class="gd21-progress"><span style="width:'+Math.min(100,value/m.target_count*100)+'%"></span></div><small class="gd21-muted">'+value+'/'+m.target_count+' · +'+m.xp_reward+' XP · +'+m.orb_reward+' GD Orbs</small><div class="gd21-actions"><button class="btn '+(done&&!claimed?"":"secondary")+'" data-gd21-claim="'+esc(m.id)+'" '+(!done||claimed?"disabled":"")+'>'+(claimed?"Reclamada":done?"Reclamar":"En progreso")+'</button></div></article>';
- }).join("")||empty("No hay misiones con esos filtros.");
+  const pct=Math.min(100,Math.round(value/Math.max(1,m.target_count)*100));
+  const frequency=m.frequency==="daily"?"Diaria":"Semanal";
+  return '<article class="card gd21-card gd22-mission-card"><div class="gd22-mission-top"><span class="gd21-pill">'+esc(m.category||"Comunidad")+'</span><span class="gd22-difficulty">'+esc(m.difficulty_label||"Inicial")+' · '+frequency+'</span></div><div class="gd22-mission-icon">'+({post:"✦",comment:"▤",project:"◈",message:"↗",follow:"♧"}[m.event_type]||"◇")+'</div><h3>'+esc(m.name)+'</h3><p class="gd21-muted">'+esc(m.description)+'</p><div class="gd21-progress"><span style="width:'+pct+'%"></span></div><div class="gd22-mission-foot"><small>'+value.toLocaleString("es-MX")+'/'+Number(m.target_count).toLocaleString("es-MX")+' completado</small><strong>+'+m.xp_reward+' XP · +'+m.orb_reward+' Orbs</strong></div><button class="btn '+(done&&!claimed?"":"secondary")+'" data-gd21-claim="'+esc(m.id)+'" '+(!done||claimed?"disabled":"")+'>'+(claimed?"✓ Recompensa reclamada":done?"Reclamar recompensa":"En progreso · "+pct+"%")+'</button></article>';
+ }).join("")||empty("No hay misiones con esos filtros. Prueba otra categoría.");
 }
 async function loadRewards(){
- if(!signedIn())return;
+ if(!signedIn()){
+  const m=$("gd21Missions"),a=$("gd21Achievements");
+  if(m)m.innerHTML=empty("Inicia sesión para consultar tus misiones y registrar tu progreso.");
+  if(a)a.innerHTML=empty("Tus logros se mostrarán aquí cuando inicies sesión.");
+  return;
+ }
  const [wallet,missions,progress,achievements,unlocked]=await Promise.all([
   db.from("gd_wallets").select("balance,experience,level").eq("user_id",uid()).maybeSingle(),
   db.from("gd_missions").select("id,name,description,event_type,target_count,frequency,xp_reward,orb_reward,category,difficulty,difficulty_label,sort_order").eq("is_active",true).order("sort_order").limit(1100),
@@ -326,7 +342,8 @@ async function loadRewards(){
   db.from("gd_user_achievements").select("achievement_id").eq("user_id",uid())
  ]);
  if(missions.error){$("gd21Missions").innerHTML=empty("No se pudieron cargar las misiones: "+rpcError(missions.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar los logros.");return;}
- if(wallet.error||progress.error){$("gd21Missions").innerHTML=empty("Las misiones están disponibles, pero no se pudo cargar tu progreso: "+rpcError(wallet.error||progress.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar los logros.");return;}
+ if(wallet.error||progress.error){$("gd21Missions").innerHTML=empty("No se pudo consultar tu progreso: "+rpcError(wallet.error||progress.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar tus logros.");return;}
+ if(!wallet.data){await db.from("gd_wallets").upsert({user_id:uid()},{onConflict:"user_id"});}
  if(achievements.error||unlocked.error){$("gd21Achievements").innerHTML=empty("No se pudieron cargar los logros: "+rpcError(achievements.error||unlocked.error));} 
  const w=wallet.data||{balance:0,experience:0,level:1};
  $("gd21Level").textContent=w.level;$("gd21Xp").textContent=w.experience;$("gd21RewardBalance").textContent=w.balance;
