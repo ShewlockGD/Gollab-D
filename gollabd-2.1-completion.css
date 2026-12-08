@@ -42,3 +42,11 @@
  .gd21-row .btn{align-self:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.gd21-progress span{transition:none!important}}
+
+body[data-gd21-theme="theme-neon-grid"]{--gd-cyan:#b7ff55;--gd-blue:#51d9ff;--gd-violet:#db8cff}
+body[data-gd21-theme="theme-aurora"]{--gd-cyan:#45cbb5;--gd-blue:#8b9cff;--gd-violet:#b99cff}
+body[data-gd21-frame="frame-cyan"] .gd13-avatar,body[data-gd21-frame="frame-cyan"] .avatar{outline:2px solid var(--gd-cyan);outline-offset:3px}
+@keyframes gd21PulseCosmetic{0%,100%{box-shadow:0 0 0 0 rgba(100,240,209,.12)}50%{box-shadow:0 0 0 6px rgba(100,240,209,.08)}}
+body[data-gd21-effect="effect-pulse"] .gd13-avatar,body[data-gd21-effect="effect-pulse"] .avatar{animation:gd21PulseCosmetic 2.2s ease-in-out infinite}
+body[data-gd21-decoration="decoration-cube"] .gd-nav-mark{position:relative}
+body[data-gd21-decoration="decoration-cube"] .gd-nav-mark:after{content:"◇";position:absolute;right:-5px;top:-7px;color:var(--gd-blue);font-size:12px}
