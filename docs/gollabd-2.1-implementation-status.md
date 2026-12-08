@@ -100,3 +100,13 @@ No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos
 - Compartir publicaciones desde el feed en mensajes privados o grupos, con tarjetas de vista previa en las conversaciones.
 - Requiere ejecutar `supabase/migrations/20261208060000_gollabd_22_shared_posts.sql` una vez para añadir `shared_post_id` a `direct_messages` y `gd_group_messages`.
 - Pendiente de prueba funcional real: ejecutar la migración 2.2, probar compartir en DM y grupo, revisar misiones/logros con una sesión real y confirmar publicación de GitHub Pages. No se declara validación de base de datos ni despliegue hasta que se compruebe en el navegador.
+
+
+## Gollab-D 2.3 — tutorial público y permanente
+- Se reemplazó el tutorial anterior, que dependía de iniciar sesión y consultar `profiles.tutorial_completed`, por un recorrido público que se presenta automáticamente en la primera visita del navegador.
+- El recorrido contiene 21 etapas explicativas, agrupadas por bienvenida, navegación, descubrimiento, creadores, colaboración, mensajes, grupos, notificaciones, colección, tienda, GD Orbs, misiones, experiencia, biblioteca y seguridad.
+- Al terminar se muestra el mensaje solicitado: «Inicia sesión para disfrutar de toda esta experiencia que te espera», con acceso al inicio de sesión/registro y opción de explorar primero.
+- El tutorial se puede volver a abrir siempre desde el botón de la barra superior o el botón de la barra lateral, incluso después de haberlo terminado o saltado.
+- No requiere sesión ni migración SQL; el indicador de primera visita se guarda localmente en el navegador.
+- **Regla permanente de mantenimiento:** cada vez que se añada, retire o cambie una función visible de Gollab-D, actualizar las etapas, ejemplos y navegación del tutorial en el mismo ciclo de implementación. No esperar a que el usuario lo solicite.
+- Validaciones estáticas: JavaScript parsea correctamente, CSS con llaves equilibradas, 21 etapas presentes, CTA final, arranque de primera visita y dos accesos persistentes verificados. Falta validar el flujo visual y de interacción en navegador real y confirmar el despliegue de GitHub Pages.
