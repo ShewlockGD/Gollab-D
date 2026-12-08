@@ -459,34 +459,41 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
 
 <div class="layout">
 <aside class="sidebar">
-  <button class="navbtn active" data-page="home">⌂ Inicio</button>
-  <button class="navbtn" data-page="explore">⌕ Explorar</button>
-  <button class="navbtn" data-page="projects">▣ Proyectos</button>
-  <button class="navbtn" data-page="creators">♟ Creadores</button>
-  <button class="navbtn" data-page="messages">♢ Notificaciones <span id="gdNotifDot" class="gd-notif-dot" hidden aria-label="Notificaciones sin leer"></span></button>
-  <button class="navbtn" data-page="groups">◈ Grupos</button>
-  <button class="navbtn" data-page="collection">✧ Colección</button>
-  <button class="navbtn" data-page="shop">◆ Tienda</button>
-  <button class="navbtn" data-page="rewards">★ Recompensas</button>
-  <button class="navbtn" data-page="profile">● Mi perfil</button>
+  <div class="gd-nav-brand"><span class="gd-nav-mark">G</span><div><strong>GOLLAB-D</strong><small>CREATOR NETWORK</small></div></div>
+  <p class="navtitle">DESCUBRIR</p>
+  <button class="navbtn active" data-page="home"><span>⌂</span> Inicio</button>
+  <button class="navbtn" data-page="explore"><span>⌕</span> Explorar</button>
+  <button class="navbtn" data-page="creators"><span>♟</span> Creadores</button>
+  <p class="navtitle">COLABORAR</p>
+  <button class="navbtn" data-page="projects"><span>▣</span> Proyectos</button>
+  <button class="navbtn" data-page="groups"><span>◈</span> Grupos</button>
+  <button class="navbtn" data-page="messages"><span>♢</span> Notificaciones <span id="gdNotifDot" class="gd-notif-dot" hidden aria-label="Notificaciones sin leer"></span></button>
+  <p class="navtitle">TU ESPACIO</p>
+  <button class="navbtn" data-page="profile"><span>●</span> Mi perfil</button>
+  <button class="navbtn" data-page="collection"><span>✧</span> Colección</button>
+  <button class="navbtn" data-page="rewards"><span>★</span> Recompensas</button>
+  <button class="navbtn" data-page="shop"><span>◆</span> Tienda</button>
+  <div class="gd-sidebar-note"><span class="gd-online-dot"></span> Un espacio para crear en equipo</div>
 </aside>
 
 <main class="main">
 
 <section class="page active" id="home">
   <div class="hero">
-    <div class="sun"></div>
+    <div class="hero-orbit hero-orbit-one"></div><div class="hero-orbit hero-orbit-two"></div>
     <div class="hero-content">
-      <h1>CREATE.<br>COLLABORATE.<br>SHARE.</h1>
-      <p>YOUR GEOMETRY DASH COMMUNITY</p>
+      <span class="gd-hero-eyebrow"><span class="gd-online-dot"></span> EL PUNTO DE ENCUENTRO DE CREADORES</span>
+      <h1>Las ideas se<br><em>convierten en niveles.</em></h1>
+      <p>Encuentra equipo, comparte tu trabajo y construye algo increíble en Geometry Dash.</p>
       <div class="actions">
-        <button class="btn" onclick="go('projects')">Explorar proyectos</button>
-        <button class="btn secondary" onclick="go('creators')">Conocer creadores</button>
+        <button class="btn" onclick="go('projects')">Explorar proyectos <span>↗</span></button>
+        <button class="btn secondary" onclick="go('creators')">Descubrir creadores</button>
       </div>
     </div>
+    <div class="gd-hero-art" aria-hidden="true"><div class="gd-art-frame"><div class="gd-art-diamond"></div><div class="gd-art-cube"></div><span>CREATE<br>TOGETHER</span></div></div>
   </div>
 
-  <div class="sectionhead"><h2>Tu comunidad empieza aquí</h2><span class="tag">GOLLAB-D</span></div>
+  <div class="sectionhead gd-home-sectionhead"><div><span class="gd-kicker">TU CENTRO DE CREACIÓN</span><h2>¿Qué quieres hacer hoy?</h2></div><span class="tag">GOLLAB-D</span></div>
   <div class="grid">
     <div class="card tile" onclick="go('projects')"><div class="symbol">▣</div><h3>Proyectos</h3><p>Encuentra niveles y participa en colaboraciones.</p></div>
     <div class="card tile" onclick="go('creators')"><div class="symbol">♟</div><h3>Creadores</h3><p>Conecta con decoradores, layouters y verificadores.</p></div>
