@@ -55,7 +55,9 @@ CREATE POLICY gd_friend_requests_respond ON public.gd_friend_requests
 DROP POLICY IF EXISTS gd_friendships_read_participant ON public.gd_friendships;
 CREATE POLICY gd_friendships_read_participant ON public.gd_friendships
  FOR SELECT TO authenticated USING(user_low_id=auth.uid() OR user_high_id=auth.uid());
-GRANT SELECT,INSERT,UPDATE ON public.gd_friend_requests TO authenticated;
+GRANT SELECT,INSERT ON public.gd_friend_requests TO authenticated;
+REVOKE UPDATE ON public.gd_friend_requests FROM authenticated;
+GRANT UPDATE(status,responded_at) ON public.gd_friend_requests TO authenticated;
 GRANT SELECT ON public.gd_friendships TO authenticated;
 REVOKE INSERT,UPDATE,DELETE ON public.gd_friendships FROM anon,authenticated;
 
