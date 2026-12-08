@@ -403,7 +403,7 @@ function onAuth(){
  if($("rewards")?.classList.contains("active"))loadRewards();
  if($("library")?.classList.contains("active"))loadLibrary();
 }
-window.gd21OpenGroup=openGroup;
+window.gd21OpenGroup=async function(id){if(!groupCache.some(g=>g.id===id))await loadGroups();await openGroup(id);};
 window.gd21OpenProjectApplications=async function(projectId){
  if(!projectId||!signedIn())return;
  const {data,error}=await db.from("projects").select("id,title").eq("id",projectId).maybeSingle();
