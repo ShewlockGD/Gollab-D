@@ -308,7 +308,8 @@ async function loadRewards(){
   db.from("gd_achievements").select("id,name,description"),
   db.from("gd_user_achievements").select("achievement_id").eq("user_id",uid())
  ]);
- if(wallet.error||missions.error||progress.error){$("gd21Missions").innerHTML=empty("No se pudo cargar el progreso: "+rpcError(wallet.error||missions.error||progress.error));return;}
+ if(wallet.error||missions.error||progress.error){$("gd21Missions").innerHTML=empty("No se pudo cargar el progreso: "+rpcError(wallet.error||missions.error||progress.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar los logros.");return;}
+ if(achievements.error||unlocked.error){$("gd21Achievements").innerHTML=empty("No se pudieron cargar los logros: "+rpcError(achievements.error||unlocked.error));} 
  const w=wallet.data||{balance:0,experience:0,level:1};
  $("gd21Level").textContent=w.level;$("gd21Xp").textContent=w.experience;$("gd21RewardBalance").textContent=w.balance;
  missionCache=missions.data||[];missionProgressMap=new Map((progress.data||[]).map(p=>[p.mission_id+"|"+p.period_key,p]));missionPage=0;renderMissions();
@@ -406,6 +407,7 @@ function bind(){
  });
  $("gdDetailBody")?.addEventListener("submit",async e=>{
   if(e.target.id==="gd21ProjectApplyForm"){e.preventDefault();const projectId=e.target.dataset.projectId,message=$("gd21ProjectApplyMessage").value.trim();const {error}=await db.from("gd_project_applications").insert({project_id:projectId,applicant_id:uid(),message:message.slice(0,1200),roles:[]});if(error){toast(error.code==="23505"?"Ya enviaste una solicitud para este proyecto.":rpcError(error),true);return;}window.gdCloseDetail?.();toast("Solicitud enviada al creador del proyecto.");}
+  if(e.target.id==="gd21ProjectSaveForm"){e.preventDefault();if(!signedIn())return;const projectId=e.target.dataset.projectId,collectionId=$("gd21ProjectSaveCollection")?.value;if(!collectionId){toast("Selecciona una colección.",true);return;}const {error}=await db.from("gd_collection_items").insert({collection_id:collectionId,project_id:projectId});if(error&&error.code!=="23505"){toast(rpcError(error),true);return;}window.gdCloseDetail?.();toast(error?.code==="23505"?"Ese proyecto ya está en tu colección.":"Proyecto guardado en tu colección.");}
  });
  $("gdDetailBody")?.addEventListener("click",async e=>{
   const collectionChoice=e.target.closest("[data-collection-id]");if(collectionChoice){const {error}=await db.from("gd_collection_items").insert({collection_id:collectionChoice.dataset.collectionId,project_id:collectionChoice.dataset.projectId});if(error&&error.code!=="23505")toast(rpcError(error),true);else{window.gdCloseDetail?.();toast("Proyecto guardado en tu colección.");}return;}
@@ -487,10 +489,7 @@ function bind(){
    const {data:collections,error}=await db.from("gd_collections").select("id,name").eq("owner_id",uid()).order("created_at",{ascending:false});
    if(error){toast(rpcError(error),true);return;}
    if(!collections?.length){toast("Primero crea una colección en Tu espacio.",true);return;}
-   const choice=prompt("Elige la colección escribiendo su número:\n"+collections.map((c,i)=>(i+1)+". "+c.name).join("\n"));
-   const selected=collections[Number(choice)-1];if(!selected)return;
-   const {error:addError}=await db.from("gd_collection_items").insert({collection_id:selected.id,project_id:saveProject.dataset.gd21SaveProject});
-   if(addError&&addError.code!=="23505")toast(rpcError(addError),true);else toast("Proyecto guardado en "+selected.name+".");
+   window.gdOpenDetail?.("Guardar proyecto en una colección",'<form id="gd21ProjectSaveForm" data-project-id="'+esc(saveProject.dataset.gd21SaveProject)+'"><p class="gd21-muted">Elige dónde quieres guardar este proyecto.</p><label for="gd21ProjectSaveCollection">Colección</label><select id="gd21ProjectSaveCollection" required>'+collections.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("")+'</select><div class="gd21-actions"><button class="btn" type="submit">Guardar proyecto</button><button class="btn secondary" type="button" onclick="gdCloseDetail()">Cancelar</button></div></form>');
   }
   if(follow)toggleFollow(follow.dataset.gd21Follow,follow);
   const status=e.target.closest("[data-gd21-app-status]");
