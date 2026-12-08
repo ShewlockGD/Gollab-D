@@ -273,11 +273,11 @@ async function startRealtime(){
   if($("messages")?.classList.contains("active")&&$("gdNotifContent")&&!document.querySelector('[data-notif-tab].active[data-notif-tab="messages"]'))window.loadNotificationItems?.("all");
  }).subscribe();
  dmChannel=db.channel("gd21-direct-messages-"+uid())
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"receiver_id=eq."+uid()},()=>{
+  .on("postgres_changes",{event:"*",schema:"public",table:"direct_messages",filter:"receiver_id=eq."+uid()},()=>{
    if($("messages")?.classList.contains("active")&&$("gdDmThread")){window.gdRefreshDmThread?.();window.gdRefreshDmList?.();}
    window.loadNotificationBadge?.();
   })
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"sender_id=eq."+uid()},()=>{
+  .on("postgres_changes",{event:"*",schema:"public",table:"direct_messages",filter:"sender_id=eq."+uid()},()=>{
    if($("messages")?.classList.contains("active")&&$("gdDmThread")){window.gdRefreshDmThread?.();window.gdRefreshDmList?.();}
   }).subscribe();
 }
