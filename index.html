@@ -454,7 +454,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
 <header class="topbar">
   <button class="logo logo-home" type="button" data-page="home" onclick="go(this.dataset.page)" aria-label="Ir al inicio">GOLLAB<span>-D</span></button>
   <input class="search" id="search" type="search" aria-label="Buscar creadores y proyectos" placeholder="Buscar creadores y proyectos..." autocomplete="off">
-  <button class="btn secondary" id="accountBtn" onclick="showAuth()">Iniciar sesión</button>
+  <div class="gd23-header-actions"><button class="btn secondary" id="gd23TutorialButton" type="button">▣ Tutorial</button><button class="btn secondary" id="accountBtn" onclick="showAuth()">Iniciar sesión</button></div>
 </header>
 
 <div class="layout">
@@ -473,7 +473,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
   <button class="navbtn" data-page="collection"><span>✧</span> Colección</button>
   <button class="navbtn" data-page="rewards"><span>★</span> Recompensas</button>
   <button class="navbtn" data-page="shop"><span>◆</span> Tienda</button>
-  <div class="gd-sidebar-note"><span class="gd-online-dot"></span> Un espacio para crear en equipo</div>
+  <button class="gd23-sidebar-tutorial" id="gd23SidebarButton" type="button">▣ Volver a ver el tutorial</button><div class="gd-sidebar-note"><span class="gd-online-dot"></span> Un espacio para crear en equipo</div>
 </aside>
 
 <main class="main">
@@ -1401,284 +1401,32 @@ startApp();
 }
 </style>
 
-<div id="gdTutorial" aria-hidden="true">
-  <div class="tut-window">
-    <div id="tutWelcome" class="tut-welcome">
-      <div class="tut-symbol">GD</div>
-      <h2>¡Bienvenido a Gollab-D!</h2>
-      <p>Tu espacio para crear niveles, encontrar colaboradores, compartir tus proyectos y formar parte de la comunidad de Geometry Dash.</p>
-      <p><strong>¿Cómo quieres conocer Gollab-D?</strong></p>
-      <button class="tut-choice" onclick="gdTutorialStart()">
-        Tutorial
-        <br><small>Conoce todas las funciones paso a paso</small>
-      </button>
-      <button class="tut-choice secondary" onclick="gdTutorialFinish()">
-        Lo averiguaré por mi cuenta
-      </button>
-    </div>
-
-    <div id="tutLesson" style="display:none">
-      <div class="tut-top">
-        <div class="tut-symbol" id="tutSymbol">⌂</div>
-        <h2 class="tut-title" id="tutTitle">Inicio</h2>
-        <div class="tut-subtitle" id="tutSubtitle">Conoce Gollab-D</div>
-      </div>
-      <div class="tut-content">
-        <div class="tut-description" id="tutDescription"></div>
-        <div class="tut-example" id="tutExample"></div>
-        <div class="tut-progress"><div id="tutProgressBar"></div></div>
-        <div class="tut-count" id="tutCount"></div>
-      </div>
-      <div class="tut-actions">
-        <button class="tut-btn" onclick="gdTutorialPrevious()" id="tutPrevious">Anterior</button>
-        <button class="tut-btn" onclick="gdTutorialFinish()">Saltar tutorial</button>
-        <button class="tut-btn primary" onclick="gdTutorialNext()" id="tutNext">Siguiente</button>
-      </div>
-    </div>
-    <div id="tutError" class="tut-error"></div>
-  </div>
+<div id="gdTutorial" class="gd23-tutorial" aria-hidden="true">
+ <div class="gd23-window" id="gd23Window" role="dialog" aria-modal="true" aria-labelledby="gd23Title">
+  <button class="gd23-close" id="gd23Close" type="button" aria-label="Cerrar tutorial">×</button>
+  <section class="gd23-welcome" id="gd23Welcome">
+   <div class="gd23-brand">G</div><span class="gd23-eyebrow">GEOMETRY DASH CREATOR NETWORK</span>
+   <h1>Las grandes ideas<br><em>no se crean solas.</em></h1>
+   <p class="gd23-lead">Bienvenido a Gollab-D: un punto de encuentro para descubrir creadores, formar equipos, compartir tu trabajo y llevar tus proyectos de Geometry Dash mucho más lejos.</p>
+   <div class="gd23-pills"><span>✦ Encuentra colaboradores</span><span>◈ Crea proyectos</span><span>✉ Conecta y comparte</span><span>★ Desbloquea recompensas</span></div>
+   <p class="gd23-lead">Antes de entrar, te invitamos a conocer todo lo que puedes hacer. Este recorrido es gratuito, no requiere cuenta y puedes repetirlo cuando quieras.</p>
+   <div class="gd23-actions"><button class="gd23-btn primary" id="gd23Start" type="button">Descubrir Gollab-D · Comenzar →</button><button class="gd23-btn" id="gd23Skip" type="button">Explorar por mi cuenta</button></div>
+  </section>
+  <section class="gd23-lesson" id="gd23Lesson" hidden>
+   <header class="gd23-head"><div class="gd23-headrow"><div class="gd23-icon" id="gd23Symbol">G</div><div><div class="gd23-chapter" id="gd23Chapter"></div><h2 id="gd23Title"></h2><div class="gd23-subtitle" id="gd23Subtitle"></div></div></div></header>
+   <div class="gd23-body"><p class="gd23-copy" id="gd23Body"></p><div class="gd23-detail" id="gd23Detail"></div><div class="gd23-example"><strong>EN LA PRÁCTICA</strong><span id="gd23Example"></span></div></div>
+   <footer class="gd23-footer"><div class="gd23-progress-wrap"><div class="gd23-counter" id="gd23Counter"></div><div class="gd23-track"><span id="gd23Progress"></span></div></div><div class="gd23-footer-actions"><button class="gd23-btn" id="gd23Prev" type="button">← Atrás</button><button class="gd23-btn" id="gd23SkipLesson" type="button">Salir</button><button class="gd23-btn primary" id="gd23Next" type="button">Continuar →</button></div></footer>
+  </section>
+  <section class="gd23-finish" id="gd23Finish" hidden>
+   <div class="gd23-brand">✦</div><span class="gd23-eyebrow">YA CONOCES EL UNIVERSO GOLLAB-D</span>
+   <h2>Tu próxima gran colaboración <strong>empieza aquí.</strong></h2>
+   <p class="gd23-finish-note">Ya conoces las herramientas para descubrir creadores, publicar ideas, organizar equipos, compartir publicaciones y conseguir recompensas. Ahora te toca construir algo increíble con la comunidad.</p>
+   <p class="gd23-finish-note"><strong>Inicia sesión para disfrutar de toda esta experiencia que te espera.</strong> Crea tu perfil, encuentra a tu equipo y empieza a formar parte de Gollab-D.</p>
+   <div class="gd23-actions"><button class="gd23-btn primary" id="gd23FinishLogin" type="button">Inicia sesión / Crea tu cuenta ↗</button><button class="gd23-btn" id="gd23FinishExplore" type="button">Explorar primero</button><button class="gd23-btn" id="gd23Restart" type="button">Volver a ver el tutorial</button></div>
+  </section>
+ </div>
 </div>
-
-<script>
-(function () {
-  const lessons = [
-    {
-      title: "Inicio",
-      subtitle: "Tu centro de actividad",
-      symbol: "⌂",
-      color: "#27b9ff",
-      description: "En Inicio encontrarás las novedades de Gollab-D. Aquí podrás descubrir publicaciones recientes, avances de proyectos y actividad de otros creadores.",
-      example: "Aquí podrás enterarte de lo que sucede en la comunidad sin tener que buscar cada publicación por separado."
-    },
-    {
-      title: "Explorar",
-      subtitle: "Descubre nuevas creaciones",
-      symbol: "⌕",
-      color: "#36d98b",
-      description: "Explorar te permitirá encontrar proyectos, niveles y creadores. Podrás descubrir personas con habilidades que complementen tus ideas.",
-      example: "Por ejemplo: busca un decorator, un creador de layouts o un músico para tu próximo nivel."
-    },
-    {
-      title: "Proyectos",
-      subtitle: "Construye algo en equipo",
-      symbol: "◇",
-      color: "#aa79ff",
-      description: "Publica proyectos con nombre, descripción, estado, roles y archivos. Los creadores pueden recibir solicitudes de colaboración y revisar quién quiere participar.",
-      example: "Podrás publicar que necesitas un decorator, recibir solicitudes, invitar colaboradores y mostrar el progreso del nivel."
-    },
-    {
-      title: "Mis niveles",
-      subtitle: "Tu espacio como creador",
-      symbol: "▣",
-      color: "#ff9c48",
-      description: "Aquí podrás organizar y mostrar tus niveles y creaciones de Geometry Dash. La idea es que tu trabajo tenga un lugar propio dentro de tu perfil.",
-      example: "Podrás presentar tus niveles, añadir imágenes y compartir tus creaciones con otros usuarios."
-    },
-    {
-      title: "Creadores y perfiles",
-      subtitle: "Conoce a la comunidad",
-      symbol: "◉",
-      color: "#ff6e91",
-      description: "Los perfiles muestran usuario de Geometry Dash, biografía y especialidades. Puedes descubrir publicaciones y proyectos, seguir a otros creadores y enviarles mensajes.",
-      example: "Podrás seguir a otros usuarios, consultar sus trabajos y descubrir qué tipo de colaboraciones buscan."
-    },
-    {
-      title: "Mensajes",
-      subtitle: "Habla con otros creadores",
-      symbol: "✉",
-      color: "#f16bc9",
-      description: "Envía mensajes privados, comparte archivos y consulta tus conversaciones. También puedes bloquear o denunciar cuentas y recibir avisos de actividad.",
-      example: "Podrás hablar sobre una colaboración, compartir información y mantener organizadas tus conversaciones."
-    },
-    {
-      title: "Grupos",
-      subtitle: "Reúne a tu equipo",
-      symbol: "♧",
-      color: "#31d5c4",
-      description: "Crea grupos públicos o privados, invita integrantes y coordina al equipo en una conversación compartida.",
-      example: "Un equipo que esté creando un nivel podrá tener su propio grupo para organizarse."
-    },
-    {
-      title: "Archivos",
-      subtitle: "Organiza tus recursos",
-      symbol: "▤",
-      color: "#70a6ff",
-      description: "Guarda archivos privados en carpetas, búscalos y abre o elimina tus recursos desde tu biblioteca.",
-      example: "Podrás compartir recursos e imágenes de referencia y mantener los materiales de trabajo más ordenados."
-    },
-    {
-      title: "Multimedia",
-      subtitle: "Comparte contenido visual",
-      symbol: "▧",
-      color: "#ffb65c",
-      description: "Publica imágenes, videos y archivos con categorías, y muestra galerías y avances de tus proyectos.",
-      example: "Podrás mostrar avances visuales, galerías y presentaciones de tus niveles."
-    },
-    {
-      title: "Colección",
-      subtitle: "Personaliza tu experiencia",
-      symbol: "✧",
-      color: "#d69aff",
-      description: "Guarda publicaciones, organiza colecciones privadas o públicas y consulta los objetos de tu inventario.",
-      example: "Podrás revisar tus objetos y equipar los que quieras utilizar en tu perfil."
-    },
-    {
-      title: "Tienda",
-      subtitle: "Descubre nuevos cosméticos",
-      symbol: "✦",
-      color: "#f2cc4b",
-      description: "Consigue temas, marcos, insignias y efectos usando GD Orbs obtenidas al completar actividades. Las compras se validan en el servidor.",
-      example: "Los artículos serán elementos de personalización; las funciones esenciales de la comunidad no dependerán de comprar cosméticos."
-    },
-    {
-      title: "Recompensas y notificaciones",
-      subtitle: "Tu actividad tiene reconocimiento",
-      symbol: "★",
-      color: "#ff825d",
-      description: "Completa misiones diarias y semanales, gana experiencia y GD Orbs, desbloquea logros y consulta las notificaciones de la comunidad.",
-      example: "Ayudar en proyectos, participar en la comunidad y conseguir logros podrá formar parte de tu progreso."
-    }
-  ];
-
-  let currentStep = 0;
-  let activeUserId = null;
-  let checkedUsers = new Set();
-
-  const overlay = document.getElementById("gdTutorial");
-
-  function showOverlay() {
-    overlay.classList.add("show");
-    overlay.setAttribute("aria-hidden", "false");
-  }
-
-  function hideOverlay() {
-    overlay.classList.remove("show");
-    overlay.setAttribute("aria-hidden", "true");
-  }
-
-  async function finishTutorial() {
-    const errorBox = document.getElementById("tutError");
-    errorBox.textContent = "";
-
-    if (!activeUserId || typeof db === "undefined" || !db) {
-      errorBox.textContent = "No se pudo comprobar la sesión. Vuelve a iniciar sesión.";
-      return;
-    }
-
-    const { error } = await db
-      .from("profiles")
-      .update({ tutorial_completed: true })
-      .eq("id", activeUserId);
-
-    if (error) {
-      errorBox.textContent = "No se pudo guardar tu progreso. Inténtalo de nuevo.";
-      console.error("Error guardando tutorial:", error);
-      return;
-    }
-
-    checkedUsers.add(activeUserId);
-    hideOverlay();
-  }
-
-  function renderLesson() {
-    const lesson = lessons[currentStep];
-    overlay.style.setProperty("--tut-accent", lesson.color);
-
-    document.getElementById("tutWelcome").style.display = "none";
-    document.getElementById("tutLesson").style.display = "block";
-
-    document.getElementById("tutSymbol").textContent = lesson.symbol;
-    document.getElementById("tutTitle").textContent = lesson.title;
-    document.getElementById("tutSubtitle").textContent = lesson.subtitle;
-    document.getElementById("tutDescription").textContent = lesson.description;
-    document.getElementById("tutExample").textContent = lesson.example;
-
-    document.getElementById("tutCount").textContent =
-      "Apartado " + (currentStep + 1) + " de " + lessons.length;
-
-    document.getElementById("tutProgressBar").style.width =
-      ((currentStep + 1) / lessons.length * 100) + "%";
-
-    document.getElementById("tutPrevious").disabled = currentStep === 0;
-
-    document.getElementById("tutNext").textContent =
-      currentStep === lessons.length - 1 ? "Terminar" : "Siguiente";
-  }
-
-  async function checkFirstLogin(user) {
-    if (!user || checkedUsers.has(user.id)) return;
-    activeUserId = user.id;
-
-    const { data, error } = await db
-      .from("profiles")
-      .select("tutorial_completed")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (error) {
-      console.error("No se pudo comprobar el tutorial:", error);
-      return;
-    }
-
-    if (!data || data.tutorial_completed !== true) {
-      currentStep = 0;
-      document.getElementById("tutError").textContent = "";
-      document.getElementById("tutWelcome").style.display = "block";
-      document.getElementById("tutLesson").style.display = "none";
-      overlay.style.setProperty("--tut-accent", "#27b9ff");
-      showOverlay();
-    } else {
-      checkedUsers.add(user.id);
-    }
-  }
-
-  window.gdTutorialStart = function () {
-    currentStep = 0;
-    renderLesson();
-  };
-
-  window.gdTutorialNext = async function () {
-    if (currentStep < lessons.length - 1) {
-      currentStep++;
-      renderLesson();
-    } else {
-      await finishTutorial();
-    }
-  };
-
-  window.gdTutorialPrevious = function () {
-    if (currentStep > 0) {
-      currentStep--;
-      renderLesson();
-    }
-  };
-
-  window.gdTutorialFinish = finishTutorial;
-
-  async function initializeTutorial() {
-    if (typeof db === "undefined" || !db) return;
-
-    const { data, error } = await db.auth.getSession();
-    if (!error && data.session) {
-      await checkFirstLogin(data.session.user);
-    }
-
-    db.auth.onAuthStateChange(function (event, session) {
-      if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
-        setTimeout(function () {
-          checkFirstLogin(session.user);
-        }, 0);
-      }
-
-      if (event === "SIGNED_OUT") {
-        activeUserId = null;
-      }
-    });
-  }
-
-  initializeTutorial();
-})();
-</script>
+<script src="gollabd-2.3-tutorial.js"></script>
 
 
 <div class="gd-modal" id="gdDetailModal" aria-hidden="true">
@@ -3134,7 +2882,7 @@ if(db&&$("projectList"))window.loadProjects();
 </style>
 <link rel="stylesheet" href="gollabd-2.1-completion.css">
 <script src="gollabd-2.1-completion.js"></script>
-<link rel="stylesheet" href="gollabd-2.2-overhaul.css">
+<link rel="stylesheet" href="gollabd-2.2-overhaul.css">\n<link rel="stylesheet" href="gollabd-2.3-tutorial.css">
 <script src="gollabd-2.2-social.js"></script>
 </body>
 </html>
