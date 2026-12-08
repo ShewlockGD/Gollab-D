@@ -57,22 +57,25 @@ function enter(){
  if(typeof window.showAuth==="function")window.showAuth();
  else if(typeof window.go==="function")window.go("auth");
 }
-$("gd23Start").addEventListener("click",start);
-$("gd23Skip").addEventListener("click",close);
-$("gd23Prev").addEventListener("click",previous);
-$("gd23Next").addEventListener("click",next);
-$("gd23SkipLesson").addEventListener("click",close);
-$("gd23Restart").addEventListener("click",start);
-$("gd23Login").addEventListener("click",enter);
-$("gd23Explore").addEventListener("click",()=>{close();window.go?.("home");});
-$("gd23FinishLogin").addEventListener("click",enter);
-$("gd23FinishExplore").addEventListener("click",()=>{close();window.go?.("home");});
-$("gd23Close").addEventListener("click",close);
-$("gd23TutorialButton").addEventListener("click",()=>{openedFromButton=true;start();});
-$("gd23SidebarButton").addEventListener("click",()=>{openedFromButton=true;start();});
-overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&overlay.classList.contains("show"))close();});
+// Delegación global: los botones siguen funcionando aunque otros módulos
+// se carguen antes/después o el contenido se vuelva a montar.
+document.addEventListener("click",event=>{
+ const control=event.target.closest("#gd23Start,#gd23Skip,#gd23Prev,#gd23Next,#gd23SkipLesson,#gd23Restart,#gd23Login,#gd23Explore,#gd23FinishLogin,#gd23FinishExplore,#gd23Close,#gd23TutorialButton,#gd23SidebarButton");
+ if(!control)return;
+ switch(control.id){
+  case "gd23Start": case "gd23Restart": start(); break;
+  case "gd23Skip": case "gd23SkipLesson": case "gd23Close": close(); break;
+  case "gd23Prev": previous(); break;
+  case "gd23Next": next(); break;
+  case "gd23Login": case "gd23FinishLogin": enter(); break;
+  case "gd23Explore": case "gd23FinishExplore": close(); window.go?.("home"); break;
+  case "gd23TutorialButton": case "gd23SidebarButton": start(); break;
+ }
+});
+if(overlay)overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay?.classList.contains("show"))close();});
 function init(){
+ if(!overlay||!$("gd23Welcome")||!$("gd23Lesson")||!$("gd23Finish"))return;
  let seen=false;try{seen=localStorage.getItem(KEY)==="1";}catch(_){}
  if(!seen){$("gd23Welcome").hidden=false;$("gd23Lesson").hidden=true;$("gd23Finish").hidden=true;show();}
 }
