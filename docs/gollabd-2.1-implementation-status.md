@@ -68,3 +68,17 @@ La versión 2.1 existente ya contiene feed multimedia, likes/comentarios/respues
 - El inventario aparece también en la tienda y permite equipar un artículo por categoría; la aplicación visual incluye tema, color de interfaz, tipografía y fondo de perfil con valores validados.
 - Se añadió una migración social y de catálogos que crea amistades, asegura columnas/bucket y genera 1,000 cosméticos y 1,000 misiones escalonadas en diez dificultades.
 - **Importante:** los cambios de código están en `main`, pero la migración SQL debe ejecutarse en el proyecto Supabase real. Sin ella, las tablas, columnas, políticas y bucket no existen en producción. No se afirma que el backend esté operativo hasta ejecutar las migraciones y hacer pruebas con cuentas reales.
+
+
+### Corrección de migración SQL
+
+Durante la revisión se encontraron y corrigieron delimitadores de funciones PostgreSQL en la migración 2.1 (`AS $` / `$;` pasaron a delimitadores válidos `AS $$` / `$$;`). Los scripts anteriores de mensajes, notificaciones y bloqueo no presentaron ese problema en la revisión estática.
+
+Para activar el backend, ejecutar los cinco archivos SQL en este orden, desde el SQL Editor del proyecto Supabase:
+1. `20261207130000_private_messages_media_blocks_reports.sql`
+2. `20261207150000_notifications_triggers.sql`
+3. `20261208010000_repair_user_blocks_access.sql`
+4. `20261208020000_gollabd_community_collaboration_economy.sql`
+5. `20261208030000_gollabd_social_catalogs_and_repairs.sql`
+
+No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos extendidos dependen de las tablas base de 2.1.
