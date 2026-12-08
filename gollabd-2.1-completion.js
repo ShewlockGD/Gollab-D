@@ -27,7 +27,14 @@ function mountPages(){
  if(main&&!$("library")){const section=document.createElement("section");section.className="page";section.id="library";main.insertBefore(section,$("profile"));}
  const groups=$("groups");
  if(groups)groups.innerHTML=pageHead("Grupos y equipos","Crea un espacio para coordinar decoradores, verificadores, músicos y otros colaboradores.",'<button class="btn" type="button" id="gd21CreateGroupToggle">＋ Crear grupo</button>')+
- '<form class="card gd21-form" id="gd21GroupForm" hidden><div><label for="gd21GroupName">Nombre del grupo</label><input id="gd21GroupName" maxlength="48" minlength="3" required placeholder="Ej. Team Geometry"></div><div><label for="gd21GroupVisibility">Visibilidad</label><select id="gd21GroupVisibility"><option value="public">Público</option><option value="private">Privado</option></select></div><div class="wide"><label for="gd21GroupDescription">Descripción</label><textarea id="gd21GroupDescription" rows="2" maxlength="600" placeholder="¿Qué hacen como equipo?"></textarea></div><div class="wide gd21-actions"><button class="btn" type="submit">Crear grupo</button><button class="btn secondary" type="button" id="gd21CancelGroup">Cancelar</button></div></form><div id="gd21GroupDetail"></div><div id="gd21GroupList" class="gd21-grid">'+empty("Cargando grupos...")+'</div>';
+ '<form class="card gd21-form" id="gd21GroupForm" hidden><div><label for="gd21GroupName">Nombre del grupo</label><input id="gd21GroupName" maxlength="48" minlength="3" required placeholder="Ej. Team Geometry"></div><div><label for="gd21GroupVisibility">Visibilidad</label><select id="gd21GroupVisibility"><option value="public">Público</option><option value="private">Privado</option></select></div><div class="wide"><label for="gd21GroupDescription">Descripción</label><textarea id="gd21GroupDescription" rows="2" maxlength="600" placeholder="¿Qué hacen como equipo?"></textarea></div><div class="wide"><label>Personas que formarán parte</label><p class="gd21-muted">Solo amistades aceptadas o personas con las que ya intercambiaste mensajes.</p><div id="gd21GroupContacts" class="gd21-contact-picker">'+empty("Cargando contactos elegibles...")+'</div></div><div class="wide gd21-actions"><button class="btn" type="submit">Crear grupo</button><button class="btn secondary" type="button" id="gd21CancelGroup">Cancelar</button></div></form><div id="gd21GroupDetail"></div><div id="gd21GroupList" class="gd21-grid">'+empty("Cargando grupos...")+'</div>';
+ const friends=$("friends");
+ if(main&&!friends){const section=document.createElement("section");section.className="page";section.id="friends";main.insertBefore(section,$("profile"));}
+ const friendsPage=$("friends");
+ if(friendsPage)friendsPage.innerHTML=pageHead("Amistades","Envía solicitudes y administra tus amistades de Gollab-D.")+
+ '<div class="card gd21-form"><label for="gd21FriendSearch">Buscar creador por nombre de usuario</label><div class="gd21-inline"><input id="gd21FriendSearch" maxlength="32" placeholder="Nombre de usuario"><button class="btn" id="gd21FriendSearchButton" type="button">Buscar</button></div><div id="gd21FriendSearchResults"></div></div><div class="sectionhead"><h3>Solicitudes recibidas</h3></div><div id="gd21IncomingFriends" class="gd21-list"></div><div class="sectionhead"><h3>Solicitudes enviadas</h3></div><div id="gd21OutgoingFriends" class="gd21-list"></div><div class="sectionhead"><h3>Mis amistades</h3></div><div id="gd21FriendList" class="gd21-grid"></div>';
+ const sidebarFriends=document.querySelector(".sidebar");
+ if(sidebarFriends&&!sidebarFriends.querySelector('[data-page="friends"]')){const nav=document.createElement("button");nav.className="navbtn";nav.dataset.page="friends";nav.innerHTML="<span>♧</span> Amistades";const anchor=sidebarFriends.querySelector('[data-page="groups"]');if(anchor)anchor.after(nav);else sidebarFriends.appendChild(nav);}
  const collection=$("collection");
  if(collection)collection.innerHTML=pageHead("Tu colección","Guarda publicaciones y proyectos que quieras consultar después.")+
  '<form class="card gd21-form" id="gd21CollectionForm"><div><label for="gd21CollectionName">Nueva colección</label><input id="gd21CollectionName" maxlength="48" required placeholder="Inspiración, proyectos favoritos..."></div><div><label for="gd21CollectionVisibility">Visibilidad</label><select id="gd21CollectionVisibility"><option value="false">Privada</option><option value="true">Pública</option></select></div><div class="wide"><label for="gd21CollectionDescription">Descripción (opcional)</label><input id="gd21CollectionDescription" maxlength="300" placeholder="Describe qué guardarás aquí"></div><div class="wide"><button class="btn" type="submit">Crear colección</button></div></form><div class="sectionhead"><h3>Mis colecciones</h3></div><div id="gd21Collections" class="gd21-grid"></div><div class="sectionhead"><h3>Publicaciones guardadas</h3></div><div id="gd21SavedPosts" class="gd21-list"></div><div class="sectionhead"><h3>Inventario</h3></div><div id="gd21Inventory" class="gd21-grid"></div>';
@@ -71,6 +78,65 @@ async function loadAdminReports(){
  const names={};(profiles.data||[]).forEach(p=>names[p.id]=p.username||"Usuario");
  box.innerHTML=data?.length?data.map(r=>'<article class="card gd21-card"><div class="gd21-inline"><span class="gd21-pill">'+esc(r.status)+'</span><span class="gd21-status">'+esc(date(r.created_at))+'</span></div><h3>'+esc(r.reason)+'</h3><p>'+esc(r.details||"Sin detalles adicionales.")+'</p><small class="gd21-muted">Reportó: '+esc(names[r.reporter_id]||"Usuario")+' · Reportado: '+esc(names[r.reported_id]||"Usuario")+'</small><div class="gd21-actions">'+(r.status==="pending"?'<button class="btn secondary" data-gd21-report-status="reviewing" data-id="'+esc(r.id)+'">En revisión</button>':'')+(r.status!=="resolved"?'<button class="btn" data-gd21-report-status="resolved" data-id="'+esc(r.id)+'">Resolver</button>':'')+(r.status!=="dismissed"?'<button class="btn danger" data-gd21-report-status="dismissed" data-id="'+esc(r.id)+'">Descartar</button>':'')+'</div></article>').join(""):empty("No hay denuncias pendientes.");
 }
+
+async function loadEligibleContacts(){
+ if(!signedIn())return [];
+ const id=uid(),eligible=new Set();
+ const [sent,received,friends]=await Promise.all([
+  db.from("direct_messages").select("receiver_id").eq("sender_id",id).limit(2000),
+  db.from("direct_messages").select("sender_id").eq("receiver_id",id).limit(2000),
+  db.from("gd_friendships").select("user_low_id,user_high_id").or("user_low_id.eq."+id+",user_high_id.eq."+id)
+ ]);
+ if(sent.error||received.error||friends.error){toast("No se pudieron consultar tus contactos elegibles.",true);return [];}
+ const sentIds=new Set((sent.data||[]).map(x=>x.receiver_id).filter(Boolean));
+ const receivedIds=new Set((received.data||[]).map(x=>x.sender_id).filter(Boolean));
+ for(const person of sentIds)if(receivedIds.has(person))eligible.add(person);
+ (friends.data||[]).forEach(f=>eligible.add(f.user_low_id===id?f.user_high_id:f.user_low_id));
+ eligible.delete(id);
+ if(!eligible.size)return [];
+ const {data,error}=await db.from("profiles").select("id,username,gd_username,avatar_url").in("id",[...eligible]).order("username").limit(500);
+ if(error){toast("No se pudieron cargar los perfiles de tus contactos.",true);return [];}
+ return data||[];
+}
+async function renderGroupContactPicker(selected=[]){
+ const box=$("gd21GroupContacts");if(!box)return;
+ box.innerHTML=empty("Cargando amistades y conversaciones mutuas...");
+ const people=await loadEligibleContacts();
+ box.innerHTML=people.length?people.map(p=>'<label class="gd21-contact-option"><input type="checkbox" name="gd21GroupPerson" value="'+esc(p.id)+'" '+(selected.includes(p.id)?"checked":"")+'><span><strong>'+esc(p.username||p.gd_username||"Creador")+'</strong><small>'+((p.gd_username&&p.username)?esc(p.gd_username):"Contacto elegible")+'</small></span></label>').join(""):empty("Aún no tienes contactos elegibles. Primero acepta una amistad o intercambia mensajes con alguien.");
+}
+async function loadFriends(){
+ if(!signedIn())return;
+ const incoming=$("gd21IncomingFriends"),outgoing=$("gd21OutgoingFriends"),list=$("gd21FriendList");
+ const [requests,friendships]=await Promise.all([
+  db.from("gd_friend_requests").select("id,sender_id,receiver_id,status,created_at").or("sender_id.eq."+uid()+",receiver_id.eq."+uid()).eq("status","pending").order("created_at",{ascending:false}),
+  db.from("gd_friendships").select("user_low_id,user_high_id,created_at").or("user_low_id.eq."+uid()+",user_high_id.eq."+uid()).order("created_at",{ascending:false})
+ ]);
+ if(requests.error||friendships.error){incoming.innerHTML=empty("No se pudieron cargar las amistades. Aplica la migración social de Gollab-D.");return;}
+ const ids=new Set();(requests.data||[]).forEach(r=>ids.add(r.sender_id===uid()?r.receiver_id:r.sender_id));(friendships.data||[]).forEach(f=>ids.add(f.user_low_id===uid()?f.user_high_id:f.user_low_id));
+ const profiles=ids.size?await db.from("profiles").select("id,username,gd_username").in("id",[...ids]):{data:[]};
+ const names={};(profiles.data||[]).forEach(p=>names[p.id]=p.username||p.gd_username||"Creador");
+ incoming.innerHTML=(requests.data||[]).filter(r=>r.receiver_id===uid()).map(r=>'<article class="gd21-row"><div class="gd21-row-main"><strong>'+esc(names[r.sender_id]||"Creador")+'</strong><small>Quiere agregarte a sus amistades</small></div><div class="gd21-actions"><button class="btn" data-gd21-friend-accept="'+esc(r.id)+'">Aceptar</button><button class="btn secondary" data-gd21-friend-reject="'+esc(r.id)+'">Rechazar</button></div></article>').join("")||empty("No tienes solicitudes recibidas.");
+ outgoing.innerHTML=(requests.data||[]).filter(r=>r.sender_id===uid()).map(r=>'<article class="gd21-row"><strong>'+esc(names[r.receiver_id]||"Creador")+'</strong><small>Solicitud pendiente</small></article>').join("")||empty("No tienes solicitudes enviadas.");
+ list.innerHTML=(friendships.data||[]).map(f=>{const id=f.user_low_id===uid()?f.user_high_id:f.user_low_id;return '<article class="card gd21-card"><h3>'+esc(names[id]||"Creador")+'</h3><span class="gd21-pill">Amistad</span><button class="btn secondary" data-gd21-friend-message="'+esc(id)+'">Enviar mensaje</button></article>';}).join("")||empty("Todavía no tienes amistades.");
+}
+async function searchFriend(){
+ if(!signedIn())return;
+ const q=$("gd21FriendSearch").value.trim();if(q.length<2){toast("Escribe al menos 2 caracteres.",true);return;}
+ const box=$("gd21FriendSearchResults");box.innerHTML=empty("Buscando...");
+ const {data,error}=await db.from("profiles").select("id,username,gd_username").ilike("username","%"+q.replace(/[%_,]/g," ")+"%").neq("id",uid()).limit(12);
+ if(error){box.innerHTML=empty(rpcError(error));return;}
+ if(!data?.length){box.innerHTML=empty("No encontramos creadores con ese nombre.");return;}
+ const ids=data.map(p=>p.id);
+ const [sent,received,friendships]=await Promise.all([
+  db.from("gd_friend_requests").select("id,receiver_id").eq("sender_id",uid()).eq("status","pending").in("receiver_id",ids),
+  db.from("gd_friend_requests").select("id,sender_id").eq("receiver_id",uid()).eq("status","pending").in("sender_id",ids),
+  db.from("gd_friendships").select("user_low_id,user_high_id").or("user_low_id.eq."+uid()+",user_high_id.eq."+uid())
+ ]);
+ const pending=new Set((sent.data||[]).map(x=>x.receiver_id));(received.data||[]).forEach(x=>pending.add(x.sender_id));
+ const friends=new Set((friendships.data||[]).map(x=>x.user_low_id===uid()?x.user_high_id:x.user_low_id));
+ box.innerHTML=data.map(p=>'<article class="gd21-row"><div class="gd21-row-main"><strong>'+esc(p.username||p.gd_username||"Creador")+'</strong></div>'+(friends.has(p.id)?'<span class="gd21-pill">Ya son amistades</span>':pending.has(p.id)?'<span class="gd21-pill">Solicitud pendiente</span>':'<button class="btn" data-gd21-friend-send="'+esc(p.id)+'">Enviar solicitud</button>')+'</article>').join("");
+}
+
 async function loadGroups(){
  const box=$("gd21GroupList");if(!box)return;
  if(!dbReady()){box.innerHTML=empty("Conecta con Gollab-D para cargar grupos.");return;}
@@ -107,15 +173,14 @@ async function openGroup(id){
   });
 
   const invite=document.createElement("form");invite.className="gd21-inline";invite.id="gd21InviteForm";
-  invite.innerHTML='<input id="gd21InviteUsername" maxlength="30" placeholder="Usuario de Gollab-D para invitar" required><button class="btn secondary" type="submit">Invitar</button>';
+  invite.innerHTML='<div id="gd21InviteEligible" class="gd21-contact-picker"></div><button class="btn secondary" type="submit">Añadir contactos seleccionados</button>';
   detail.querySelector(".gd21-page-head")?.after(invite);
+  const invitePeople=await loadEligibleContacts();$("gd21InviteEligible").innerHTML=invitePeople.filter(p=>!(members||[]).some(m=>m.user_id===p.id)).map(p=>'<label class="gd21-contact-option"><input type="checkbox" name="gd21InvitePerson" value="'+esc(p.id)+'"><span>'+esc(p.username||p.gd_username||"Creador")+'</span></label>').join("")||empty("No hay contactos elegibles nuevos.");
   invite.addEventListener("submit",async e=>{
-   e.preventDefault();const username=$("gd21InviteUsername").value.trim();
-   const {data:person,error:findError}=await db.from("profiles").select("id,username").ilike("username",username).limit(1).maybeSingle();
-   if(findError||!person){toast("No encontramos ese usuario.",true);return;}
-   const {error}=await db.from("gd_group_members").insert({group_id:id,user_id:person.id,role:"member",invited_by:uid()});
+   e.preventDefault();const selected=[...invite.querySelectorAll('input[name="gd21InvitePerson"]:checked')].map(x=>x.value);if(!selected.length){toast("Selecciona al menos una amistad o contacto elegible.",true);return;}
+   const {error}=await db.from("gd_group_members").insert(selected.map(user_id=>({group_id:id,user_id,role:"member",invited_by:uid()})));
    if(error&&error.code!=="23505"){toast(rpcError(error),true);return;}
-   toast("Usuario añadido al grupo.");invite.reset();
+   toast("Contactos añadidos al grupo.");await openGroup(id);
   });
  }
  await loadGroupMessages(id);
@@ -249,10 +314,7 @@ async function addSaveButton(postId){
 }
 async function projectApply(projectId){
  if(!signedIn())return;
- const message=prompt("Cuéntale al equipo por qué quieres participar (opcional).")||"";
- const {error}=await db.from("gd_project_applications").insert({project_id:projectId,applicant_id:uid(),message:message.slice(0,1200),roles:[]});
- if(error){toast(error.code==="23505"?"Ya enviaste una solicitud para este proyecto.":rpcError(error),true);return;}
- toast("Solicitud enviada al creador del proyecto.");
+ window.gdOpenDetail?.("Solicitar unirme al proyecto",'<form id="gd21ProjectApplyForm" data-project-id="'+esc(projectId)+'"><p class="gd21-muted">Cuéntale al equipo por qué quieres participar.</p><label for="gd21ProjectApplyMessage">Mensaje para el equipo</label><textarea id="gd21ProjectApplyMessage" maxlength="1200" rows="5" placeholder="Me gustaría colaborar como decorador, verificador..."></textarea><div class="gd21-actions"><button class="btn" type="submit">Enviar solicitud</button><button class="btn secondary" type="button" onclick="gdCloseDetail()">Cancelar</button></div></form>');
 }
 async function showApplications(projectId){
  const box=$("gdDetailBody");if(!box)return;
@@ -262,7 +324,7 @@ async function showApplications(projectId){
  const profiles=ids.length?await db.from("profiles").select("id,username,gd_username").in("id",ids):{data:[]};
  const names={};(profiles.data||[]).forEach(p=>names[p.id]=p.username||p.gd_username||"Creador");
  let host=box.querySelector("#gd21Applications");if(!host){host=document.createElement("div");host.id="gd21Applications";box.appendChild(host);}
- host.innerHTML='<h3>Solicitudes de colaboración</h3>'+(data?.length?data.map(a=>'<article class="gd21-row"><div class="gd21-row-main"><strong>'+esc(names[a.applicant_id])+'</strong><span>'+esc(a.message||"Sin mensaje.")+'</span><small>'+esc(a.status)+' · '+esc(date(a.created_at))+'</small></div>'+(a.status==="pending"?'<div class="gd21-actions"><button class="btn" data-gd21-app-status="accepted" data-id="'+esc(a.id)+'">Aceptar</button><button class="btn secondary" data-gd21-app-status="rejected" data-id="'+esc(a.id)+'">Rechazar</button></div>':'')+'</article>').join(""):empty("Todavía no hay solicitudes."));
+ host.innerHTML='<h3>Solicitudes de colaboración</h3>'+(data?.length?data.map(a=>'<article class="gd21-row"><div class="gd21-row-main"><strong>'+esc(names[a.applicant_id])+'</strong><span>'+esc(a.message||"Sin mensaje.")+'</span><small>'+esc(a.status)+' · '+esc(date(a.created_at))+'</small></div>'+(a.status==="pending"?'<div class="gd21-actions"><button class="btn" data-gd21-app-status="accepted" data-id="'+esc(a.id)+'">Aceptar</button><button class="btn secondary" data-gd21-app-status="rejected" data-id="'+esc(a.id)+'">Rechazar</button></div>':'')+'</article>').join(""):empty("No hay solicitudes actualmente."));
 }
 async function startRealtime(){
  if(!dbReady()||!uid()||typeof db.channel!=="function")return;
@@ -282,14 +344,31 @@ async function startRealtime(){
   }).subscribe();
 }
 function bind(){
- $("gd21CreateGroupToggle")?.addEventListener("click",()=>{$("gd21GroupForm").hidden=!$("gd21GroupForm").hidden;});
+ $("gd21FriendSearchButton")?.addEventListener("click",searchFriend);
+ $("gd21FriendSearch")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchFriend();}});
+ $("gd21CreateGroupToggle")?.addEventListener("click",()=>{const form=$("gd21GroupForm");form.hidden=!form.hidden;if(!form.hidden)renderGroupContactPicker();});
  $("gd21CancelGroup")?.addEventListener("click",()=>{$("gd21GroupForm").reset();$("gd21GroupForm").hidden=true;});
  $("gd21GroupForm")?.addEventListener("submit",async e=>{
   e.preventDefault();if(!signedIn())return;
   const name=$("gd21GroupName").value.trim(),description=$("gd21GroupDescription").value.trim(),visibility=$("gd21GroupVisibility").value;
+  const selected=[...document.querySelectorAll('input[name="gd21GroupPerson"]:checked')].map(x=>x.value);
   const {data,error}=await db.from("gd_groups").insert({owner_id:uid(),name,description,visibility}).select("id").single();
   if(error){toast(rpcError(error),true);return;}
+  if(selected.length){const added=await db.from("gd_group_members").insert(selected.map(user_id=>({group_id:data.id,user_id,role:"member",invited_by:uid()})));if(added.error){toast("El grupo se creó, pero no se pudieron añadir algunos miembros: "+rpcError(added.error),true);}}
   $("gd21GroupForm").reset();$("gd21GroupForm").hidden=true;toast("Grupo creado.");await loadGroups();if(data?.id)openGroup(data.id);
+ });
+ $("friends")?.addEventListener("click",async e=>{
+  const send=e.target.closest("[data-gd21-friend-send]"),accept=e.target.closest("[data-gd21-friend-accept]"),reject=e.target.closest("[data-gd21-friend-reject]"),message=e.target.closest("[data-gd21-friend-message]");
+  if(send){const {error}=await db.from("gd_friend_requests").insert({sender_id:uid(),receiver_id:send.dataset.gd21FriendSend});if(error)toast(rpcError(error),true);else{toast("Solicitud de amistad enviada.");searchFriend();}}
+  if(accept){const {error}=await db.from("gd_friend_requests").update({status:"accepted",responded_at:new Date().toISOString()}).eq("id",accept.dataset.gd21FriendAccept).eq("receiver_id",uid());if(error)toast(rpcError(error),true);else{toast("¡Ahora son amistades!");loadFriends();}}
+  if(reject){const {error}=await db.from("gd_friend_requests").update({status:"rejected",responded_at:new Date().toISOString()}).eq("id",reject.dataset.gd21FriendReject).eq("receiver_id",uid());if(error)toast(rpcError(error),true);else loadFriends();}
+  if(message){window.go?.("messages");window.gdOpenConversation?.(message.dataset.gd21FriendMessage);}
+ });
+ $("gdDetailBody")?.addEventListener("submit",async e=>{
+  if(e.target.id==="gd21ProjectApplyForm"){e.preventDefault();const projectId=e.target.dataset.projectId,message=$("gd21ProjectApplyMessage").value.trim();const {error}=await db.from("gd_project_applications").insert({project_id:projectId,applicant_id:uid(),message:message.slice(0,1200),roles:[]});if(error){toast(error.code==="23505"?"Ya enviaste una solicitud para este proyecto.":rpcError(error),true);return;}window.gdCloseDetail?.();toast("Solicitud enviada al creador del proyecto.");}
+ });
+ $("gdDetailBody")?.addEventListener("click",async e=>{
+  const collectionChoice=e.target.closest("[data-collection-id]");if(collectionChoice){const {error}=await db.from("gd_collection_items").insert({collection_id:collectionChoice.dataset.collectionId,project_id:collectionChoice.dataset.projectId});if(error&&error.code!=="23505")toast(rpcError(error),true);else{window.gdCloseDetail?.();toast("Proyecto guardado en tu colección.");}return;}
  });
  $("gd21GroupList")?.addEventListener("click",async e=>{
   const open=e.target.closest("[data-gd21-group-open]"),join=e.target.closest("[data-gd21-group-join]");
@@ -398,6 +477,7 @@ function onAuth(){
  loadInventory();
  startRealtime();
  if($("groups")?.classList.contains("active"))loadGroups();
+ if($("friends")?.classList.contains("active"))loadFriends();
  if($("collection")?.classList.contains("active"))loadCollections();
  if($("shop")?.classList.contains("active"))loadShop();
  if($("rewards")?.classList.contains("active"))loadRewards();
@@ -416,6 +496,7 @@ function installWrappers(){
  if(typeof originalGo==="function")window.go=function(page){
   originalGo(page);
   if(page==="groups")loadGroups();
+  if(page==="friends")loadFriends();
   if(page==="admin")loadAdminReports();
   if(page==="collection")loadCollections();
   if(page==="shop")loadShop();
@@ -457,7 +538,7 @@ function installWrappers(){
 }
 function addNavClick(){
  document.querySelector(".sidebar")?.addEventListener("click",e=>{
-  const b=e.target.closest("[data-page]");if(b&&["library","admin"].includes(b.dataset.page))window.go(b.dataset.page);
+  const b=e.target.closest("[data-page]");if(b&&["library","admin","friends"].includes(b.dataset.page))window.go(b.dataset.page);
  });
 }
 function boot(){
@@ -470,5 +551,5 @@ function boot(){
  if(dbReady()&&uid())startRealtime();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
-window.gd21Reload=()=>{loadGroups();loadCollections();loadShop();loadRewards();loadLibrary();};
+window.gd21Reload=()=>{loadGroups();loadCollections();loadShop();loadRewards();loadLibrary();loadFriends();};
 })();
