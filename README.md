@@ -17,6 +17,6 @@ La renovación 2.2 mejora el panel de inicio y recompensas, corrige el renderiza
 
 
 ## Gollab-D 2.3 — tutorial interactivo
-El tutorial público de 21 etapas se abre en la primera visita y ahora funciona como un recorrido guiado contextual: oscurece el fondo, recorta un foco alrededor del elemento explicado, dibuja una flecha y coloca una tarjeta de instrucciones junto al control. Desplaza automáticamente la página cuando el objetivo está fuera de vista y termina invitando a iniciar sesión o crear una cuenta. Se puede repetir en cualquier momento desde «Tutorial» en la barra superior o «Volver a ver el tutorial» en la barra lateral. No requiere migración de Supabase.
+El tutorial público de 21 etapas se inicia automáticamente en la primera visita al nuevo recorrido guiado y funciona de forma contextual: oscurece el fondo, recorta un foco alrededor del elemento explicado, dibuja una flecha y coloca una tarjeta de instrucciones junto al control. Desplaza automáticamente la página cuando el objetivo está fuera de vista y termina invitando a iniciar sesión o crear una cuenta. Se puede repetir en cualquier momento desde «Tutorial» en la barra superior o «Volver a ver el tutorial» en la barra lateral. No requiere migración de Supabase.
 
 **Regla de desarrollo:** cada nueva función pública o cambio importante de navegación debe reflejarse en el tutorial durante la misma actualización.
