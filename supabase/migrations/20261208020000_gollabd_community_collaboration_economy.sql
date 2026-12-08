@@ -508,4 +508,40 @@ USING ((auth.jwt()->'app_metadata'->>'role')='admin')
 WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
 GRANT UPDATE ON public.user_reports TO authenticated;
 
+
+CREATE OR REPLACE FUNCTION public.gd_equip_item(p_item_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+DECLARE v_user uuid := auth.uid(); v_category text;
+BEGIN
+  IF v_user IS NULL THEN RAISE EXCEPTION 'Debes iniciar sesión.'; END IF;
+  SELECT c.category INTO v_category
+  FROM public.gd_user_inventory i JOIN public.gd_catalog_items c ON c.id=i.item_id
+  WHERE i.user_id=v_user AND i.item_id=p_item_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'No tienes este objeto.'; END IF;
+  UPDATE public.gd_user_inventory i SET equipped=false
+  FROM public.gd_catalog_items c
+  WHERE i.user_id=v_user AND i.item_id=c.id AND c.category=v_category;
+  UPDATE public.gd_user_inventory SET equipped=true WHERE user_id=v_user AND item_id=p_item_id;
+  RETURN jsonb_build_object('success',true,'item_id',p_item_id,'category',v_category);
+END;
+$;
+REVOKE ALL ON FUNCTION public.gd_equip_item(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.gd_equip_item(text) TO authenticated;
+
+DO $
+DECLARE t text;
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname='supabase_realtime') THEN
+    FOREACH t IN ARRAY ARRAY['notifications','direct_messages','gd_group_messages'] LOOP
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_publication_tables
+        WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename=t
+      ) THEN
+        EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I',t);
+      END IF;
+    END LOOP;
+  END IF;
+END $;
+
 NOTIFY pgrst, 'reload schema';
