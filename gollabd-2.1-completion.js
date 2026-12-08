@@ -280,7 +280,7 @@ function openShopPreview(itemId){
  const a=item.appearance&&typeof item.appearance==="object"?item.appearance:{};
  const safeColor=v=>typeof v==="string"&&(/^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,% ]+\)|hsla?\([0-9.,% ]+\))$/.test(v))?v:null;
  const accent=safeColor(a.accent)||safeColor(a.color)||"#45e6d0";
- const background=typeof a.background==="string"&&(/^#[0-9a-fA-F]{3,8}$/.test(a.background)||/^(linear-gradient|radial-gradient)\([#a-zA-Z0-9.,%()\\s-]+\)$/.test(a.background))?a.background:"#111827";
+ const background=typeof a.background==="string"&&(/^#[0-9a-fA-F]{3,8}$/.test(a.background)||/^(linear-gradient|radial-gradient)\([#a-zA-Z0-9.,%()\s-]+\)$/.test(a.background))?a.background:"#111827";
  const font=["Arial","Verdana","Trebuchet MS","Georgia","Tahoma","Courier New","Impact","system-ui"].includes(a.font_family)?a.font_family:"system-ui";
  const category=item.category;
  const border=(category==="profile_frame"||category==="frame")?"3px solid "+accent:"1px solid rgba(255,255,255,.16)";
