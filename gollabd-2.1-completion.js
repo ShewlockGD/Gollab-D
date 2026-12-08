@@ -5,9 +5,9 @@
 const $=id=>document.getElementById(id);
 const esc=v=>typeof window.escapeHTML==="function"?window.escapeHTML(v):String(v??"");
 const toast=(m,e=false)=>window.gdToast?window.gdToast(m,e):alert(m);
-const signedIn=()=>{if(!window.currentUser){toast("Inicia sesión para continuar.",true);window.showAuth?.();return false;}return true;};
-const dbReady=()=>!!window.db;
-const uid=()=>window.currentUser?.id||null;
+const signedIn=()=>{if(typeof currentUser==="undefined"||!currentUser){toast("Inicia sesión para continuar.",true);window.showAuth?.();return false;}return true;};
+const dbReady=()=>typeof db!=="undefined"&&!!db;
+const uid=()=>typeof currentUser!=="undefined"&&currentUser?currentUser.id:null;
 const date=v=>v?new Date(v).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}):"";
 let activeGroup=null,groupChannel=null,notificationChannel=null,groupCache=[];
 const rpcError=e=>e?.message||"Ocurrió un error inesperado.";
@@ -19,7 +19,7 @@ function period(frequency){
  const dateUtc=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));
  const day=(dateUtc.getUTCDay()+6)%7;dateUtc.setUTCDate(dateUtc.getUTCDate()-day+3);
  const firstThursday=new Date(Date.UTC(dateUtc.getUTCFullYear(),0,4));
- const week=1+Math.round(((dateUtc-firstThursday)/86400000-3+((firstThursday.getUTCDay()+6)%7))/7);
+ const week=1+Math.floor((dateUtc-firstThursday)/604800000);
  return dateUtc.getUTCFullYear()+"-W"+String(week).padStart(2,"0");
 }
 function mountPages(){
@@ -344,7 +344,7 @@ function boot(){
   if(b)projectApply(b.dataset.gd21ProjectDetailFallback);
  });
  if(uid())onAuth();
- if(dbReady()&&window.currentUser)startRealtime();
+ if(dbReady()&&uid())startRealtime();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 window.gd21Reload=()=>{loadGroups();loadCollections();loadShop();loadRewards();loadLibrary();};
