@@ -47,6 +47,30 @@ function mountPages(){
  }
 
 }
+function mountAdmin(){
+ const isAdmin=typeof currentUser!=="undefined"&&currentUser?.app_metadata?.role==="admin";
+ if(!isAdmin)return;
+ const sidebar=document.querySelector(".sidebar"),main=document.querySelector("main.main");
+ if(sidebar&&!sidebar.querySelector('[data-page="admin"]')){
+  const nav=document.createElement("button");nav.className="navbtn";nav.dataset.page="admin";nav.innerHTML="<span>⚑</span> Moderación";
+  const anchor=sidebar.querySelector('[data-page="groups"]');if(anchor)anchor.after(nav);else sidebar.appendChild(nav);
+ }
+ if(main&&!$("admin")){
+  const section=document.createElement("section");section.className="page";section.id="admin";
+  section.innerHTML=pageHead("Moderación","Revisa reportes enviados por la comunidad.")+'<div id="gd21AdminReports" class="gd21-list">'+empty("Cargando reportes...")+'</div>';
+  main.insertBefore(section,$("profile")||null);
+ }
+}
+async function loadAdminReports(){
+ const box=$("gd21AdminReports");if(!box)return;
+ if(typeof currentUser==="undefined"||currentUser?.app_metadata?.role!=="admin"){box.innerHTML=empty("No tienes permisos de moderación.");return;}
+ const {data,error}=await db.from("user_reports").select("id,reporter_id,reported_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error){box.innerHTML=empty("No se pudieron cargar las denuncias: "+rpcError(error));return;}
+ const ids=[...new Set((data||[]).flatMap(r=>[r.reporter_id,r.reported_id]))];
+ const profiles=ids.length?await db.from("profiles").select("id,username").in("id",ids):{data:[]};
+ const names={};(profiles.data||[]).forEach(p=>names[p.id]=p.username||"Usuario");
+ box.innerHTML=data?.length?data.map(r=>'<article class="card gd21-card"><div class="gd21-inline"><span class="gd21-pill">'+esc(r.status)+'</span><span class="gd21-status">'+esc(date(r.created_at))+'</span></div><h3>'+esc(r.reason)+'</h3><p>'+esc(r.details||"Sin detalles adicionales.")+'</p><small class="gd21-muted">Reportó: '+esc(names[r.reporter_id]||"Usuario")+' · Reportado: '+esc(names[r.reported_id]||"Usuario")+'</small><div class="gd21-actions">'+(r.status==="pending"?'<button class="btn secondary" data-gd21-report-status="reviewing" data-id="'+esc(r.id)+'">En revisión</button>':'')+(r.status!=="resolved"?'<button class="btn" data-gd21-report-status="resolved" data-id="'+esc(r.id)+'">Resolver</button>':'')+(r.status!=="dismissed"?'<button class="btn danger" data-gd21-report-status="dismissed" data-id="'+esc(r.id)+'">Descartar</button>':'')+'</div></article>').join(""):empty("No hay denuncias pendientes.");
+}
 async function loadGroups(){
  const box=$("gd21GroupList");if(!box)return;
  if(!dbReady()){box.innerHTML=empty("Conecta con Gollab-D para cargar grupos.");return;}
@@ -286,8 +310,13 @@ function bind(){
   const save=e.target.closest("[data-gd21-save-post]");
   if(save){const {error}=await db.from("gd_saved_posts").insert({user_id:uid(),post_id:save.dataset.gd21SavePost});if(error&&error.code!=="23505")toast(rpcError(error),true);else{save.textContent="★ Guardada";save.disabled=true;toast("Publicación guardada en tu colección.");}}
  });
- document.body.addEventListener("click",e=>{
+ document.body.addEventListener("click",async e=>{
   const b=e.target.closest("[data-gd21-save-post]");if(b&&b.closest("#gdPostLikeArea"))return;
+  const report=e.target.closest("[data-gd21-report-status]");
+  if(report&&typeof currentUser!=="undefined"&&currentUser?.app_metadata?.role==="admin"){
+   const {error}=await db.from("user_reports").update({status:report.dataset.gd21ReportStatus}).eq("id",report.dataset.id);
+   if(error)toast(rpcError(error),true);else loadAdminReports();
+  }
  });
 }
 function enhanceProjectDetail(){
@@ -296,6 +325,7 @@ function enhanceProjectDetail(){
 }
 function onAuth(){
  if(!uid())return;
+ mountAdmin();
  startRealtime();
  if($("groups")?.classList.contains("active"))loadGroups();
  if($("collection")?.classList.contains("active"))loadCollections();
@@ -308,6 +338,7 @@ function installWrappers(){
  if(typeof originalGo==="function")window.go=function(page){
   originalGo(page);
   if(page==="groups")loadGroups();
+  if(page==="admin")loadAdminReports();
   if(page==="collection")loadCollections();
   if(page==="shop")loadShop();
   if(page==="rewards")loadRewards();
