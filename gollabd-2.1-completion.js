@@ -18,9 +18,10 @@ function period(frequency){
  if(frequency==="daily")return d.toISOString().slice(0,10);
  const dateUtc=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));
  dateUtc.setUTCDate(dateUtc.getUTCDate()+4-(dateUtc.getUTCDay()||7));
- const yearStart=new Date(Date.UTC(dateUtc.getUTCFullYear(),0,1));
- const week=Math.ceil((((dateUtc-yearStart)/86400000)+1)/7);
- return dateUtc.getUTCFullYear()+"-W"+String(week).padStart(2,"0");
+ const isoYear=dateUtc.getUTCFullYear();
+ const yearStart=new Date(Date.UTC(isoYear,0,1));
+ const week=Math.floor((dateUtc-yearStart)/604800000)+1;
+ return isoYear+"-W"+String(week).padStart(2,"0");
 }
 function mountPages(){
  const main=document.querySelector("main.main");
@@ -272,7 +273,23 @@ function renderShop(){
  const slice=filtered.slice(shopPage*30,(shopPage+1)*30);
  $("gd21ShopCount").textContent=filtered.length+" objetos · página "+(shopPage+1)+" de "+pages;
  $("gd21ShopPrev").disabled=shopPage===0;$("gd21ShopNext").disabled=shopPage>=pages-1;
- box.innerHTML=slice.map(i=>'<article class="card gd21-card"><span class="gd21-pill">'+esc(i.category.replaceAll("_"," "))+'</span><h3>'+esc(i.name)+'</h3><p class="gd21-muted">'+esc(i.description)+'</p><div class="gd21-page-head"><strong>'+Number(i.price).toLocaleString("es-MX")+' GD Orbs</strong><button class="btn '+(shopOwnedCache.has(i.id)?"secondary":"")+'" type="button" data-gd21-buy="'+esc(i.id)+'" '+(shopOwnedCache.has(i.id)?"disabled":"")+'>'+(shopOwnedCache.has(i.id)?"En tu inventario":"Obtener")+'</button></div></article>').join("")||empty("No hay objetos con esos filtros.");
+ box.innerHTML=slice.map(i=>'<article class="card gd21-card"><span class="gd21-pill">'+esc(i.category.replaceAll("_"," "))+' · '+esc(i.rarity||"common")+'</span><h3>'+esc(i.name)+'</h3><p class="gd21-muted">'+esc(i.description)+'</p><div class="gd21-page-head"><strong>'+Number(i.price).toLocaleString("es-MX")+' GD Orbs</strong></div><div class="gd21-actions"><button class="btn secondary" type="button" data-gd21-preview="'+esc(i.id)+'">Vista previa</button><button class="btn '+(shopOwnedCache.has(i.id)?"secondary":"")+'" type="button" data-gd21-buy="'+esc(i.id)+'" '+(shopOwnedCache.has(i.id)?"disabled":"")+'>'+(shopOwnedCache.has(i.id)?"En tu inventario":"Obtener")+'</button></div></article>').join("")||empty("No hay objetos con esos filtros.");
+}
+function openShopPreview(itemId){
+ const item=shopCatalogCache.find(x=>x.id===itemId);if(!item)return;
+ const a=item.appearance&&typeof item.appearance==="object"?item.appearance:{};
+ const safeColor=v=>typeof v==="string"&&(/^(#[0-9a-fA-F]{3,8}|rgba?\\([0-9.,% ]+\\)|hsla?\\([0-9.,% ]+\\))$/.test(v))?v:null;
+ const accent=safeColor(a.accent)||safeColor(a.color)||"#45e6d0";
+ const background=typeof a.background==="string"&&/^(linear-gradient|radial-gradient|#[0-9a-fA-F]{3,8})/.test(a.background)?a.background:"#111827";
+ const font=["Arial","Verdana","Trebuchet MS","Georgia","Tahoma","Courier New","Impact","system-ui"].includes(a.font_family)?a.font_family:"system-ui";
+ const category=item.category;
+ const border=(category==="profile_frame"||category==="frame")?"3px solid "+accent:"1px solid rgba(255,255,255,.16)";
+ const shadow=(category==="avatar_effect"||category==="effect")?"0 0 24px "+accent+"88":"0 8px 28px rgba(0,0,0,.25)";
+ const nameColor=category==="name_style"?accent:"#f5f7ff";
+ const sampleBackground=(category==="profile_background"||category==="site_theme")?background:"#182235";
+ const preview='<div class="gd21-preview-stage" style="--gd21-preview-accent:'+accent+'"><div class="gd21-preview-site" style="background:'+sampleBackground+';font-family:'+font+';border:'+border+';box-shadow:'+shadow+'"><div class="gd21-preview-top"><span class="gd21-preview-logo">GOLLAB-D</span><span class="gd21-preview-dot"></span><span class="gd21-preview-dot"></span></div><div class="gd21-preview-profile"><div class="gd21-preview-avatar" style="border:3px solid '+accent+';box-shadow:'+shadow+'">GD</div><div><strong style="color:'+nameColor+';font-family:'+font+'">YourName</strong><small>Geometry Dash Creator</small></div><span class="gd21-preview-badge" style="background:'+accent+'">✦</span></div><div class="gd21-preview-post"><div class="gd21-preview-bars"><i></i><i></i><i></i></div><strong>Mi próximo proyecto</strong><p>Diseñando algo increíble para la comunidad.</p><div class="gd21-preview-action" style="background:'+accent+'">Ver proyecto</div></div></div></div>';
+ const details='<p class="gd21-muted">Así podría verse este cosmético dentro de la interfaz de Gollab-D. La vista es una simulación previa; el efecto exacto depende de su categoría.</p>'+preview+'<div class="gd21-preview-meta"><span class="gd21-pill">'+esc(category.replaceAll("_"," "))+'</span><span class="gd21-pill">'+esc(item.rarity||"common")+'</span><strong>'+Number(item.price).toLocaleString("es-MX")+' GD Orbs</strong></div><div class="gd21-actions"><button class="btn" type="button" data-gd21-preview-buy="'+esc(item.id)+'">'+(shopOwnedCache.has(item.id)?"Ya está en tu inventario":"Obtener objeto")+'</button></div>';
+ window.gdOpenDetail?.("Vista previa · "+item.name,details);
 }
 async function loadShop(){
  if(!signedIn())return;
@@ -308,7 +325,8 @@ async function loadRewards(){
   db.from("gd_achievements").select("id,name,description"),
   db.from("gd_user_achievements").select("achievement_id").eq("user_id",uid())
  ]);
- if(wallet.error||missions.error||progress.error){$("gd21Missions").innerHTML=empty("No se pudo cargar el progreso: "+rpcError(wallet.error||missions.error||progress.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar los logros.");return;}
+ if(missions.error){$("gd21Missions").innerHTML=empty("No se pudieron cargar las misiones: "+rpcError(missions.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar los logros.");return;}
+ if(wallet.error||progress.error){$("gd21Missions").innerHTML=empty("Las misiones están disponibles, pero no se pudo cargar tu progreso: "+rpcError(wallet.error||progress.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar los logros.");return;}
  if(achievements.error||unlocked.error){$("gd21Achievements").innerHTML=empty("No se pudieron cargar los logros: "+rpcError(achievements.error||unlocked.error));} 
  const w=wallet.data||{balance:0,experience:0,level:1};
  $("gd21Level").textContent=w.level;$("gd21Xp").textContent=w.experience;$("gd21RewardBalance").textContent=w.balance;
@@ -446,9 +464,17 @@ function bind(){
   if(error){toast(rpcError(error),true);return;}toast("Objeto equipado.");await loadInventory();
  }));
  $("gd21ShopItems")?.addEventListener("click",async e=>{
+  const preview=e.target.closest("[data-gd21-preview]");if(preview){openShopPreview(preview.dataset.gd21Preview);return;}
   const b=e.target.closest("[data-gd21-buy]");if(!b||!signedIn())return;
   b.disabled=true;const {data,error}=await db.rpc("gd_purchase_item",{p_item_id:b.dataset.gd21Buy});
   if(error){toast(rpcError(error),true);b.disabled=false;return;}toast("Objeto añadido a tu inventario.");await loadShop();await loadRewards();await loadInventory();
+ });
+ $("gdDetailBody")?.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-gd21-preview-buy]");if(!b)return;
+  if(!signedIn()){toast("Inicia sesión para conseguir este objeto.",true);return;}
+  b.disabled=true;const {error}=await db.rpc("gd_purchase_item",{p_item_id:b.dataset.gd21PreviewBuy});
+  if(error){toast(rpcError(error),true);b.disabled=false;return;}
+  window.gdCloseDetail?.();toast("Objeto añadido a tu inventario.");await loadShop();await loadRewards();await loadInventory();
  });
  $("gd21Missions")?.addEventListener("click",async e=>{
   const b=e.target.closest("[data-gd21-claim]");if(!b||!signedIn())return;
