@@ -2744,7 +2744,7 @@ async function loadNotificationItems(type){
  activeNotificationTab=type;
  const box=$("gdNotifContent");if(!box||!currentUser){if(box)box.innerHTML='<div class="empty">Inicia sesión para ver tus notificaciones.</div>';return;}
  box.innerHTML='<div class="empty">Cargando...</div>';
- let query=db.from("notifications").select("id,type,actor_id,post_id,comment_id,message_id,preview,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ let query=db.from("notifications").select("id,type,actor_id,post_id,comment_id,message_id,project_id,group_id,application_id,preview,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
  if(type!=="all")query=query.eq("type",type);
  const {data,error}=await query;
  if(error){box.innerHTML='<div class="empty-state">No se pudieron cargar las notificaciones: '+esc(error.message)+'</div>';return;}
@@ -2752,8 +2752,8 @@ async function loadNotificationItems(type){
  const people=ids.length?await db.from("profiles").select("id,username").in("id",ids):{data:[],error:null};
  if(people.error){box.textContent=people.error.message;return;}
  const names={};(people.data||[]).forEach(p=>names[p.id]=p.username||"Creador");
- const labels={message:"te envió un mensaje privado",like:"le dio like a tu publicación",comment:"comentó tu publicación",reply:"respondió a tu comentario"};
- box.innerHTML=rows.length?'<div class="gd-notification-list">'+rows.map(n=>'<article class="gd-notification-card '+(n.read_at?"":"unread")+'"><div><strong>'+esc(names[n.actor_id]||"Alguien")+'</strong> '+(labels[n.type]||"interactuó contigo")+'<p>'+esc(n.preview||"")+'</p><small>'+esc(new Date(n.created_at).toLocaleString("es-MX"))+'</small></div><button type="button" class="btn secondary" data-notif-open="'+esc(n.id)+'" data-notif-type="'+esc(n.type)+'" data-notif-actor="'+esc(n.actor_id||"")+'" data-notif-post="'+esc(n.post_id||"")+'">'+(n.type==="message"?"Abrir chat":"Ver")+'</button></article>').join("")+'</div>':'<div class="empty-state">No tienes notificaciones en este apartado.</div>';
+ const labels={message:"te envió un mensaje privado",like:"le dio like a tu publicación",comment:"comentó tu publicación",reply:"respondió a tu comentario",follow:"empezó a seguirte",group_invite:"te invitó a un grupo",project_application:"envió una solicitud a tu proyecto",application_accepted:"aceptó tu solicitud",application_rejected:"actualizó tu solicitud"};
+ box.innerHTML=rows.length?'<div class="gd-notification-list">'+rows.map(n=>'<article class="gd-notification-card '+(n.read_at?"":"unread")+'"><div><strong>'+esc(names[n.actor_id]||"Alguien")+'</strong> '+(labels[n.type]||"interactuó contigo")+'<p>'+esc(n.preview||"")+'</p><small>'+esc(new Date(n.created_at).toLocaleString("es-MX"))+'</small></div><button type="button" class="btn secondary" data-notif-open="'+esc(n.id)+'" data-notif-type="'+esc(n.type)+'" data-notif-actor="'+esc(n.actor_id||"")+'" data-notif-post="'+esc(n.post_id||"")+'" data-notif-project="'+esc(n.project_id||"")+'" data-notif-group="'+esc(n.group_id||"")+'">'+(n.type==="message"?"Abrir chat":"Ver")+'</button></article>').join("")+'</div>':'<div class="empty-state">No tienes notificaciones en este apartado.</div>';
  box.querySelectorAll("[data-notif-open]").forEach(button=>button.addEventListener("click",async()=>{
   const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",button.dataset.notifOpen).eq("recipient_id",currentUser.id);
   if(readError){toast("No se pudo actualizar la notificación: "+readError.message,true);return;}
@@ -2763,11 +2763,20 @@ async function loadNotificationItems(type){
    const actor=button.dataset.notifActor;
    const {data:p}=await db.from("profiles").select("username").eq("id",actor).maybeSingle();
    await openDm(actor,p?.username||"Creador");
+  }else if(button.dataset.notifType==="group_invite"){
+   go("groups");if(button.dataset.notifGroup)await window.gd21OpenGroup?.(button.dataset.notifGroup);
+  }else if(button.dataset.notifType==="project_application"){
+   await window.gd21OpenProjectApplications?.(button.dataset.notifProject);
+  }else if(button.dataset.notifType==="application_accepted"||button.dataset.notifType==="application_rejected"){
+   go("projects");toast(button.dataset.notifType==="application_accepted"?"Tu solicitud fue aceptada.":"Tu solicitud no fue aceptada.");
+  }else if(button.dataset.notifType==="follow"){
+   if(button.dataset.notifActor)await window.gdShowCreator?.(button.dataset.notifActor);
   }else{
    const postId=button.dataset.notifPost,post=(window.gdPostCache13||[]).find(p=>String(p.id)===String(postId));
    if(post){await window.gdOpenPostDetail(postId);}
    else{go("explore");toast("La publicación no está en la lista actual. Busca la publicación para verla.");}
-   await loadNotificationItems(activeNotificationTab||"all");
+  }
+  await loadNotificationItems(activeNotificationTab||"all");
   }
  }));
 }
