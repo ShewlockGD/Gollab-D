@@ -56,3 +56,15 @@ Estas funciones no deben anunciarse como terminadas hasta probarlas con cuentas 
 - pruebas de extremo a extremo en escritorio, móvil y tablet, accesibilidad, rendimiento, restauración de copias y despliegue.
 
 La versión 2.1 existente ya contiene feed multimedia, likes/comentarios/respuestas, perfiles editables, directorio de creadores, proyectos con galería, mensajes privados con adjuntos, bloqueo/denuncia y notificaciones. Esta rama amplía esas bases; no reemplaza esas funciones.
+
+
+## Reparación integral y catálogo ampliado (8 de diciembre de 2026)
+
+- Se incorporó la sección Amistades con solicitudes enviadas/recibidas y aceptación/rechazo.
+- El selector de miembros de grupos solo ofrece amistades aceptadas o personas con mensajes intercambiados en ambas direcciones. La base de datos valida esta regla al insertar miembros; no depende solo del filtro visual.
+- La solicitud para unirse a un proyecto y el guardado de proyectos usan el modal propio de Gollab-D, no los cuadros nativos del navegador.
+- Las solicitudes de colaboración muestran un estado vacío explícito y tarjetas desplazables horizontalmente.
+- La tienda y las misiones tienen búsqueda, filtros y paginación.
+- El inventario aparece también en la tienda y permite equipar un artículo por categoría; la aplicación visual incluye tema, color de interfaz, tipografía y fondo de perfil con valores validados.
+- Se añadió una migración social y de catálogos que crea amistades, asegura columnas/bucket y genera 1,000 cosméticos y 1,000 misiones escalonadas en diez dificultades.
+- **Importante:** los cambios de código están en `main`, pero la migración SQL debe ejecutarse en el proyecto Supabase real. Sin ella, las tablas, columnas, políticas y bucket no existen en producción. No se afirma que el backend esté operativo hasta ejecutar las migraciones y hacer pruebas con cuentas reales.
