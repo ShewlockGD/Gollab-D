@@ -14,6 +14,7 @@ Esta rama continúa la versión 2.1 existente. No cambia la numeración del prod
 - Inventario de cosméticos, compra segura con RPC y equipamiento de objetos.
 - Cartera, misiones diarias/semanales, recompensas y logros por primeras acciones.
 - Suscripciones Realtime para notificaciones, mensajes privados y chat grupal, manteniendo el refresco periódico de mensajes como respaldo.
+- Recibos de lectura en mensajes privados (estado enviado/leído), con actualización de lectura restringida al destinatario.
 - Corrección de la dirección bidireccional del chat: se elimina el valor CSS inválido `direction:auto`, se usa `dir="auto"` para el texto y la vista previa muestra el contenido sin alterarlo.
 - Tutorial actualizado para describir las funciones nuevas.
 
@@ -44,9 +45,9 @@ Es una migración aditiva. Añade tablas, políticas RLS, funciones RPC y polít
 ## Pendiente de prueba real / alcance restante
 
 Estas funciones no deben anunciarse como terminadas hasta probarlas con cuentas de prueba y el esquema real:
-- edición/eliminación de mensajes, reacciones, respuestas, estados de lectura/entrega, presencia y escritura;
+- edición/eliminación de mensajes, reacciones, respuestas, confirmación de entrega, presencia y estado de escritura;
 - chat y archivos privados por proyecto, asignación de tareas e historial de cambios;
-- controles avanzados de roles de grupos, invitaciones notificadas y adjuntos grupales;
+- adjuntos grupales, historial de cambios de roles y controles de invitación más avanzados;
 - portadas de perfil, privacidad granular, estadísticas completas y portafolios;
 - compartir colecciones y guardar proyectos dentro de colecciones desde su ficha;
 - filtros avanzados de creadores por experiencia/actividad, tendencias y recomendaciones personalizadas;
