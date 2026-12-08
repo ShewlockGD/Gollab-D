@@ -544,4 +544,80 @@ BEGIN
   END IF;
 END $;
 
+
+-- Notificaciones para seguidores, solicitudes de proyectos e invitaciones a grupos.
+ALTER TABLE public.notifications
+  ADD COLUMN IF NOT EXISTS project_id uuid REFERENCES public.projects(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS group_id uuid REFERENCES public.gd_groups(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS application_id uuid REFERENCES public.gd_project_applications(id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS notifications_project_idx ON public.notifications(project_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS notifications_group_idx ON public.notifications(group_id,created_at DESC);
+
+CREATE OR REPLACE FUNCTION public.gd_notify_follow()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+BEGIN
+  IF NEW.follower_id <> NEW.followed_id THEN
+    INSERT INTO public.notifications(recipient_id,actor_id,type,preview)
+    VALUES(NEW.followed_id,NEW.follower_id,'follow','Empezó a seguirte');
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS gd_follow_notification ON public.gd_follows;
+CREATE TRIGGER gd_follow_notification AFTER INSERT ON public.gd_follows
+FOR EACH ROW EXECUTE FUNCTION public.gd_notify_follow();
+
+CREATE OR REPLACE FUNCTION public.gd_notify_project_application()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+DECLARE v_owner uuid; v_title text;
+BEGIN
+  SELECT owner_id,title INTO v_owner,v_title FROM public.projects WHERE id=NEW.project_id;
+  IF v_owner IS NOT NULL AND v_owner<>NEW.applicant_id THEN
+    INSERT INTO public.notifications(recipient_id,actor_id,type,project_id,application_id,preview)
+    VALUES(v_owner,NEW.applicant_id,'project_application',NEW.project_id,NEW.id,'Nueva solicitud para: '||coalesce(v_title,'tu proyecto'));
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS gd_project_application_notification ON public.gd_project_applications;
+CREATE TRIGGER gd_project_application_notification AFTER INSERT ON public.gd_project_applications
+FOR EACH ROW EXECUTE FUNCTION public.gd_notify_project_application();
+
+CREATE OR REPLACE FUNCTION public.gd_notify_application_status()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+DECLARE v_owner uuid; v_title text;
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('accepted','rejected') THEN
+    SELECT owner_id,title INTO v_owner,v_title FROM public.projects WHERE id=NEW.project_id;
+    INSERT INTO public.notifications(recipient_id,actor_id,type,project_id,application_id,preview)
+    VALUES(NEW.applicant_id,v_owner,'application_'||NEW.status,NEW.project_id,NEW.id,
+      CASE WHEN NEW.status='accepted' THEN 'Tu solicitud fue aceptada: ' ELSE 'Tu solicitud fue rechazada: ' END||coalesce(v_title,'proyecto'));
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS gd_application_status_notification ON public.gd_project_applications;
+CREATE TRIGGER gd_application_status_notification AFTER UPDATE OF status ON public.gd_project_applications
+FOR EACH ROW EXECUTE FUNCTION public.gd_notify_application_status();
+
+CREATE OR REPLACE FUNCTION public.gd_notify_group_invite()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+DECLARE v_name text;
+BEGIN
+  IF NEW.invited_by IS NOT NULL AND NEW.invited_by<>NEW.user_id THEN
+    SELECT name INTO v_name FROM public.gd_groups WHERE id=NEW.group_id;
+    INSERT INTO public.notifications(recipient_id,actor_id,type,group_id,preview)
+    VALUES(NEW.user_id,NEW.invited_by,'group_invite','Te invitaron al grupo: '||coalesce(v_name,'Gollab-D'));
+  END IF;
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS gd_group_invite_notification ON public.gd_group_members;
+CREATE TRIGGER gd_group_invite_notification AFTER INSERT ON public.gd_group_members
+FOR EACH ROW EXECUTE FUNCTION public.gd_notify_group_invite();
+
 NOTIFY pgrst, 'reload schema';
