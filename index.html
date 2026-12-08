@@ -2298,7 +2298,7 @@ window.loadFeed=async function(){
    return '<article class="card post"><div class="posthead">'+avatar(person.avatar_path,name,"44px")+
     '<div><strong>'+esc(name)+'</strong><br><span class="muted">'+esc(new Date(post.created_at).toLocaleString("es-MX"))+'</span></div></div>'+
     (post.content?'<p>'+esc(post.content)+'</p>':'')+
-    renderAttachments(post.attachments)+'<span class="tag">'+esc(post.category||"Comunidad")+'</span><div><button class="btn secondary gd13-post-open" type="button" data-open-post="'+esc(post.id)+'">Ver publicación completa</button></div></article>';
+    renderAttachments(post.attachments)+'<span class="tag">'+esc(post.category||"Comunidad")+'</span><div class="gd22-feed-actions"><button class="btn secondary gd13-post-open" type="button" data-open-post="'+esc(post.id)+'">Ver publicación completa</button><button class="btn secondary" type="button" data-gd22-share="'+esc(post.id)+'">↗ Compartir</button></div></article>';
   }).join("");
  }catch(error){
   container.innerHTML='<div class="empty-state">No se pudieron cargar las publicaciones: '+esc(error.message||"Error")+'</div>';
@@ -2824,7 +2824,7 @@ async function openDm(userId,username){
 async function loadDmThread(){
  const box=$("gdDmThread");if(!box||!activeDmUser||!currentUser)return;
  if(activeDmBlocked){box.innerHTML='<p class="empty-state">La conversación está pausada porque uno de los dos contactos bloqueó al otro.</p>';return;}
- const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,created_at,read_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+activeDmUser+"),and(sender_id.eq."+activeDmUser+",receiver_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(200);
+ const {data,error}=await db.from("direct_messages").select("id,sender_id,receiver_id,content,shared_post_id,created_at,read_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+activeDmUser+"),and(sender_id.eq."+activeDmUser+",receiver_id.eq."+currentUser.id+")").order("created_at",{ascending:true}).limit(200);
  if(error){box.textContent="No se pudo cargar la conversación: "+error.message;return;}
  const messages=data||[],ids=messages.map(m=>m.id);
  const unreadIds=messages.filter(m=>m.receiver_id===currentUser.id&&!m.read_at).map(m=>m.id);
@@ -2834,6 +2834,9 @@ async function loadDmThread(){
   if(!readError)messages.forEach(m=>{if(unreadIds.includes(m.id))m.read_at=readAt;});
  }
  const mediaResult=ids.length?await db.from("direct_message_media").select("id,message_id,object_path,file_name,mime_type,media_type,size_bytes").in("message_id",ids):{data:[],error:null};
+ const sharedIds=[...new Set(messages.map(m=>m.shared_post_id).filter(Boolean))];
+ const sharedResult=sharedIds.length?await db.from("posts").select("id,content,category,created_at").in("id",sharedIds):{data:[],error:null};
+ const sharedPosts={};(sharedResult.data||[]).forEach(p=>sharedPosts[p.id]=p);
  if(mediaResult.error){box.textContent="No se pudieron cargar los archivos: "+mediaResult.error.message;return;}
  const renderSignature=JSON.stringify([activeDmUser,messages.map(m=>[m.id,m.content,m.created_at,m.read_at]),(mediaResult.data||[]).map(a=>[a.id,a.object_path,a.file_name])]);
  if(renderSignature===dmThreadRenderSignature)return;
@@ -2852,7 +2855,7 @@ async function loadDmThread(){
    return '<a class="gd-dm-file" href="'+url+'" target="_blank" rel="noopener">▤ '+name+' · Descargar</a>';
   }).join("");
   const mine=m.sender_id===currentUser.id;
-   return '<div class="gd-dm-bubble '+(mine?"mine":"")+'">'+(m.content?'<div dir="auto">'+esc(m.content)+'</div>':'')+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+(mine?' · '+(m.read_at?"Leído":"Enviado"):'')+'</small></div>';
+   const shared=sharedPosts[m.shared_post_id]; const sharedCard=shared?'<a class="gd22-shared-post" href="#" data-gd22-open-shared="'+esc(shared.id)+'"><span>PUBLICACIÓN COMPARTIDA</span><strong>'+esc((shared.content||"Publicación con archivos").slice(0,150))+'</strong><small>'+esc(shared.category||"Comunidad")+' · Abrir publicación ↗</small></a>':""; return '<div class="gd-dm-bubble '+(mine?"mine":"")+'">'+(m.content?'<div dir="auto">'+esc(m.content)+'</div>':'')+sharedCard+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+(mine?' · '+(m.read_at?"Leído":"Enviado"):'')+'</small></div>';
  }).join("")||'<p class="muted">Inicia la conversación.</p>';
  box.scrollTop=box.scrollHeight;
  dmThreadRenderSignature=renderSignature;
@@ -3131,5 +3134,7 @@ if(db&&$("projectList"))window.loadProjects();
 </style>
 <link rel="stylesheet" href="gollabd-2.1-completion.css">
 <script src="gollabd-2.1-completion.js"></script>
+<link rel="stylesheet" href="gollabd-2.2-overhaul.css">
+<script src="gollabd-2.2-social.js"></script>
 </body>
 </html>
