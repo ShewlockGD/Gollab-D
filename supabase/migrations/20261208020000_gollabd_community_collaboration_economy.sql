@@ -133,7 +133,7 @@ CREATE POLICY gd_group_members_update ON public.gd_group_members FOR UPDATE TO a
 USING (public.gd_can_manage_group(group_id)) WITH CHECK (public.gd_can_manage_group(group_id));
 DROP POLICY IF EXISTS gd_group_members_delete ON public.gd_group_members;
 CREATE POLICY gd_group_members_delete ON public.gd_group_members FOR DELETE TO authenticated
-USING (user_id = auth.uid() OR public.gd_can_manage_group(group_id));
+USING ((user_id = auth.uid() AND role <> 'owner') OR (public.gd_can_manage_group(group_id) AND role <> 'owner'));
 
 DROP POLICY IF EXISTS gd_group_messages_read ON public.gd_group_messages;
 CREATE POLICY gd_group_messages_read ON public.gd_group_messages FOR SELECT TO authenticated USING (public.gd_is_group_member(group_id));
@@ -164,7 +164,7 @@ CREATE TABLE IF NOT EXISTS public.gd_collection_items (
   post_id uuid REFERENCES public.posts(id) ON DELETE CASCADE,
   project_id uuid REFERENCES public.projects(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK ((post_id IS NOT NULL)::integer + (project_id IS NOT NULL)::integer = 1)
+  CHECK (num_nonnulls(post_id,project_id) = 1)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS gd_collection_post_unique ON public.gd_collection_items(collection_id,post_id) WHERE post_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS gd_collection_project_unique ON public.gd_collection_items(collection_id,project_id) WHERE project_id IS NOT NULL;
@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS public.gd_catalog_items (
   name text NOT NULL,
   description text NOT NULL DEFAULT '',
   category text NOT NULL CHECK (category IN ('theme','frame','badge','effect','decoration')),
-  price integer NOT NULL CHECK (price >= 0),
+  price integer NOT NULL CHECK (price > 0),
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -445,5 +445,67 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.gd_claim_mission(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.gd_claim_mission(text) TO authenticated;
+
+
+-- Desbloqueo automático de logros por primeras acciones verificables.
+CREATE OR REPLACE FUNCTION public.gd_award_first_achievement()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+DECLARE v_actor uuid; v_achievement text; v_awarded uuid; v_xp integer; v_orbs integer;
+BEGIN
+  v_actor := coalesce(
+    nullif(to_jsonb(NEW)->>'author_id','')::uuid,
+    nullif(to_jsonb(NEW)->>'owner_id','')::uuid,
+    nullif(to_jsonb(NEW)->>'follower_id','')::uuid,
+    nullif(to_jsonb(NEW)->>'user_id','')::uuid
+  );
+  IF v_actor IS NULL THEN RETURN NEW; END IF;
+  IF TG_ARGV[0]='post' AND (SELECT count(*) FROM public.posts WHERE author_id=v_actor)=1 THEN v_achievement:='first-post'; END IF;
+  IF TG_ARGV[0]='project' AND (SELECT count(*) FROM public.projects WHERE owner_id=v_actor)=1 THEN v_achievement:='first-project'; END IF;
+  IF TG_ARGV[0]='follow' AND (SELECT count(*) FROM public.gd_follows WHERE follower_id=v_actor)=1 THEN v_achievement:='community-member'; END IF;
+  IF TG_ARGV[0]='group' THEN v_achievement:='team-player'; END IF;
+  IF v_achievement IS NULL THEN RETURN NEW; END IF;
+  INSERT INTO public.gd_user_achievements(user_id,achievement_id)
+  VALUES(v_actor,v_achievement) ON CONFLICT DO NOTHING RETURNING user_id INTO v_awarded;
+  IF v_awarded IS NOT NULL THEN
+    SELECT xp_reward,orb_reward INTO v_xp,v_orbs FROM public.gd_achievements WHERE id=v_achievement;
+    INSERT INTO public.gd_wallets(user_id) VALUES(v_actor) ON CONFLICT(user_id) DO NOTHING;
+    UPDATE public.gd_wallets SET balance=balance+coalesce(v_orbs,0),
+      experience=experience+coalesce(v_xp,0),
+      level=GREATEST(1,FLOOR((experience+coalesce(v_xp,0))/100.0)::integer+1),
+      updated_at=now() WHERE user_id=v_actor;
+    IF coalesce(v_orbs,0)>0 THEN
+      INSERT INTO public.gd_wallet_transactions(user_id,amount,reason,reference_id)
+      VALUES(v_actor,v_orbs,'achievement_reward',v_achievement);
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION public.gd_award_first_achievement() FROM PUBLIC;
+DROP TRIGGER IF EXISTS gd_achievement_post ON public.posts;
+CREATE TRIGGER gd_achievement_post AFTER INSERT ON public.posts
+FOR EACH ROW EXECUTE FUNCTION public.gd_award_first_achievement('post');
+DROP TRIGGER IF EXISTS gd_achievement_project ON public.projects;
+CREATE TRIGGER gd_achievement_project AFTER INSERT ON public.projects
+FOR EACH ROW EXECUTE FUNCTION public.gd_award_first_achievement('project');
+DROP TRIGGER IF EXISTS gd_achievement_follow ON public.gd_follows;
+CREATE TRIGGER gd_achievement_follow AFTER INSERT ON public.gd_follows
+FOR EACH ROW EXECUTE FUNCTION public.gd_award_first_achievement('follow');
+DROP TRIGGER IF EXISTS gd_achievement_group ON public.gd_group_members;
+CREATE TRIGGER gd_achievement_group AFTER INSERT ON public.gd_group_members
+FOR EACH ROW EXECUTE FUNCTION public.gd_award_first_achievement('group');
+
+-- La cola de denuncias solo es visible y editable para administradores definidos
+-- en app_metadata.role (campo que no puede modificar el usuario desde el cliente).
+ALTER TABLE public.user_reports ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS user_reports_admin_read ON public.user_reports;
+CREATE POLICY user_reports_admin_read ON public.user_reports FOR SELECT TO authenticated
+USING ((auth.jwt()->'app_metadata'->>'role')='admin');
+DROP POLICY IF EXISTS user_reports_admin_update ON public.user_reports;
+CREATE POLICY user_reports_admin_update ON public.user_reports FOR UPDATE TO authenticated
+USING ((auth.jwt()->'app_metadata'->>'role')='admin')
+WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+GRANT UPDATE ON public.user_reports TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
