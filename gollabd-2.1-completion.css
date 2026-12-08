@@ -1,0 +1,44 @@
+
+/* Gollab-D 2.1 completion layer */
+.gd21-page-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 18px}
+.gd21-page-head h2{margin:0;font-size:clamp(21px,3vw,28px)}
+.gd21-muted{color:var(--gd-muted)}
+.gd21-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:17px;margin:0 0 18px}
+.gd21-form .wide{grid-column:1/-1}
+.gd21-form label{display:block;margin:0 0 5px}
+.gd21-form input,.gd21-form textarea,.gd21-form select{margin:0}
+.gd21-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:13px}
+.gd21-card{padding:17px;min-width:0}
+.gd21-card h3{margin:0 0 7px}
+.gd21-card p{overflow-wrap:anywhere}
+.gd21-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.gd21-actions .btn{font-size:12px;padding:9px 12px}
+.gd21-pill{display:inline-flex;padding:4px 8px;border-radius:99px;background:rgba(100,240,209,.1);color:var(--gd-cyan);font-size:11px;font-weight:800}
+.gd21-progress{height:8px;background:rgba(130,150,180,.18);border-radius:99px;overflow:hidden;margin:10px 0}
+.gd21-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--gd-cyan),var(--gd-blue));border-radius:99px}
+.gd21-list{display:grid;gap:9px}
+.gd21-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--gd-border);border-radius:12px;background:var(--gd-panel)}
+.gd21-row-main{min-width:0;flex:1}
+.gd21-row-main strong,.gd21-row-main small{display:block;overflow-wrap:anywhere}
+.gd21-row-main small{color:var(--gd-muted);margin-top:3px}
+.gd21-thread{display:grid;gap:9px;max-height:55vh;overflow:auto;padding:12px 2px}
+.gd21-message{padding:10px 12px;border:1px solid var(--gd-border);border-radius:12px;background:var(--gd-panel);overflow-wrap:anywhere}
+.gd21-message small{display:block;color:var(--gd-muted);margin-top:5px}
+.gd21-file{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--gd-border);border-radius:10px}
+.gd21-file span{min-width:0;overflow-wrap:anywhere}
+.gd21-status{font-size:11px;color:var(--gd-muted)}
+.gd21-empty{padding:25px;text-align:center;border:1px dashed var(--gd-border);border-radius:13px;color:var(--gd-muted)}
+.gd21-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gd21-inline input{flex:1;min-width:140px}
+.gd21-metric{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.gd21-metric .card{flex:1;min-width:120px;padding:13px}
+.gd21-metric strong{display:block;font-size:23px;color:var(--gd-cyan)}
+.gd21-card img{max-width:100%;border-radius:10px}
+#library .gd21-file-list{display:grid;gap:8px;margin-top:15px}
+@media(max-width:650px){
+ .gd21-form{grid-template-columns:1fr;padding:13px}
+ .gd21-form .wide{grid-column:auto}
+ .gd21-row{align-items:flex-start;flex-direction:column}
+ .gd21-row .btn{align-self:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.gd21-progress span{transition:none!important}}
