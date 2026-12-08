@@ -1233,7 +1233,7 @@ async function startApp() {
 startApp();
 </script>
   <footer style="text-align:center;padding:18px;color:#8293a8;font-size:11px;opacity:.7">
-  Gollab-D · Versión 1.8
+  Gollab-D · Versión 1.9
 </footer>
   
 <style>
@@ -2689,11 +2689,15 @@ async function refreshDmSafetyControls(){
  if(form)form.querySelectorAll("input,button").forEach(el=>el.disabled=true);
  if(blockBtn)blockBtn.disabled=true;
  if(reportBtn)reportBtn.disabled=true;
- const {data,error}=await db.from("user_blocks").select("blocker_id,blocked_id")
-  .or("and(blocker_id.eq."+currentUser.id+",blocked_id.eq."+activeDmUser+"),and(blocker_id.eq."+activeDmUser+",blocked_id.eq."+currentUser.id+")");
- if(error){if(status)status.textContent="No se pudo verificar el estado del contacto.";return;}
- activeDmBlocked=!!(data&&data.length);
- const iBlocked=(data||[]).some(x=>x.blocker_id===currentUser.id);
+ const [mineResult,theirsResult]=await Promise.all([
+  db.from("user_blocks").select("blocker_id,blocked_id").eq("blocker_id",currentUser.id).eq("blocked_id",activeDmUser).maybeSingle(),
+  db.from("user_blocks").select("blocker_id,blocked_id").eq("blocker_id",activeDmUser).eq("blocked_id",currentUser.id).maybeSingle()
+ ]);
+ const error=mineResult.error||theirsResult.error;
+ if(error){if(status)status.textContent="No se pudo verificar el bloqueo ("+error.message+"). Revisa que hayas ejecutado la migración de seguridad en Supabase.";return;}
+ const mine=mineResult.data,theirs=theirsResult.data;
+ activeDmBlocked=!!(mine||theirs);
+ const iBlocked=!!mine;
  if(status)status.textContent=activeDmBlocked?(iBlocked?"Has bloqueado a este contacto.":"Este contacto te ha bloqueado."):"";
  if(form){form.querySelectorAll("input,button").forEach(el=>el.disabled=activeDmBlocked);}
  if(blockBtn){blockBtn.textContent=iBlocked?"Desbloquear":(activeDmBlocked?"Te bloqueó":"Bloquear");blockBtn.disabled=activeDmBlocked&&!iBlocked;}
@@ -2796,24 +2800,51 @@ window.go=function(page){
  if(page==="messages"){if(!$("gdNotifContent"))dmPageShell();else showNotificationTab("all");}
  if(page==="creators")window.loadCreators();
 };
+const gdCreatorRoleTabs=[
+ {key:"all",label:"Todos"},{key:"Decorator",label:"Decoradores"},{key:"Verifier",label:"Verificadores"},
+ {key:"Layouter",label:"Layouters"},{key:"Effects",label:"Efectos"},{key:"Triggers",label:"Triggers"},
+ {key:"Tester",label:"Testers"},{key:"Artist",label:"Artistas"},{key:"Musician",label:"Músicos"},
+ {key:"Creator",label:"Creadores"}
+];
+let gdCreatorRoleFilter="all";
 window.loadCreators=async function(){
  const container=$("creatorList");if(!container)return;
  if(!db){container.textContent="Conecta con Gollab-D para descubrir creadores.";return;}
  container.innerHTML='<div class="empty">Cargando creadores...</div>';
  try{
-  const {data,error}=await db.from("profiles").select("id,username,gd_username,bio,created_at,avatar_path,roles").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await db.from("profiles").select("id,username,gd_username,bio,created_at,avatar_path,roles").order("created_at",{ascending:false}).limit(150);
   if(error)throw error;
   creatorCacheSocial=data||[];
-  const query=($("creatorFilter")?.value||"").trim().toLowerCase();
-  const people=creatorCacheSocial.filter(p=>[p.username,p.gd_username,p.bio,...(p.roles||[])].join(" ").toLowerCase().includes(query));
-  container.innerHTML=people.length?'<div class="creator-grid">'+people.map(p=>'<article class="card creator-card">'+(p.avatar_path?'<img class="gd13-avatar" src="'+esc(publicUrl(p.avatar_path))+'" alt="Avatar">':'<div class="avatar">'+esc((p.username||"?").slice(0,1).toUpperCase())+'</div>')+'<div class="creator-meta"><h3>'+esc(p.username||"Creador")+'</h3><span class="muted">GD: '+esc(p.gd_username||"No vinculado")+'</span><p>'+esc(p.bio||"Sin biografía.")+'</p><div class="gd-role-list">'+(p.roles||[]).map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><div class="creator-actions"><button class="btn secondary" data-public-profile="'+esc(p.id)+'">Ver perfil</button>'+(p.id!==currentUser?.id?'<button class="btn" data-message-user="'+esc(p.id)+'" data-message-name="'+esc(p.username||"Creador")+'">Mensaje</button>':'')+'</div></div></article>').join("")+'</div>':'<div class="empty-state">No encontramos creadores.</div>';
+  renderGdCreatorDirectory();
  }catch(error){container.innerHTML='<div class="empty-state">No se pudieron cargar los creadores: '+esc(error.message)+'</div>';}
 };
+function renderGdCreatorDirectory(){
+ const container=$("creatorList");if(!container)return;
+ const query=($("creatorFilter")?.value||"").trim().toLowerCase();
+ const filtered=creatorCacheSocial.filter(p=>{
+  const roles=Array.isArray(p.roles)?p.roles:[];
+  const roleMatch=gdCreatorRoleFilter==="all"||roles.includes(gdCreatorRoleFilter);
+  const textMatch=[p.username,p.gd_username,p.bio,...roles].join(" ").toLowerCase().includes(query);
+  return roleMatch&&textMatch;
+ });
+ const tabs='<div class="gd-creator-tabs" role="tablist" aria-label="Especialidades de creadores">'+gdCreatorRoleTabs.map(t=>'<button type="button" role="tab" aria-selected="'+(gdCreatorRoleFilter===t.key)+'" class="'+(gdCreatorRoleFilter===t.key?'active':'')+'" data-creator-role="'+t.key+'">'+t.label+'</button>').join("")+'</div>';
+ const count='<p class="gd-count-line">'+filtered.length+' '+(filtered.length===1?'creador':'creadores')+(gdCreatorRoleFilter==="all"?' en la comunidad':' en '+(gdCreatorRoleTabs.find(t=>t.key===gdCreatorRoleFilter)?.label||'esta especialidad'))+'</p>';
+ const cards=filtered.map(p=>{
+  const roleLabels=(p.roles||[]).map(r=>roles.find(x=>x[0]===r)?.[1]||r);
+  return '<article class="card creator-card">'+(p.avatar_path?'<img class="gd13-avatar" src="'+esc(publicUrl(p.avatar_path))+'" alt="Avatar">':'<div class="avatar">'+esc((p.username||"?").slice(0,1).toUpperCase())+'</div>')+'<div class="creator-meta"><h3>'+esc(p.username||"Creador")+'</h3><span class="muted">GD: '+esc(p.gd_username||"No vinculado")+'</span><p>'+esc(p.bio||"Sin biografía.")+'</p><div class="gd-role-list">'+roleLabels.map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><div class="creator-actions"><button class="btn secondary" data-public-profile="'+esc(p.id)+'">Ver perfil</button>'+(p.id!==currentUser?.id?'<button class="btn" data-message-user="'+esc(p.id)+'" data-message-name="'+esc(p.username||"Creador")+'">Mensaje</button>':'')+'</div></div></article>';
+ }).join("");
+ container.innerHTML=tabs+count+(filtered.length?'<div class="creator-grid">'+cards+'</div>':'<div class="empty-state">No hay creadores en esta especialidad todavía.</div>');
+}
+$("creatorList")?.addEventListener("click",event=>{
+ const tab=event.target.closest("[data-creator-role]");
+ if(tab){gdCreatorRoleFilter=tab.dataset.creatorRole;renderGdCreatorDirectory();}
+});
 $("creatorList")?.addEventListener("click",event=>{
  const profile=event.target.closest("[data-public-profile]"),message=event.target.closest("[data-message-user]");
  if(message)window.gdStartMessage(message.dataset.messageUser,message.dataset.messageName);
  if(profile)window.gdShowPublicProfile(profile.dataset.publicProfile);
 });
+$("creatorFilter")?.addEventListener("input",renderGdCreatorDirectory);
 $("gdDetailBody")?.addEventListener("click",event=>{const button=event.target.closest("[data-profile-message]");if(button)window.gdStartMessage(button.dataset.profileMessage,button.dataset.profileName);});
 window.gdShowPublicProfile=async function(id){
  try{
@@ -2908,6 +2939,22 @@ if(db&&$("projectList"))window.loadProjects();
 .gd-dm-chat{padding:14px}
 @media(max-width:650px){.gd-notification-card{align-items:flex-start;flex-direction:column}.gd-notification-card .btn{align-self:flex-start}}
 @media(prefers-reduced-motion:reduce){.gd-notif-dot{animation:none}}
+</style>
+
+<style id="gollabd-creator-directory-v19">
+.gd-creator-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin:14px 0;scrollbar-width:thin}
+.gd-creator-tabs button{flex:0 0 auto;border:1px solid var(--gd-border);background:var(--gd-panel);color:var(--gd-text);border-radius:999px;padding:9px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.gd-creator-tabs button.active{background:#176e68;border-color:#38b7a8;color:#fff}
+.gd-creator-tabs button:focus-visible{outline:2px solid #38b7a8;outline-offset:2px}
+#creatorList .creator-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:13px}
+#creatorList .creator-card{display:flex;align-items:flex-start;gap:13px;min-width:0}
+#creatorList .creator-meta{min-width:0;flex:1}
+#creatorList .creator-meta h3{margin:2px 0 5px;overflow-wrap:anywhere}
+#creatorList .creator-meta p{overflow-wrap:anywhere}
+#creatorList .gd-role-list{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+#creatorList .creator-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.gd-light-theme .gd-creator-tabs button{background:#fff;color:#263b55;border-color:#cbd8e6}
+.gd-light-theme .gd-creator-tabs button.active{background:#176e68;color:#fff;border-color:#38b7a8}
 </style>
 </body>
 </html>
