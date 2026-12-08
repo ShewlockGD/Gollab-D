@@ -79,16 +79,16 @@ CREATE TRIGGER gd_friend_request_accepted AFTER UPDATE OF status ON public.gd_fr
 
 CREATE OR REPLACE FUNCTION public.gd_notify_friend_request()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public
-AS $
+AS $$
 BEGIN
  INSERT INTO public.notifications(recipient_id,actor_id,type,preview)
  VALUES(NEW.receiver_id,NEW.sender_id,'friend_request','Te envió una solicitud de amistad');
  RETURN NEW;
 END;
-$;
+$$;
 CREATE OR REPLACE FUNCTION public.gd_notify_friend_accept()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public
-AS $
+AS $$
 BEGIN
  IF NEW.status='accepted' AND OLD.status='pending' THEN
   INSERT INTO public.notifications(recipient_id,actor_id,type,preview)
@@ -96,7 +96,7 @@ BEGIN
  END IF;
  RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS gd_friend_request_notification ON public.gd_friend_requests;
 CREATE TRIGGER gd_friend_request_notification AFTER INSERT ON public.gd_friend_requests
  FOR EACH ROW EXECUTE FUNCTION public.gd_notify_friend_request();
