@@ -438,11 +438,11 @@ function bind(){
   const b=e.target.closest("[data-gd21-unsave]");if(!b)return;
   const {error}=await db.from("gd_saved_posts").delete().eq("user_id",uid()).eq("post_id",b.dataset.gd21Unsave);if(error)toast(rpcError(error),true);else loadCollections();
  });
- $("gd21Inventory")?.addEventListener("click",async e=>{
+ ["gd21Inventory","gd21ShopInventory"].forEach(id=>$(id)?.addEventListener("click",async e=>{
   const b=e.target.closest("[data-gd21-equip]");if(!b||!signedIn())return;
   const {error}=await db.rpc("gd_equip_item",{p_item_id:b.dataset.gd21Equip});
   if(error){toast(rpcError(error),true);return;}toast("Objeto equipado.");await loadInventory();
- });
+ }));
  $("gd21ShopItems")?.addEventListener("click",async e=>{
   const b=e.target.closest("[data-gd21-buy]");if(!b||!signedIn())return;
   b.disabled=true;const {data,error}=await db.rpc("gd_purchase_item",{p_item_id:b.dataset.gd21Buy});
