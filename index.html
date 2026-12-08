@@ -2851,7 +2851,8 @@ async function loadDmThread(){
    if(a.media_type==="audio")return '<div class="gd-dm-attachment"><audio controls preload="none" src="'+url+'"></audio><small>'+name+'</small></div>';
    return '<a class="gd-dm-file" href="'+url+'" target="_blank" rel="noopener">▤ '+name+' · Descargar</a>';
   }).join("");
-  return '<div class="gd-dm-bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+(m.content?'<div dir="auto">'+esc(m.content)+'</div>':'')+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+'</small></div>';
+  const mine=m.sender_id===currentUser.id,removed=!!m.deleted_at;
+  return '<div class="gd-dm-bubble '+(mine?"mine":"")+'">'+(removed?'<div class="gd-dm-deleted">Mensaje eliminado</div>':(m.content?'<div dir="auto">'+esc(m.content)+'</div>':''))+(m.edited_at&&!removed?'<small>editado · ':'<small>')+esc(new Date(m.created_at).toLocaleString("es-MX"))+(mine?' · '+(m.read_at?"Leído":"Enviado"):'')+'</small></div>';
  }).join("")||'<p class="muted">Inicia la conversación.</p>';
  box.scrollTop=box.scrollHeight;
  dmThreadRenderSignature=renderSignature;
