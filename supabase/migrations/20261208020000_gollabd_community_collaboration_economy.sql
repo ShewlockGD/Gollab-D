@@ -626,11 +626,14 @@ CREATE OR REPLACE FUNCTION public.gd_protect_group_ownership()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $
 BEGIN
-  IF TG_TABLE_NAME='gd_groups' AND NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
-    RAISE EXCEPTION 'La propiedad del grupo no se puede cambiar desde esta acción.';
-  END IF;
-  IF TG_TABLE_NAME='gd_group_members' AND (OLD.role='owner' OR NEW.role='owner') THEN
-    RAISE EXCEPTION 'El rol de propietario está protegido.';
+  IF TG_TABLE_NAME='gd_groups' THEN
+    IF NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
+      RAISE EXCEPTION 'La propiedad del grupo no se puede cambiar desde esta acción.';
+    END IF;
+  ELSIF TG_TABLE_NAME='gd_group_members' THEN
+    IF OLD.role='owner' OR NEW.role='owner' THEN
+      RAISE EXCEPTION 'El rol de propietario está protegido.';
+    END IF;
   END IF;
   RETURN NEW;
 END;
