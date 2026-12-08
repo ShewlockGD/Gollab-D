@@ -50,3 +50,9 @@
  #gdTutorial .gd23-footer .gd23-btn{padding:9px 7px;font-size:11px}
  #gdTutorial .gd23-close{position:fixed;right:12px;top:12px}
 }
+
+.gd23-header-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.gd23-header-actions button{white-space:nowrap}
+.gd23-sidebar-tutorial{width:100%;margin:16px 0 5px;padding:12px 13px;text-align:left;border:1px solid #5de8d544;border-radius:11px;background:linear-gradient(100deg,#5de8d51b,#7aaaff12);color:#83f1dd;font-size:11px;font-weight:850;cursor:pointer}
+.gd23-sidebar-tutorial:hover{background:#5de8d52b;border-color:#6cebd9aa}
+@media(max-width:600px){.gd23-header-actions{gap:5px}.gd23-header-actions button{font-size:10px;padding:8px 9px}.topbar .search{min-width:80px}}
