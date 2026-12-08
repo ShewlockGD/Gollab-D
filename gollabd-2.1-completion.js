@@ -381,6 +381,14 @@ function onAuth(){
  if($("rewards")?.classList.contains("active"))loadRewards();
  if($("library")?.classList.contains("active"))loadLibrary();
 }
+window.gd21OpenGroup=openGroup;
+window.gd21OpenProjectApplications=async function(projectId){
+ if(!projectId||!signedIn())return;
+ const {data,error}=await db.from("projects").select("id,title").eq("id",projectId).maybeSingle();
+ if(error||!data){toast("No se pudo abrir la solicitud del proyecto.",true);return;}
+ window.gdOpenDetail(data.title,"<p>Solicitudes de colaboración recibidas para este proyecto.</p>");
+ await showApplications(projectId);
+};
 function installWrappers(){
  const originalGo=window.go;
  if(typeof originalGo==="function")window.go=function(page){
