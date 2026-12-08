@@ -42,9 +42,9 @@ wallet_updates AS (
   SELECT user_id,orbs,xp,GREATEST(1,FLOOR(xp/100.0)::integer+1),now()
   FROM totals
   ON CONFLICT(user_id) DO UPDATE SET
-    balance=public.gd_wallets.balance+EXCLUDED.balance,
-    experience=public.gd_wallets.experience+EXCLUDED.experience,
-    level=GREATEST(1,FLOOR((public.gd_wallets.experience+EXCLUDED.experience)/100.0)::integer+1),
+    balance=gd_wallets.balance+EXCLUDED.balance,
+    experience=gd_wallets.experience+EXCLUDED.experience,
+    level=GREATEST(1,FLOOR((gd_wallets.experience+EXCLUDED.experience)/100.0)::integer+1),
     updated_at=now()
   RETURNING user_id
 ),
