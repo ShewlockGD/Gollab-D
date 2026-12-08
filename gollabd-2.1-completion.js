@@ -402,7 +402,7 @@ function bind(){
   if(send){const {error}=await db.from("gd_friend_requests").insert({sender_id:uid(),receiver_id:send.dataset.gd21FriendSend});if(error)toast(rpcError(error),true);else{toast("Solicitud de amistad enviada.");searchFriend();}}
   if(accept){const {error}=await db.from("gd_friend_requests").update({status:"accepted",responded_at:new Date().toISOString()}).eq("id",accept.dataset.gd21FriendAccept).eq("receiver_id",uid());if(error)toast(rpcError(error),true);else{toast("¡Ahora son amistades!");loadFriends();}}
   if(reject){const {error}=await db.from("gd_friend_requests").update({status:"rejected",responded_at:new Date().toISOString()}).eq("id",reject.dataset.gd21FriendReject).eq("receiver_id",uid());if(error)toast(rpcError(error),true);else loadFriends();}
-  if(message){window.go?.("messages");toast("Abre la conversación con "+(message.closest(".gd21-card")?.querySelector("h3")?.textContent||"tu amistad")+" desde Mensajes.");}
+  if(message){const username=message.closest(".gd21-card")?.querySelector("h3")?.textContent||"Amistad";window.go?.("messages");window.gdStartMessage?.(message.dataset.gd21FriendMessage,username);}
  });
  $("gdDetailBody")?.addEventListener("submit",async e=>{
   if(e.target.id==="gd21ProjectApplyForm"){e.preventDefault();const projectId=e.target.dataset.projectId,message=$("gd21ProjectApplyMessage").value.trim();const {error}=await db.from("gd_project_applications").insert({project_id:projectId,applicant_id:uid(),message:message.slice(0,1200),roles:[]});if(error){toast(error.code==="23505"?"Ya enviaste una solicitud para este proyecto.":rpcError(error),true);return;}window.gdCloseDetail?.();toast("Solicitud enviada al creador del proyecto.");}
