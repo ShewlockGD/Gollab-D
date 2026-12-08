@@ -151,7 +151,7 @@ SELECT
  END,
  CASE WHEN v>=9 THEN 'legendary' WHEN v>=7 THEN 'epic' WHEN v>=4 THEN 'rare' ELSE 'common' END,
  (c.cat_rank*1000)+(m.motif_rank*10)+v
-FROM categories c CROSS JOIN motifs m CROSS JOIN generate_series(1,10) v CROSS JOIN palette
+FROM categories c CROSS JOIN motifs m CROSS JOIN generate_series(1,10) AS editions(v) CROSS JOIN palette
 ON CONFLICT(id) DO NOTHING;
 
 -- Dificultad y categorías para las 1,000 misiones.
@@ -175,9 +175,9 @@ difficulty AS (
  SELECT n,CASE n WHEN 1 THEN 'Inicial' WHEN 2 THEN 'Fácil' WHEN 3 THEN 'Normal'
  WHEN 4 THEN 'Intermedia' WHEN 5 THEN 'Avanzada' WHEN 6 THEN 'Difícil'
  WHEN 7 THEN 'Experta' WHEN 8 THEN 'Élite' WHEN 9 THEN 'Maestra' ELSE 'Extrema' END AS label
- FROM generate_series(1,10) n
+ FROM generate_series(1,10) AS levels(n)
 ),
-variants AS (SELECT n FROM generate_series(1,20) n)
+variants AS (SELECT n FROM generate_series(1,20) AS variants(n))
 INSERT INTO public.gd_missions(id,name,description,event_type,target_count,frequency,xp_reward,orb_reward,is_active,category,difficulty,difficulty_label,sort_order)
 SELECT
  'mission-'||e.event_type||'-'||d.n||'-'||v.n,
