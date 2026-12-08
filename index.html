@@ -2441,6 +2441,19 @@ if(db){window.loadFeed();}
 .gd-project-upload input{margin-top:8px}
 @media(max-width:650px){.gd-dm-layout{grid-template-columns:1fr}.gd-dm-list{max-height:180px}.gd-dm-thread{max-height:45vh}}
 </style>
+<style id="gollabd-creators-dual-view">
+.gd-creator-view-tabs{display:flex;gap:8px;margin:14px 0 12px;border-bottom:1px solid var(--gd-border);padding-bottom:10px}
+.gd-creator-view-tabs button{border:1px solid var(--gd-border);border-radius:10px;padding:9px 18px;background:var(--gd-card);color:var(--gd-text);font-weight:700;cursor:pointer}
+.gd-creator-view-tabs button.active{background:var(--gd-cyan);color:#06202a;border-color:var(--gd-cyan)}
+.gd-creator-post-list{display:grid;gap:14px;margin-top:12px}
+.gd-creator-post{min-width:0;overflow:hidden}
+.gd-creator-post-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:12px 0}
+.gd-creator-post-media{display:block;min-width:0}
+.gd-creator-post-gallery img,.gd-creator-post-gallery video{width:100%;max-height:300px;object-fit:contain;border-radius:10px;background:#07111e}
+.gd-creator-post-audio{display:grid;gap:6px;padding:10px;background:var(--gd-panel);border-radius:10px}
+.gd-creator-post-audio audio{width:100%;max-width:100%}
+@media(max-width:520px){.gd-creator-view-tabs button{flex:1}.gd-creator-post-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 <script id="gollabd-core-social">
 (function(){
 "use strict";
@@ -2618,8 +2631,19 @@ async function showNotificationTab(type){
   $("gdDmReport").addEventListener("click",reportActiveDm);
   $("gdDmPickFiles").addEventListener("click",()=> $("gdDmFiles").click());
   $("gdDmFiles").addEventListener("change",()=>{const files=Array.from($("gdDmFiles").files||[]),status=$("gdDmFileStatus");if(files.length>10||files.some(f=>f.size>50*1024*1024)){toast("Máximo 10 archivos de hasta 50 MB cada uno.",true);$("gdDmFiles").value="";if(status)status.textContent="Sin archivos adjuntos";return;}if(status)status.textContent=files.length?files.length+" archivo(s): "+files.map(f=>f.name).join(", "):"Sin archivos adjuntos";});
-  await loadDmList();return;
+  await loadDmList();
+  if(dmRefreshTimer){clearInterval(dmRefreshTimer);dmRefreshTimer=null;}
+  let dmPollBusy=false;
+  dmRefreshTimer=setInterval(async()=>{
+   if(dmPollBusy||activeNotificationTab!=="messages"||!$("gdDmList"))return;
+   dmPollBusy=true;
+   try{if(activeDmUser)await loadDmThread();await loadDmList();}
+   catch(error){console.warn("No se pudo actualizar el chat automáticamente:",error.message);}
+   finally{dmPollBusy=false;}
+  },2500);
+  return;
  }
+ if(dmRefreshTimer){clearInterval(dmRefreshTimer);dmRefreshTimer=null;}
  await loadNotificationItems(type);
 }
 window.loadNotificationBadge=async function(){
@@ -2798,6 +2822,7 @@ window.gdStartMessage=async function(userId,username){
 window.go=function(page){
  originalGo(page);
  if(page==="messages"){if(!$("gdNotifContent"))dmPageShell();else showNotificationTab("all");}
+ if(page!=="messages"&&dmRefreshTimer){clearInterval(dmRefreshTimer);dmRefreshTimer=null;}
  if(page==="creators")window.loadCreators();
 };
 const gdCreatorRoleTabs=[
@@ -2818,34 +2843,84 @@ window.loadCreators=async function(){
   renderGdCreatorDirectory();
  }catch(error){container.innerHTML='<div class="empty-state">No se pudieron cargar los creadores: '+esc(error.message)+'</div>';}
 };
+let gdCreatorView="people";
+let creatorPublicationCache=[];
+function creatorViewHeader(){
+ const views='<div class="gd-creator-view-tabs" role="tablist" aria-label="Tipo de contenido"><button type="button" role="tab" aria-selected="'+(gdCreatorView==="people")+'" class="'+(gdCreatorView==="people"?"active":"")+'" data-creator-view="people">Personas</button><button type="button" role="tab" aria-selected="'+(gdCreatorView==="posts")+'" class="'+(gdCreatorView==="posts"?"active":"")+'" data-creator-view="posts">Publicaciones</button></div>';
+ const roles='<div class="gd-creator-tabs" role="tablist" aria-label="Especialidades de creadores">'+gdCreatorRoleTabs.map(t=>'<button type="button" role="tab" aria-selected="'+(gdCreatorRoleFilter===t.key)+'" class="'+(gdCreatorRoleFilter===t.key?'active':'')+'" data-creator-role="'+t.key+'">'+t.label+'</button>').join("")+'</div>';
+ return views+roles;
+}
+function creatorSearch(){return ($("creatorFilter")?.value||"").trim().toLowerCase();}
 function renderGdCreatorDirectory(){
  const container=$("creatorList");if(!container)return;
- const query=($("creatorFilter")?.value||"").trim().toLowerCase();
+ const query=creatorSearch();
  const filtered=creatorCacheSocial.filter(p=>{
-  const roles=Array.isArray(p.roles)?p.roles:[];
-  const roleMatch=gdCreatorRoleFilter==="all"||roles.includes(gdCreatorRoleFilter);
-  const textMatch=[p.username,p.gd_username,p.bio,...roles].join(" ").toLowerCase().includes(query);
+  const personRoles=Array.isArray(p.roles)?p.roles:[];
+  const roleMatch=gdCreatorRoleFilter==="all"||personRoles.includes(gdCreatorRoleFilter);
+  const textMatch=[p.username,p.gd_username,p.bio,...personRoles].join(" ").toLowerCase().includes(query);
   return roleMatch&&textMatch;
  });
- const tabs='<div class="gd-creator-tabs" role="tablist" aria-label="Especialidades de creadores">'+gdCreatorRoleTabs.map(t=>'<button type="button" role="tab" aria-selected="'+(gdCreatorRoleFilter===t.key)+'" class="'+(gdCreatorRoleFilter===t.key?'active':'')+'" data-creator-role="'+t.key+'">'+t.label+'</button>').join("")+'</div>';
- const count='<p class="gd-count-line">'+filtered.length+' '+(filtered.length===1?'creador':'creadores')+(gdCreatorRoleFilter==="all"?' en la comunidad':' en '+(gdCreatorRoleTabs.find(t=>t.key===gdCreatorRoleFilter)?.label||'esta especialidad'))+'</p>';
+ const count='<p class="gd-count-line">'+filtered.length+' '+(filtered.length===1?'persona encontrada':'personas encontradas')+'</p>';
+ const labels={Decorator:"Decorador",Verifier:"Verificador",Layouter:"Layouter",Effects:"Efectos",Triggers:"Triggers",Tester:"Tester",Artist:"Artista",Musician:"Músico",Creator:"Creador de niveles"};
  const cards=filtered.map(p=>{
-  const gdCreatorRoleLabels={Decorator:"Decorador",Verifier:"Verificador",Layouter:"Layouter",Effects:"Efectos",Triggers:"Triggers",Tester:"Tester",Artist:"Artista",Musician:"Músico",Creator:"Creador de niveles"};
-  const roleLabels=(Array.isArray(p.roles)?p.roles:[]).map(r=>gdCreatorRoleLabels[r]||r);
+  const roleLabels=(Array.isArray(p.roles)?p.roles:[]).map(r=>labels[r]||r);
   return '<article class="card creator-card">'+(p.avatar_path?'<img class="gd13-avatar" src="'+esc(publicUrl(p.avatar_path))+'" alt="Avatar">':'<div class="avatar">'+esc((p.username||"?").slice(0,1).toUpperCase())+'</div>')+'<div class="creator-meta"><h3>'+esc(p.username||"Creador")+'</h3><span class="muted">GD: '+esc(p.gd_username||"No vinculado")+'</span><p>'+esc(p.bio||"Sin biografía.")+'</p><div class="gd-role-list">'+roleLabels.map(r=>'<span class="gd-role">'+esc(r)+'</span>').join("")+'</div><div class="creator-actions"><button class="btn secondary" data-public-profile="'+esc(p.id)+'">Ver perfil</button>'+(p.id!==currentUser?.id?'<button class="btn" data-message-user="'+esc(p.id)+'" data-message-name="'+esc(p.username||"Creador")+'">Mensaje</button>':'')+'</div></div></article>';
  }).join("");
- container.innerHTML=tabs+count+(filtered.length?'<div class="creator-grid">'+cards+'</div>':'<div class="empty-state">No hay creadores en esta especialidad todavía.</div>');
+ container.innerHTML=creatorViewHeader()+count+(filtered.length?'<div class="creator-grid">'+cards+'</div>':'<div class="empty-state">No encontramos personas con esos filtros.</div>');
 }
+function renderCreatorPublicationCards(){
+ const container=$("creatorList");if(!container)return;
+ const query=creatorSearch();
+ const filtered=creatorPublicationCache.filter(post=>{
+  const author=post.author||{},authorRoles=Array.isArray(author.roles)?author.roles:[];
+  const roleMatch=gdCreatorRoleFilter==="all"||authorRoles.includes(gdCreatorRoleFilter)||post.category===gdCreatorRoleFilter;
+  const textMatch=[post.content,post.category,author.username,author.gd_username].join(" ").toLowerCase().includes(query);
+  return roleMatch&&textMatch;
+ });
+ const cards=filtered.map(post=>{
+  const author=post.author||{},media=(post.attachments||[]).map(item=>{
+   const url=esc(publicUrl(item.object_path)),name=esc(item.file_name||"Archivo");
+   if(item.media_type==="image")return '<a class="gd-creator-post-media" href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" src="'+url+'" alt="'+name+'"></a>';
+   if(item.media_type==="video")return '<video class="gd-creator-post-media" controls preload="metadata" src="'+url+'"></video>';
+   if(item.media_type==="audio")return '<div class="gd-creator-post-audio"><strong>'+name+'</strong><audio controls preload="none" src="'+url+'"></audio></div>';
+   return '<a class="gd-dm-file" href="'+url+'" target="_blank" rel="noopener" download="'+name+'">▤ '+name+' · Descargar</a>';
+  }).join("");
+  return '<article class="card gd-creator-post"><div class="posthead">'+(author.avatar_path?'<img class="gd13-avatar" src="'+esc(publicUrl(author.avatar_path))+'" alt="Avatar">':'<div class="avatar">'+esc((author.username||"?").slice(0,1).toUpperCase())+'</div>')+'<div><strong>'+esc(author.username||"Creador")+'</strong><br><small class="muted">'+esc(new Date(post.created_at).toLocaleString("es-MX"))+'</small></div></div>'+(post.content?'<p class="gd13-post-copy">'+esc(post.content)+'</p>':'')+(media?'<div class="gd-creator-post-gallery">'+media+'</div>':'')+'<span class="tag">'+esc(post.category||"Comunidad")+'</span></article>';
+ }).join("");
+ const count='<p class="gd-count-line">'+filtered.length+' '+(filtered.length===1?'publicación':'publicaciones')+' encontradas</p>';
+ container.innerHTML=creatorViewHeader()+count+(filtered.length?'<div class="gd-creator-post-list">'+cards+'</div>':'<div class="empty-state">No hay publicaciones que coincidan con esta especialidad y búsqueda.</div>');
+}
+async function loadCreatorPublications(){
+ const container=$("creatorList");if(!container)return;
+ container.innerHTML=creatorViewHeader()+'<div class="empty">Cargando publicaciones...</div>';
+ try{
+  const {data:posts,error}=await db.from("posts").select("id,author_id,content,category,created_at").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  const authorIds=[...new Set((posts||[]).map(p=>p.author_id).filter(Boolean))];
+  const people=authorIds.length?await db.from("profiles").select("id,username,gd_username,avatar_path,roles").in("id",authorIds):{data:[],error:null};
+  if(people.error)throw people.error;
+  const byId={};(people.data||[]).forEach(p=>byId[p.id]=p);
+  const postIds=(posts||[]).map(p=>p.id);
+  const media=postIds.length?await db.from("post_media").select("id,post_id,object_path,file_name,media_type,position").in("post_id",postIds).order("position",{ascending:true}):{data:[],error:null};
+  if(media.error)throw media.error;
+  const byPost={};(media.data||[]).forEach(item=>(byPost[item.post_id]||(byPost[item.post_id]=[])).push(item));
+  creatorPublicationCache=(posts||[]).map(post=>({...post,author:byId[post.author_id]||{},attachments:byPost[post.id]||[]}));
+  renderCreatorPublicationCards();
+ }catch(error){container.innerHTML=creatorViewHeader()+'<div class="empty-state">No se pudieron cargar las publicaciones: '+esc(error.message||"Error")+'</div>';}
+}
+function renderCurrentCreatorView(){if(gdCreatorView==="people")renderGdCreatorDirectory();else renderCreatorPublicationCards();}
 $("creatorList")?.addEventListener("click",event=>{
- const tab=event.target.closest("[data-creator-role]");
- if(tab){gdCreatorRoleFilter=tab.dataset.creatorRole;renderGdCreatorDirectory();}
+ const view=event.target.closest("[data-creator-view]");
+ if(view){gdCreatorView=view.dataset.creatorView;if(gdCreatorView==="people")renderGdCreatorDirectory();else loadCreatorPublications();return;}
+ const role=event.target.closest("[data-creator-role]");
+ if(role){gdCreatorRoleFilter=role.dataset.creatorRole;if(gdCreatorView==="people")renderGdCreatorDirectory();else renderCreatorPublicationCards();}
 });
 $("creatorList")?.addEventListener("click",event=>{
  const profile=event.target.closest("[data-public-profile]"),message=event.target.closest("[data-message-user]");
  if(message)window.gdStartMessage(message.dataset.messageUser,message.dataset.messageName);
  if(profile)window.gdShowPublicProfile(profile.dataset.publicProfile);
 });
-$("creatorFilter")?.addEventListener("input",renderGdCreatorDirectory);
+$("creatorFilter")?.addEventListener("input",renderCurrentCreatorView);
 $("gdDetailBody")?.addEventListener("click",event=>{const button=event.target.closest("[data-profile-message]");if(button)window.gdStartMessage(button.dataset.profileMessage,button.dataset.profileName);});
 window.gdShowPublicProfile=async function(id){
  try{
