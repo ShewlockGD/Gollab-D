@@ -157,6 +157,12 @@ async function openCollection(id){
  ]);
  host.innerHTML=[...(posts.data||[]).map(p=>'<p>Publicación: '+esc((p.content||"Publicación con archivos").slice(0,150))+'</p>'),...(projects.data||[]).map(p=>'<p>Proyecto: '+esc(p.title)+'</p>')].join("")||empty("No hay elementos disponibles.");
 }
+function applyEquippedCosmetics(items){
+ const find=category=>items.find(x=>x.category===category)?.id||"";
+ const theme=find("theme"),frame=find("frame"),effect=find("effect"),decoration=find("decoration");
+ document.body.dataset.gd21Theme=theme;document.body.dataset.gd21Frame=frame;
+ document.body.dataset.gd21Effect=effect;document.body.dataset.gd21Decoration=decoration;
+}
 async function loadInventory(){
  const box=$("gd21Inventory");if(!box||!signedIn())return;
  const {data,error}=await db.from("gd_user_inventory").select("id,item_id,equipped,acquired_at").eq("user_id",uid()).order("acquired_at",{ascending:false});
@@ -164,6 +170,8 @@ async function loadInventory(){
  const ids=(data||[]).map(x=>x.item_id);
  const catalog=ids.length?await db.from("gd_catalog_items").select("id,name,description,category").in("id",ids):{data:[],error:null};
  const items={};(catalog.data||[]).forEach(x=>items[x.id]=x);
+ const equipped=(data||[]).filter(x=>x.equipped).map(x=>items[x.item_id]).filter(Boolean);
+ applyEquippedCosmetics(equipped);
  box.innerHTML=data?.length?data.map(x=>'<article class="card gd21-card"><span class="gd21-pill">'+esc(items[x.item_id]?.category||"Objeto")+'</span><h3>'+esc(items[x.item_id]?.name||x.item_id)+'</h3><p class="gd21-muted">'+esc(items[x.item_id]?.description||"")+'</p><div class="gd21-actions"><button class="btn secondary" data-gd21-equip="'+esc(x.item_id)+'" '+(x.equipped?"disabled":"")+'>'+(x.equipped?"Equipado":"Equipar")+'</button></div></article>').join(""):empty("Tu inventario está vacío. Puedes conseguir objetos en la tienda.");
 }
 async function loadShop(){
@@ -389,6 +397,18 @@ function installWrappers(){
   const result=await originalPost(id);
   await addSaveButton(id);
   return result;
+ };
+ const originalProfile=window.loadProfile;
+ if(typeof originalProfile==="function")window.loadProfile=async function(){
+  const result=await originalProfile();
+  if(!uid()||!$("profileContent"))return result;
+  const [followers,following]=await Promise.all([
+   db.from("gd_follows").select("follower_id",{count:"exact",head:true}).eq("followed_id",uid()),
+   db.from("gd_follows").select("followed_id",{count:"exact",head:true}).eq("follower_id",uid())
+  ]);
+  const stats=document.createElement("div");stats.className="gd21-metric";
+  stats.innerHTML='<div class="card"><strong>'+(followers.count||0)+'</strong><span class="gd21-muted">Seguidores</span></div><div class="card"><strong>'+(following.count||0)+'</strong><span class="gd21-muted">Siguiendo</span></div>';
+  $("profileContent").prepend(stats);return result;
  };
  const originalCreator=window.gdShowCreator;
  if(typeof originalCreator==="function")window.gdShowCreator=async function(id){
