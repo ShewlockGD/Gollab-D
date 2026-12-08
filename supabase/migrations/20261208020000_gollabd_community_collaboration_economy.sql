@@ -654,6 +654,7 @@ ALTER TABLE public.direct_messages ADD COLUMN IF NOT EXISTS read_at timestamptz;
 DROP POLICY IF EXISTS direct_messages_mark_read ON public.direct_messages;
 CREATE POLICY direct_messages_mark_read ON public.direct_messages FOR UPDATE TO authenticated
 USING (receiver_id=auth.uid()) WITH CHECK (receiver_id=auth.uid());
+REVOKE UPDATE ON public.direct_messages FROM authenticated;
 GRANT UPDATE (read_at) ON public.direct_messages TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
