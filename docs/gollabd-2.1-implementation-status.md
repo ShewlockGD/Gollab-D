@@ -91,3 +91,12 @@ No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos
 - Se añadió una migración de reparación que garantiza misiones iniciales jugables y corrige la detección del usuario que realiza cada evento para el progreso de misiones.
 - Migración adicional: supabase/migrations/20261208050000_fix_group_invites_and_missions.sql. Debe ejecutarse en Supabase después de las migraciones anteriores.
 - Validación estática: JavaScript parseado correctamente y CSS con llaves balanceadas. No se ha ejecutado una prueba autenticada de compra, reclamación de misiones o invitación de miembros contra el proyecto Supabase remoto.
+
+
+## Renovación 2.2 (8 de diciembre de 2026)
+- Corregido el fallo de misiones: el renderizador intentaba escribir en los controles `gd21MissionCount`, `gd21MissionPrev` y `gd21MissionNext`, que no existían en el HTML dinámico. La excepción detenía también el renderizado posterior de logros. La vista ahora crea esos controles y el renderizador tolera su ausencia.
+- Panel de progreso renovado con explicación de cómo obtener GD Orbs, nivel, XP, saldo, filtros y paginación de misiones.
+- Nueva capa visual 2.2 para inicio, accesos rápidos, pulso de comunidad, tarjetas y recompensas.
+- Compartir publicaciones desde el feed en mensajes privados o grupos, con tarjetas de vista previa en las conversaciones.
+- Requiere ejecutar `supabase/migrations/20261208060000_gollabd_22_shared_posts.sql` una vez para añadir `shared_post_id` a `direct_messages` y `gd_group_messages`.
+- Pendiente de prueba funcional real: ejecutar la migración 2.2, probar compartir en DM y grupo, revisar misiones/logros con una sesión real y confirmar publicación de GitHub Pages. No se declara validación de base de datos ni despliegue hasta que se compruebe en el navegador.
