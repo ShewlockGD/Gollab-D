@@ -77,6 +77,33 @@ DROP TRIGGER IF EXISTS gd_friend_request_accepted ON public.gd_friend_requests;
 CREATE TRIGGER gd_friend_request_accepted AFTER UPDATE OF status ON public.gd_friend_requests
  FOR EACH ROW EXECUTE FUNCTION public.gd_create_friendship_on_accept();
 
+CREATE OR REPLACE FUNCTION public.gd_notify_friend_request()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public
+AS $
+BEGIN
+ INSERT INTO public.notifications(recipient_id,actor_id,type,preview)
+ VALUES(NEW.receiver_id,NEW.sender_id,'friend_request','Te envió una solicitud de amistad');
+ RETURN NEW;
+END;
+$;
+CREATE OR REPLACE FUNCTION public.gd_notify_friend_accept()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public
+AS $
+BEGIN
+ IF NEW.status='accepted' AND OLD.status='pending' THEN
+  INSERT INTO public.notifications(recipient_id,actor_id,type,preview)
+  VALUES(NEW.sender_id,NEW.receiver_id,'friend_accept','Aceptó tu solicitud de amistad');
+ END IF;
+ RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS gd_friend_request_notification ON public.gd_friend_requests;
+CREATE TRIGGER gd_friend_request_notification AFTER INSERT ON public.gd_friend_requests
+ FOR EACH ROW EXECUTE FUNCTION public.gd_notify_friend_request();
+DROP TRIGGER IF EXISTS gd_friend_accept_notification ON public.gd_friend_requests;
+CREATE TRIGGER gd_friend_accept_notification AFTER UPDATE OF status ON public.gd_friend_requests
+ FOR EACH ROW EXECUTE FUNCTION public.gd_notify_friend_accept();
+
 -- No se puede invitar a un usuario arbitrario a un grupo. Debe existir amistad
 -- aceptada o mensajes intercambiados en ambas direcciones.
 CREATE OR REPLACE FUNCTION public.gd_guard_group_member_eligibility()
