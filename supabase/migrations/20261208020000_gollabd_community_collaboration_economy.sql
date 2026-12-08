@@ -397,10 +397,10 @@ BEGIN
     v_period := CASE WHEN v_mission.frequency='daily'
       THEN to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD')
       ELSE to_char(now() AT TIME ZONE 'UTC','IYYY-"W"IW') END;
-    INSERT INTO public.gd_user_mission_progress(user_id,mission_id,period_key,progress)
+    INSERT INTO public.gd_user_mission_progress AS existing(user_id,mission_id,period_key,progress)
     VALUES(v_actor,v_mission.id,v_period,1)
     ON CONFLICT(user_id,mission_id,period_key)
-    DO UPDATE SET progress=LEAST(v_mission.target_count,public.gd_user_mission_progress.progress+1);
+    DO UPDATE SET progress=LEAST(v_mission.target_count,existing.progress+1);
   END LOOP;
   RETURN NEW;
 END;
@@ -619,5 +619,28 @@ $;
 DROP TRIGGER IF EXISTS gd_group_invite_notification ON public.gd_group_members;
 CREATE TRIGGER gd_group_invite_notification AFTER INSERT ON public.gd_group_members
 FOR EACH ROW EXECUTE FUNCTION public.gd_notify_group_invite();
+
+
+-- Evita transferencias de propiedad o creación de propietarios duplicados desde el cliente.
+CREATE OR REPLACE FUNCTION public.gd_protect_group_ownership()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $
+BEGIN
+  IF TG_TABLE_NAME='gd_groups' AND NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
+    RAISE EXCEPTION 'La propiedad del grupo no se puede cambiar desde esta acción.';
+  END IF;
+  IF TG_TABLE_NAME='gd_group_members' AND (OLD.role='owner' OR NEW.role='owner') THEN
+    RAISE EXCEPTION 'El rol de propietario está protegido.';
+  END IF;
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION public.gd_protect_group_ownership() FROM PUBLIC;
+DROP TRIGGER IF EXISTS gd_groups_protect_owner ON public.gd_groups;
+CREATE TRIGGER gd_groups_protect_owner BEFORE UPDATE ON public.gd_groups
+FOR EACH ROW EXECUTE FUNCTION public.gd_protect_group_ownership();
+DROP TRIGGER IF EXISTS gd_members_protect_owner ON public.gd_group_members;
+CREATE TRIGGER gd_members_protect_owner BEFORE UPDATE ON public.gd_group_members
+FOR EACH ROW EXECUTE FUNCTION public.gd_protect_group_ownership();
 
 NOTIFY pgrst, 'reload schema';
