@@ -2469,6 +2469,7 @@ let activeDmBlocked=false;
 let creatorCacheSocial=[];
 let projectCacheSocial=[];
 let dmRefreshTimer=null;
+let dmThreadRenderSignature="";
 let projectFiles=[];
 function fileKind(file){const t=file.type||"";return t.startsWith("image/")?"image":t.startsWith("video/")?"video":null;}
 function addProjectUploadUI(){
@@ -2729,7 +2730,7 @@ async function refreshDmSafetyControls(){
 }
 async function openDm(userId,username){
  if(!currentUser){showAuth();return;}
- activeDmUser=userId;activeDmUsername=username||"Creador";
+ activeDmUser=userId;activeDmUsername=username||"Creador";dmThreadRenderSignature="";
  $("gdDmTitle").textContent="Conversación con "+activeDmUsername;
  await refreshDmSafetyControls();
  await loadDmThread();await loadDmList();
@@ -2742,6 +2743,8 @@ async function loadDmThread(){
  const messages=data||[],ids=messages.map(m=>m.id);
  const mediaResult=ids.length?await db.from("direct_message_media").select("id,message_id,object_path,file_name,mime_type,media_type,size_bytes").in("message_id",ids):{data:[],error:null};
  if(mediaResult.error){box.textContent="No se pudieron cargar los archivos: "+mediaResult.error.message;return;}
+ const renderSignature=JSON.stringify([activeDmUser,messages.map(m=>[m.id,m.content,m.created_at]),(mediaResult.data||[]).map(a=>[a.id,a.object_path,a.file_name])]);
+ if(renderSignature===dmThreadRenderSignature)return;
  const attachments={};
  for(const item of (mediaResult.data||[])){
   const signed=await db.storage.from("gollabd-private-messages").createSignedUrl(item.object_path,3600);
@@ -2759,6 +2762,7 @@ async function loadDmThread(){
   return '<div class="gd-dm-bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+(m.content?'<div>'+esc(m.content)+'</div>':'')+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+'</small></div>';
  }).join("")||'<p class="muted">Inicia la conversación.</p>';
  box.scrollTop=box.scrollHeight;
+ dmThreadRenderSignature=renderSignature;
 }
 async function sendDm(event){
  event.preventDefault();if(!currentUser||!activeDmUser||activeDmBlocked){toast("No puedes enviar mensajes a este contacto.",true);return;}
