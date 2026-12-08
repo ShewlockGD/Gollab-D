@@ -125,8 +125,10 @@ USING (public.gd_is_group_member(group_id) OR EXISTS (SELECT 1 FROM public.gd_gr
 DROP POLICY IF EXISTS gd_group_members_insert ON public.gd_group_members;
 CREATE POLICY gd_group_members_insert ON public.gd_group_members FOR INSERT TO authenticated
 WITH CHECK (
-  (user_id = auth.uid() AND EXISTS (SELECT 1 FROM public.gd_groups g WHERE g.id = group_id AND g.visibility = 'public'))
-  OR public.gd_can_manage_group(group_id)
+  role = 'member' AND (
+    (user_id = auth.uid() AND EXISTS (SELECT 1 FROM public.gd_groups g WHERE g.id = group_id AND g.visibility = 'public'))
+    OR public.gd_can_manage_group(group_id)
+  )
 );
 DROP POLICY IF EXISTS gd_group_members_update ON public.gd_group_members;
 CREATE POLICY gd_group_members_update ON public.gd_group_members FOR UPDATE TO authenticated
