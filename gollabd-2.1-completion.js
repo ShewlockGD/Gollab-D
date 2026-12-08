@@ -9,7 +9,7 @@ const signedIn=()=>{if(typeof currentUser==="undefined"||!currentUser){toast("In
 const dbReady=()=>typeof db!=="undefined"&&!!db;
 const uid=()=>typeof currentUser!=="undefined"&&currentUser?currentUser.id:null;
 const date=v=>v?new Date(v).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}):"";
-let activeGroup=null,groupChannel=null,notificationChannel=null,groupCache=[];
+let activeGroup=null,groupChannel=null,notificationChannel=null,dmChannel=null,groupCache=[];
 const rpcError=e=>e?.message||"Ocurrió un error inesperado.";
 function pageHead(title,subtitle,action=""){return '<div class="gd21-page-head"><div><h2>'+esc(title)+'</h2><p class="gd21-muted">'+esc(subtitle||"")+'</p></div>'+action+'</div>';}
 function empty(t){return '<div class="gd21-empty">'+esc(t)+'</div>';}
@@ -223,10 +223,19 @@ async function showApplications(projectId){
 async function startRealtime(){
  if(!dbReady()||!uid()||typeof db.channel!=="function")return;
  if(notificationChannel){try{await db.removeChannel(notificationChannel);}catch(_){}}
+ if(dmChannel){try{await db.removeChannel(dmChannel);}catch(_){}}
  notificationChannel=db.channel("gd21-notifications-"+uid()).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+uid()},()=>{
   window.loadNotificationBadge?.();
   if($("messages")?.classList.contains("active")&&$("gdNotifContent")&&!document.querySelector('[data-notif-tab].active[data-notif-tab="messages"]'))window.loadNotificationItems?.("all");
  }).subscribe();
+ dmChannel=db.channel("gd21-direct-messages-"+uid())
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"receiver_id=eq."+uid()},()=>{
+   if($("messages")?.classList.contains("active")&&$("gdDmThread")){window.gdRefreshDmThread?.();window.gdRefreshDmList?.();}
+   window.loadNotificationBadge?.();
+  })
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages",filter:"sender_id=eq."+uid()},()=>{
+   if($("messages")?.classList.contains("active")&&$("gdDmThread")){window.gdRefreshDmThread?.();window.gdRefreshDmList?.();}
+  }).subscribe();
 }
 function bind(){
  $("gd21CreateGroupToggle")?.addEventListener("click",()=>{$("gd21GroupForm").hidden=!$("gd21GroupForm").hidden;});
@@ -366,7 +375,7 @@ function installWrappers(){
 }
 function addNavClick(){
  document.querySelector(".sidebar")?.addEventListener("click",e=>{
-  const b=e.target.closest("[data-page]");if(b&&b.dataset.page==="library")window.go("library");
+  const b=e.target.closest("[data-page]");if(b&&["library","admin"].includes(b.dataset.page))window.go(b.dataset.page);
  });
 }
 function boot(){
