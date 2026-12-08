@@ -23,6 +23,8 @@ function period(frequency){
  return dateUtc.getUTCFullYear()+"-W"+String(week).padStart(2,"0");
 }
 function mountPages(){
+ const main=document.querySelector("main.main");
+ if(main&&!$("library")){const section=document.createElement("section");section.className="page";section.id="library";main.insertBefore(section,$("profile"));}
  const groups=$("groups");
  if(groups)groups.innerHTML=pageHead("Grupos y equipos","Crea un espacio para coordinar decoradores, verificadores, músicos y otros colaboradores.",'<button class="btn" type="button" id="gd21CreateGroupToggle">＋ Crear grupo</button>')+
  '<form class="card gd21-form" id="gd21GroupForm" hidden><div><label for="gd21GroupName">Nombre del grupo</label><input id="gd21GroupName" maxlength="48" minlength="3" required placeholder="Ej. Team Geometry"></div><div><label for="gd21GroupVisibility">Visibilidad</label><select id="gd21GroupVisibility"><option value="public">Público</option><option value="private">Privado</option></select></div><div class="wide"><label for="gd21GroupDescription">Descripción</label><textarea id="gd21GroupDescription" rows="2" maxlength="600" placeholder="¿Qué hacen como equipo?"></textarea></div><div class="wide gd21-actions"><button class="btn" type="submit">Crear grupo</button><button class="btn secondary" type="button" id="gd21CancelGroup">Cancelar</button></div></form><div id="gd21GroupDetail"></div><div id="gd21GroupList" class="gd21-grid">'+empty("Cargando grupos...")+'</div>';
@@ -43,8 +45,7 @@ function mountPages(){
   const nav=document.createElement("button");nav.className="navbtn";nav.dataset.page="library";nav.innerHTML="<span>▤</span> Biblioteca";
   const marker=sidebar.querySelector('[data-page="collection"]');if(marker)marker.parentNode.insertBefore(nav,marker);
  }
- const main=document.querySelector("main.main");
- if(main&&!$("library")){const section=document.createElement("section");section.className="page";section.id="library";main.insertBefore(section,$("profile"));}
+
 }
 async function loadGroups(){
  const box=$("gd21GroupList");if(!box)return;
