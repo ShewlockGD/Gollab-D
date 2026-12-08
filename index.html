@@ -2517,6 +2517,7 @@ input,textarea,select{border-radius:11px}.page>.sectionhead:first-child{margin-t
 @media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{position:sticky;top:76px;height:auto;display:flex;flex-wrap:nowrap;overflow-x:auto;padding:8px;gap:5px;z-index:4}.gd-nav-brand,.gd-sidebar-note,.sidebar .navtitle{display:none}.navbtn{white-space:nowrap;width:auto;flex:0 0 auto;min-height:40px}.navbtn:hover{transform:none}.main{padding:18px 14px}.gd-hero-art{display:none}}
 @media(max-width:650px){.topbar{height:68px;padding:0 12px}.layout{min-height:calc(100vh - 68px)}.sidebar{top:68px}.gd-dm-layout{grid-template-columns:1fr}.gd-dm-list{max-height:190px}.gd-dm-thread{max-height:48vh}.gd-dm-compose{grid-template-columns:minmax(0,1fr) auto}.gd-dm-compose input{grid-column:1/-1}.hero{min-height:310px}.hero h1{font-size:38px}.hero-orbit{opacity:.4}.search{width:38vw}}
 </style>
+<style id="gollabd-chat-text-safety">.gd-dm-text-preview{display:block;min-height:1.2em;margin:5px 2px 0;overflow-wrap:anywhere;unicode-bidi:plaintext;direction:auto}.gd-dm-compose input{direction:auto;unicode-bidi:plaintext}</style>
 <style id="gollabd-creators-dual-view">
 .gd-creator-view-tabs{display:flex;gap:8px;margin:14px 0 12px;border-bottom:1px solid var(--gd-border);padding-bottom:10px}
 .gd-creator-view-tabs button{border:1px solid var(--gd-border);border-radius:10px;padding:9px 18px;background:var(--gd-card);color:var(--gd-text);font-weight:700;cursor:pointer}
@@ -2702,8 +2703,9 @@ async function showNotificationTab(type){
  document.querySelectorAll("[data-notif-tab]").forEach(b=>b.classList.toggle("active",b.dataset.notifTab===type));
  if(!currentUser){content.innerHTML='<div class="empty-state">Inicia sesión para consultar tus notificaciones.</div>';return;}
  if(type==="messages"){
-  content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div class="gd-dm-chat-head"><strong id="gdDmTitle">Selecciona una conversación</strong><div><button type="button" class="btn secondary" id="gdDmBlock" disabled>Bloquear</button> <button type="button" class="btn secondary" id="gdDmReport" disabled>Denunciar</button></div></div><p id="gdDmSafetyStatus" class="gd-dm-safety" aria-live="polite"></p><div class="gd-dm-thread" id="gdDmThread"></div><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn secondary gd-dm-attach" type="button" id="gdDmPickFiles" title="Adjuntar archivos">＋ Archivo</button><input id="gdDmFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain" hidden><button class="btn" type="submit">Enviar</button><small id="gdDmFileStatus" class="muted" style="grid-column:1/-1">Sin archivos adjuntos</small></form><small class="muted">Hasta 10 archivos por mensaje · 50 MB cada uno</small></div></div>';
+  content.innerHTML='<div class="gd-dm-layout"><div class="card gd-dm-list" id="gdDmList">Cargando conversaciones...</div><div class="card gd-dm-chat"><div class="gd-dm-chat-head"><strong id="gdDmTitle">Selecciona una conversación</strong><div><button type="button" class="btn secondary" id="gdDmBlock" disabled>Bloquear</button> <button type="button" class="btn secondary" id="gdDmReport" disabled>Denunciar</button></div></div><p id="gdDmSafetyStatus" class="gd-dm-safety" aria-live="polite"></p><div class="gd-dm-thread" id="gdDmThread"></div><small id="gdDmTextPreview" class="gd-dm-text-preview muted" aria-live="polite"></small><form class="gd-dm-compose" id="gdDmForm"><input id="gdDmInput" dir="auto" maxlength="2000" placeholder="Escribe un mensaje..." autocomplete="off"><button class="btn secondary gd-dm-attach" type="button" id="gdDmPickFiles" title="Adjuntar archivos">＋ Archivo</button><input id="gdDmFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,application/pdf,application/zip,text/plain" hidden><button class="btn" type="submit">Enviar</button><small id="gdDmFileStatus" class="muted" style="grid-column:1/-1">Sin archivos adjuntos</small></form><small class="muted">Hasta 10 archivos por mensaje · 50 MB cada uno</small></div></div>';
   $("gdDmForm").addEventListener("submit",sendDm);
+  $("gdDmInput").addEventListener("input",()=>{const preview=$("gdDmTextPreview"),value=$("gdDmInput").value; if(preview)preview.textContent=value?"Vista previa exacta: "+value:"";});
   $("gdDmBlock").addEventListener("click",toggleDmBlock);
   $("gdDmReport").addEventListener("click",reportActiveDm);
   $("gdDmPickFiles").addEventListener("click",()=> $("gdDmFiles").click());
@@ -2835,7 +2837,7 @@ async function loadDmThread(){
    if(a.media_type==="audio")return '<div class="gd-dm-attachment"><audio controls preload="none" src="'+url+'"></audio><small>'+name+'</small></div>';
    return '<a class="gd-dm-file" href="'+url+'" target="_blank" rel="noopener">▤ '+name+' · Descargar</a>';
   }).join("");
-  return '<div class="gd-dm-bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+(m.content?'<div>'+esc(m.content)+'</div>':'')+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+'</small></div>';
+  return '<div class="gd-dm-bubble '+(m.sender_id===currentUser.id?"mine":"")+'">'+(m.content?'<div dir="auto">'+esc(m.content)+'</div>':'')+files+'<small>'+esc(new Date(m.created_at).toLocaleString("es-MX"))+'</small></div>';
  }).join("")||'<p class="muted">Inicia la conversación.</p>';
  box.scrollTop=box.scrollHeight;
  dmThreadRenderSignature=renderSignature;
@@ -2860,7 +2862,7 @@ async function sendDm(event){
    const saved=await db.from("direct_message_media").insert({message_id:message.id,uploader_id:currentUser.id,bucket_id:"gollabd-private-messages",object_path:path,file_name:file.name,mime_type:mime,media_type:kind,size_bytes:file.size});
    if(saved.error)throw saved.error;
   }
-  input.value="";if(fileInput)fileInput.value="";const fileStatus=$("gdDmFileStatus");if(fileStatus)fileStatus.textContent="Sin archivos adjuntos";
+  input.value="";const preview=$("gdDmTextPreview");if(preview)preview.textContent="";if(fileInput)fileInput.value="";const fileStatus=$("gdDmFileStatus");if(fileStatus)fileStatus.textContent="Sin archivos adjuntos";
   await loadDmThread();await loadDmList();
  }catch(error){toast("No se pudo enviar el mensaje o algún archivo: "+error.message,true);await loadDmThread();}
  finally{button.disabled=false;}
