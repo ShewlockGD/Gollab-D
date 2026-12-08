@@ -29,6 +29,7 @@ const lessons=[
 {chapter:"LISTO PARA CREAR",title:"Tu primera ruta por Gollab-D",subtitle:"Un comienzo sencillo para aprovecharlo todo",symbol:"➜",color:"#6ef0d4",body:"Ya conoces las áreas principales. Para empezar, completa tu perfil, explora creadores, sigue a personas cuyo trabajo te interese, revisa proyectos y participa en una conversación. Cuando tengas una idea, publícala con suficiente contexto para que otros puedan sumarse.",detail:"No necesitas dominar todas las herramientas hoy. Puedes volver a esta guía cuando quieras y consultar cada sección mientras utilizas la plataforma. El tutorial se actualizará junto con las nuevas funciones de Gollab-D.",example:"Una buena primera misión personal: descubre tres creadores, encuentra un proyecto interesante y comparte una publicación que pueda ayudar a tu futuro equipo."}
 ];;
 const lessonTargets={
+ "Bienvenido a Gollab-D":{selector:".logo-home, .topbar"},
  "Conoce la navegación":{selector:".sidebar"},
  "Inicio: tu punto de partida":{selector:"#home .hero"},
  "El feed y las publicaciones":{selector:"#home .feed"},
