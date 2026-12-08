@@ -32,12 +32,15 @@ function openModal(post){
 async function loadTargets(){
  const dbx=client(),me=user();if(!dbx||!me){$("gd22ShareStatus").textContent="Inicia sesión para compartir.";return;}
  $("gd22ShareStatus").textContent="Buscando tus amistades y grupos...";
- const [friends,memberRows]=await Promise.all([
+ const [friends,memberRows,conversations]=await Promise.all([
   dbx.from("gd_friendships").select("user_low_id,user_high_id").or("user_low_id.eq."+me.id+",user_high_id.eq."+me.id),
-  dbx.from("gd_group_members").select("group_id").eq("user_id",me.id)
+  dbx.from("gd_group_members").select("group_id").eq("user_id",me.id),
+  dbx.from("direct_messages").select("sender_id,receiver_id").or("sender_id.eq."+me.id+",receiver_id.eq."+me.id).limit(500)
  ]);
- if(friends.error||memberRows.error){$("gd22ShareStatus").textContent="No se pudieron cargar los destinos: "+(friends.error?.message||memberRows.error?.message);return;}
- const ids=[...new Set((friends.data||[]).map(x=>x.user_low_id===me.id?x.user_high_id:x.user_low_id))];
+ if(friends.error||memberRows.error||conversations.error){$("gd22ShareStatus").textContent="No se pudieron cargar los destinos: "+(friends.error?.message||memberRows.error?.message||conversations.error?.message);return;}
+ const friendIds=(friends.data||[]).map(x=>x.user_low_id===me.id?x.user_high_id:x.user_low_id);
+ const dmIds=(conversations.data||[]).map(x=>x.sender_id===me.id?x.receiver_id:x.sender_id);
+ const ids=[...new Set([...friendIds,...dmIds].filter(id=>id&&id!==me.id))];
  const [profiles,groups]=await Promise.all([
   ids.length?dbx.from("profiles").select("id,username").in("id",ids):Promise.resolve({data:[]}),
   memberRows.data?.length?dbx.from("gd_groups").select("id,name").in("id",memberRows.data.map(x=>x.group_id)):Promise.resolve({data:[]})
@@ -45,7 +48,7 @@ async function loadTargets(){
  if(profiles.error||groups.error){$("gd22ShareStatus").textContent="No se pudieron consultar los destinos.";return;}
  shareTargets.friends=profiles.data||[];shareTargets.groups=groups.data||[];
  renderTargets();
- $("gd22ShareStatus").textContent=shareTargets.friends.length+" amistades y "+shareTargets.groups.length+" grupos disponibles.";
+ $("gd22ShareStatus").textContent=shareTargets.friends.length+" conversaciones privadas y "+shareTargets.groups.length+" grupos disponibles.";
 }
 function renderTargets(){
  const type=$("gd22ShareType")?.value||"friend",select=$("gd22ShareTarget");if(!select)return;
