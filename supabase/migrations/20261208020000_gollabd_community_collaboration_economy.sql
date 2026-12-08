@@ -452,7 +452,7 @@ GRANT EXECUTE ON FUNCTION public.gd_claim_mission(text) TO authenticated;
 -- Desbloqueo automático de logros por primeras acciones verificables.
 CREATE OR REPLACE FUNCTION public.gd_award_first_achievement()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 DECLARE v_actor uuid; v_achievement text; v_awarded uuid; v_xp integer; v_orbs integer;
 BEGIN
   v_actor := coalesce(
@@ -483,7 +483,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.gd_award_first_achievement() FROM PUBLIC;
 DROP TRIGGER IF EXISTS gd_achievement_post ON public.posts;
 CREATE TRIGGER gd_achievement_post AFTER INSERT ON public.posts
@@ -513,7 +513,7 @@ GRANT UPDATE ON public.user_reports TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.gd_equip_item(p_item_id text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 DECLARE v_user uuid := auth.uid(); v_category text;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Debes iniciar sesión.'; END IF;
@@ -527,11 +527,11 @@ BEGIN
   UPDATE public.gd_user_inventory SET equipped=true WHERE user_id=v_user AND item_id=p_item_id;
   RETURN jsonb_build_object('success',true,'item_id',p_item_id,'category',v_category);
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.gd_equip_item(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.gd_equip_item(text) TO authenticated;
 
-DO $
+DO $$
 DECLARE t text;
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname='supabase_realtime') THEN
@@ -544,7 +544,7 @@ BEGIN
       END IF;
     END LOOP;
   END IF;
-END $;
+END $$;
 
 
 -- Notificaciones para seguidores, solicitudes de proyectos e invitaciones a grupos.
@@ -557,7 +557,7 @@ CREATE INDEX IF NOT EXISTS notifications_group_idx ON public.notifications(group
 
 CREATE OR REPLACE FUNCTION public.gd_notify_follow()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 BEGIN
   IF NEW.follower_id <> NEW.followed_id THEN
     INSERT INTO public.notifications(recipient_id,actor_id,type,preview)
@@ -565,14 +565,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS gd_follow_notification ON public.gd_follows;
 CREATE TRIGGER gd_follow_notification AFTER INSERT ON public.gd_follows
 FOR EACH ROW EXECUTE FUNCTION public.gd_notify_follow();
 
 CREATE OR REPLACE FUNCTION public.gd_notify_project_application()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 DECLARE v_owner uuid; v_title text;
 BEGIN
   SELECT owner_id,title INTO v_owner,v_title FROM public.projects WHERE id=NEW.project_id;
@@ -582,14 +582,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS gd_project_application_notification ON public.gd_project_applications;
 CREATE TRIGGER gd_project_application_notification AFTER INSERT ON public.gd_project_applications
 FOR EACH ROW EXECUTE FUNCTION public.gd_notify_project_application();
 
 CREATE OR REPLACE FUNCTION public.gd_notify_application_status()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 DECLARE v_owner uuid; v_title text;
 BEGIN
   IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('accepted','rejected') THEN
@@ -600,14 +600,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS gd_application_status_notification ON public.gd_project_applications;
 CREATE TRIGGER gd_application_status_notification AFTER UPDATE OF status ON public.gd_project_applications
 FOR EACH ROW EXECUTE FUNCTION public.gd_notify_application_status();
 
 CREATE OR REPLACE FUNCTION public.gd_notify_group_invite()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 DECLARE v_name text;
 BEGIN
   IF NEW.invited_by IS NOT NULL AND NEW.invited_by<>NEW.user_id THEN
@@ -617,7 +617,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS gd_group_invite_notification ON public.gd_group_members;
 CREATE TRIGGER gd_group_invite_notification AFTER INSERT ON public.gd_group_members
 FOR EACH ROW EXECUTE FUNCTION public.gd_notify_group_invite();
@@ -626,7 +626,7 @@ FOR EACH ROW EXECUTE FUNCTION public.gd_notify_group_invite();
 -- Evita transferencias de propiedad o creación de propietarios duplicados desde el cliente.
 CREATE OR REPLACE FUNCTION public.gd_protect_group_ownership()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
-AS $
+AS $$
 BEGIN
   IF TG_TABLE_NAME='gd_groups' THEN
     IF NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
@@ -639,7 +639,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.gd_protect_group_ownership() FROM PUBLIC;
 DROP TRIGGER IF EXISTS gd_groups_protect_owner ON public.gd_groups;
 CREATE TRIGGER gd_groups_protect_owner BEFORE UPDATE ON public.gd_groups
