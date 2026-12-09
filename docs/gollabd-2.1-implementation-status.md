@@ -134,3 +134,19 @@ No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos
 - La capa SVG deja de capturar clics sobre la página; el usuario puede interactuar con la interfaz resaltada sin que la capa decorativa bloquee los controles.
 - Se renuevan los botones de navegación con gradientes, bordes luminosos, estados hover/active/focus y soporte para movimiento reducido.
 - Verificación estática: JavaScript parseado correctamente; falta la prueba visual en navegador y confirmar despliegue de GitHub Pages.
+
+
+## Gollab-D 2.4 — recompensas, cosméticos públicos y Golli (8 de diciembre de 2026)
+
+- Se incrementó la escala de XP y GD Orbs en las 1,000 misiones generadas y en las misiones iniciales.
+- Los hitos seleccionados entregan un cosmético concreto además de XP/Orbs. La recompensa se acredita a gd_user_inventory de forma transaccional dentro de gd_claim_mission.
+- Cada misión muestra automáticamente los detalles del premio cosmético (nombre, rareza y categoría) o, cuando no tiene objeto especial, los importes de XP y GD Orbs.
+- Se agregó el artículo legendario Glow (name-style-glow) y se asignó como premio a mission-project-10-20.
+- Se agregó gd_public_equipped_cosmetics(uuid), una función de lectura pública que devuelve exclusivamente cosméticos equipados. El inventario que no está equipado no se expone.
+- Los perfiles públicos integran los cosméticos equipados y aplican el estilo Glow al nombre mostrado.
+- Se agregó el chat flotante Golli y la Edge Function supabase/functions/golli-chat/index.ts. La función valida sesión, aplica una cuota de 30 mensajes diarios por usuario, llama a OpenAI Responses API con búsqueda web disponible y desactiva el almacenamiento de la respuesta (store=false). El historial del chat permanece solamente en memoria de la página.
+- Migración requerida: supabase/migrations/20261208070000_gollabd_24_rewards_profiles.sql.
+- Configuración de servidor requerida: desplegar la función golli-chat y añadir OPENAI_API_KEY a los secretos del proyecto Supabase. OPENAI_MODEL es opcional; el valor predeterminado en el código es gpt-6.2-astra. La clave no debe añadirse al frontend ni al repositorio.
+- La búsqueda web y el uso de modelos de OpenAI pueden generar cargos en la cuenta de API. La cuota diaria inicial limita el uso, pero no garantiza un coste cero.
+- El tutorial guiado pasa de 21 a 24 etapas y se inicia una vez con una nueva clave local de primera visita.
+- Validaciones pendientes antes de dar por cerrada la versión: ejecutar la migración en Supabase, desplegar la Edge Function, configurar OPENAI_API_KEY, probar reclamo de objetos, perfiles públicos con varios cosméticos, límite diario de Golli y chat con fuentes. No hay prueba visual de navegador ni verificación del despliegue de Pages en este cambio.
