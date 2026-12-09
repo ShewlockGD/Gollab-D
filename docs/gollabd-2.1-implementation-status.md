@@ -150,3 +150,11 @@ No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos
 - La búsqueda web y el uso de modelos de OpenAI pueden generar cargos en la cuenta de API. La cuota diaria inicial limita el uso, pero no garantiza un coste cero.
 - El tutorial guiado pasa de 21 a 24 etapas y se inicia una vez con una nueva clave local de primera visita.
 - Validaciones pendientes antes de dar por cerrada la versión: ejecutar la migración en Supabase, desplegar la Edge Function, configurar OPENAI_API_KEY, probar reclamo de objetos, perfiles públicos con varios cosméticos, límite diario de Golli y chat con fuentes. No hay prueba visual de navegador ni verificación del despliegue de Pages en este cambio.
+
+
+### Activar el backend de Golli
+
+1. Despliega la función desde el directorio del repositorio con `supabase functions deploy golli-chat`.
+2. En Supabase Dashboard, abre Edge Functions → Secrets y crea `OPENAI_API_KEY` con una clave de la API de OpenAI.
+3. Opcionalmente, configura `OPENAI_MODEL` si necesitas cambiar el modelo predeterminado. No guardes la clave en GitHub, HTML, JavaScript ni en una variable pública.
+4. La función requiere una sesión autenticada y permite inicialmente 30 preguntas al día por usuario. El uso de la API y las búsquedas web puede generar cargos.
