@@ -20,3 +20,15 @@ La renovación 2.2 mejora el panel de inicio y recompensas, corrige el renderiza
 El tutorial público de 21 etapas se inicia automáticamente en la primera visita al nuevo recorrido guiado y funciona de forma contextual: oscurece el fondo, recorta un foco alrededor del elemento explicado, dibuja una flecha y coloca una tarjeta de instrucciones junto al control. Desplaza automáticamente la página cuando el objetivo está fuera de vista y termina invitando a iniciar sesión o crear una cuenta. Se puede repetir en cualquier momento desde «Tutorial» en la barra superior o «Volver a ver el tutorial» en la barra lateral. No requiere migración de Supabase.
 
 **Regla de desarrollo:** cada nueva función pública o cambio importante de navegación debe reflejarse en el tutorial durante la misma actualización.
+
+
+## Gollab-D 2.4 — recompensas, perfiles y Golli
+
+- Las misiones muestran la recompensa antes de reclamarla: XP, GD Orbs y, en hitos especiales, una vista previa del cosmético.
+- La progresión de XP y Orbs escala de forma más notoria con la dificultad y la cantidad de acciones.
+- Al reclamar un hito, su cosmético se acredita en el inventario. El usuario puede equiparlo y el perfil público muestra los cosméticos equipados, sin exponer el resto del inventario privado.
+- Se añade el artículo legendario Glow y una recompensa emblemática para una misión de proyectos de dificultad máxima.
+- Golli es un asistente virtual de Geometry Dash que usa OpenAI Responses API y búsqueda web cuando hacen falta datos actuales. El chat se mantiene en memoria del navegador, requiere sesión, cita fuentes cuando están disponibles y limita inicialmente a 30 preguntas por usuario y día.
+- Backend de Golli: supabase/functions/golli-chat/index.ts. La clave OPENAI_API_KEY debe configurarse como secreto de Supabase; nunca se coloca en el HTML o JavaScript público.
+- Migración nueva: supabase/migrations/20261208070000_gollabd_24_rewards_profiles.sql. Ejecutarla una vez en Supabase.
+- La integración de Golli no responde hasta desplegar la Edge Function y configurar el secreto de OpenAI. El proveedor de IA y sus búsquedas pueden generar cargos de API.
