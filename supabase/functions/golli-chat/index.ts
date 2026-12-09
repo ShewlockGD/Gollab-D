@@ -1,11 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@^2/cors";
 
 const allowedOrigin = "https://shewlockgd.github.io";
 const corsHeaders = {
+  ...supabaseCorsHeaders,
   "Access-Control-Allow-Origin": allowedOrigin,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
   "Content-Type": "application/json; charset=utf-8",
 };
 
