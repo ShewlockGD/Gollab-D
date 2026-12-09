@@ -311,7 +311,20 @@ async function loadShop(){
  const amount=wallet.data?.balance??0;if(balance)balance.textContent=amount.toLocaleString("es-MX")+" GD Orbs";
  shopCatalogCache=catalog.data||[];shopOwnedCache=new Set((inventory.data||[]).map(x=>x.item_id));shopPage=0;renderShop();
 }
-let missionCache=[],missionProgressMap=new Map(),missionPage=0;
+let missionCache=[],missionProgressMap=new Map(),missionRewardMap=new Map(),missionPage=0;
+function missionRewardMarkup(m){
+ const item=missionRewardMap.get(m.reward_item_id);
+ if(!item){
+  return '<div class="gd24-mission-reward gd24-mission-reward-currency"><span class="gd24-reward-symbol">✧</span><div><small>RECOMPENSA</small><strong>+'+Number(m.xp_reward).toLocaleString("es-MX")+' XP · +'+Number(m.orb_reward).toLocaleString("es-MX")+' GD Orbs</strong></div></div>';
+ }
+ const appearance=item.appearance&&typeof item.appearance==="object"?item.appearance:{};
+ const raw=appearance.accent||appearance.color;
+ const accent=typeof raw==="string"&&/^#[0-9a-fA-F]{3,8}$/.test(raw)?raw:"#7de9d8";
+ const labels={name_style:"Estilo de nombre",badge:"Insignia",profile_background:"Fondo de perfil",ui_accent:"Color de interfaz",profile_frame:"Marco de perfil"};
+ const rarity={common:"Común",rare:"Raro",epic:"Épico",legendary:"Legendario"}[item.rarity]||"Especial";
+ const symbol=item.category==="badge"?"✦":item.category==="profile_frame"?"▣":item.category==="profile_background"?"▤":item.category==="ui_accent"?"◉":"Aa";
+ return '<div class="gd24-mission-reward gd24-mission-reward-item" style="--gd24-reward-accent:'+accent+'"><span class="gd24-reward-symbol">'+symbol+'</span><div class="gd24-reward-copy"><small>PREMIO ESPECIAL · '+esc(rarity.toUpperCase())+'</small><strong>'+esc(item.name)+'</strong><span>'+esc(labels[item.category]||item.category.replaceAll("_"," "))+' · además +'+Number(m.xp_reward).toLocaleString("es-MX")+' XP y +'+Number(m.orb_reward).toLocaleString("es-MX")+' Orbs</span></div></div>';
+}
 function renderMissions(){
  const box=$("gd21Missions");if(!box)return;
  const q=($("gd21MissionSearch")?.value||"").toLowerCase().trim(),cat=$("gd21MissionCategory")?.value||"",difficulty=$("gd21MissionDifficulty")?.value||"";
@@ -324,7 +337,7 @@ function renderMissions(){
   const p=missionProgressMap.get(m.id+"|"+period(m.frequency)),value=p?.progress||0,done=value>=m.target_count,claimed=!!p?.claimed_at;
   const pct=Math.min(100,Math.round(value/Math.max(1,m.target_count)*100));
   const frequency=m.frequency==="daily"?"Diaria":"Semanal";
-  return '<article class="card gd21-card gd22-mission-card"><div class="gd22-mission-top"><span class="gd21-pill">'+esc(m.category||"Comunidad")+'</span><span class="gd22-difficulty">'+esc(m.difficulty_label||"Inicial")+' · '+frequency+'</span></div><div class="gd22-mission-icon">'+({post:"✦",comment:"▤",project:"◈",message:"↗",follow:"♧"}[m.event_type]||"◇")+'</div><h3>'+esc(m.name)+'</h3><p class="gd21-muted">'+esc(m.description)+'</p><div class="gd21-progress"><span style="width:'+pct+'%"></span></div><div class="gd22-mission-foot"><small>'+value.toLocaleString("es-MX")+'/'+Number(m.target_count).toLocaleString("es-MX")+' completado</small><strong>+'+m.xp_reward+' XP · +'+m.orb_reward+' Orbs</strong></div><button class="btn '+(done&&!claimed?"":"secondary")+'" data-gd21-claim="'+esc(m.id)+'" '+(!done||claimed?"disabled":"")+'>'+(claimed?"✓ Recompensa reclamada":done?"Reclamar recompensa":"En progreso · "+pct+"%")+'</button></article>';
+  return '<article class="card gd21-card gd22-mission-card gd24-mission-card"><div class="gd22-mission-top"><span class="gd21-pill">'+esc(m.category||"Comunidad")+'</span><span class="gd22-difficulty">'+esc(m.difficulty_label||"Inicial")+' · '+frequency+'</span></div><div class="gd22-mission-icon">'+({post:"✦",comment:"▤",project:"◈",message:"↗",follow:"♧"}[m.event_type]||"◇")+'</div><h3>'+esc(m.name)+'</h3><p class="gd21-muted">'+esc(m.description)+'</p>'+missionRewardMarkup(m)+'<div class="gd21-progress"><span style="width:'+pct+'%"></span></div><div class="gd22-mission-foot"><small>'+value.toLocaleString("es-MX")+'/'+Number(m.target_count).toLocaleString("es-MX")+' completado</small><strong>'+pct+'%</strong></div><button class="btn '+(done&&!claimed?"":"secondary")+'" data-gd21-claim="'+esc(m.id)+'" '+(!done||claimed?"disabled":"")+'>'+(claimed?"✓ Recompensa reclamada":done?"Reclamar recompensa":"En progreso · "+pct+"%")+'</button></article>';
  }).join("")||empty("No hay misiones con esos filtros. Prueba otra categoría.");
 }
 async function loadRewards(){
@@ -336,7 +349,7 @@ async function loadRewards(){
  }
  const [wallet,missions,progress,achievements,unlocked]=await Promise.all([
   db.from("gd_wallets").select("balance,experience,level").eq("user_id",uid()).maybeSingle(),
-  db.from("gd_missions").select("id,name,description,event_type,target_count,frequency,xp_reward,orb_reward,category,difficulty,difficulty_label,sort_order").eq("is_active",true).order("sort_order").limit(1100),
+  db.from("gd_missions").select("id,name,description,event_type,target_count,frequency,xp_reward,orb_reward,category,difficulty,difficulty_label,sort_order,reward_item_id").eq("is_active",true).order("sort_order").limit(1100),
   db.from("gd_user_mission_progress").select("mission_id,period_key,progress,claimed_at").eq("user_id",uid()).limit(2000),
   db.from("gd_achievements").select("id,name,description"),
   db.from("gd_user_achievements").select("achievement_id").eq("user_id",uid())
@@ -344,7 +357,11 @@ async function loadRewards(){
  if(missions.error){$("gd21Missions").innerHTML=empty("No se pudieron cargar las misiones: "+rpcError(missions.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar los logros.");return;}
  if(wallet.error||progress.error){$("gd21Missions").innerHTML=empty("No se pudo consultar tu progreso: "+rpcError(wallet.error||progress.error));$("gd21Achievements").innerHTML=empty("No se pudieron consultar tus logros.");return;}
  if(!wallet.data){await db.from("gd_wallets").upsert({user_id:uid()},{onConflict:"user_id"});}
- if(achievements.error||unlocked.error){$("gd21Achievements").innerHTML=empty("No se pudieron cargar los logros: "+rpcError(achievements.error||unlocked.error));} 
+ const rewardIds=[...new Set((missions.data||[]).map(m=>m.reward_item_id).filter(Boolean))];
+ const rewardResult=rewardIds.length?await db.from("gd_catalog_items").select("id,name,description,category,appearance,rarity").in("id",rewardIds):{data:[],error:null};
+ missionRewardMap=new Map((rewardResult.data||[]).map(item=>[item.id,item]));
+ if(rewardResult.error)console.warn("No se pudieron cargar las vistas previas de los premios:",rewardResult.error);
+ if(achievements.error||unlocked.error){$("gd21Achievements").innerHTML=empty("No se pudieron cargar los logros: "+rpcError(achievements.error||unlocked.error));}
  const w=wallet.data||{balance:0,experience:0,level:1};
  $("gd21Level").textContent=w.level;$("gd21Xp").textContent=w.experience;$("gd21RewardBalance").textContent=w.balance;
  missionCache=missions.data||[];missionProgressMap=new Map((progress.data||[]).map(p=>[p.mission_id+"|"+p.period_key,p]));missionPage=0;renderMissions();
@@ -496,7 +513,7 @@ function bind(){
  $("gd21Missions")?.addEventListener("click",async e=>{
   const b=e.target.closest("[data-gd21-claim]");if(!b||!signedIn())return;
   b.disabled=true;const {error}=await db.rpc("gd_claim_mission",{p_mission_id:b.dataset.gd21Claim});
-  if(error){toast(rpcError(error),true);b.disabled=false;return;}toast("Recompensa reclamada.");await loadRewards();await loadShop();
+  if(error){toast(rpcError(error),true);b.disabled=false;return;}const reward=missionRewardMap.get(missionCache.find(m=>m.id===b.dataset.gd21Claim)?.reward_item_id);toast(reward?"Reclamaste "+reward.name+" y tus recompensas.":"Recompensa reclamada.");await Promise.all([loadRewards(),loadShop(),loadInventory()]);
  });
  $("gd21LibrarySearch")?.addEventListener("input",loadLibrary);
  $("gd21LibraryForm")?.addEventListener("submit",async e=>{
