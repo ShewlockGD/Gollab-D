@@ -134,14 +134,14 @@ GRANT EXECUTE ON FUNCTION public.gd_claim_mission(text) TO authenticated;
 CREATE OR REPLACE FUNCTION public.gd_public_cosmetics(p_user_id uuid)
 RETURNS TABLE(id text,name text,description text,category text,appearance jsonb,rarity text,equipped boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
-AS $
+AS $$
   SELECT c.id,c.name,c.description,c.category,c.appearance,c.rarity,i.equipped
   FROM public.gd_user_inventory AS i
   JOIN public.gd_catalog_items AS c ON c.id=i.item_id
   WHERE i.user_id=p_user_id AND c.is_active=true
   ORDER BY i.equipped DESC,c.category,c.name
   LIMIT 60;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.gd_public_cosmetics(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.gd_public_cosmetics(uuid) TO anon,authenticated;
 
