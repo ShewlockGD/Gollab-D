@@ -14,7 +14,7 @@ function mountPublicProfileDecorator(){
   const result=await original.apply(this,arguments);
   const supabase=client(),body=$("gdDetailBody");
   if(!supabase||!body||!id)return result;
-  const {data,error}=await supabase.rpc("gd_public_equipped_cosmetics",{p_user_id:id});
+  const {data,error}=await supabase.rpc("gd_public_cosmetics",{p_user_id:id});
   if(error)return result;
   body.querySelector(".gd24-public-cosmetics")?.remove();
   const items=Array.isArray(data)?data:[];
@@ -23,9 +23,9 @@ function mountPublicProfileDecorator(){
   const heading=document.createElement("div");
   heading.className="gd24-public-cosmetics-heading";
   const title=document.createElement("h3");
-  title.textContent="Personalización equipada";
+  title.textContent="Colección de cosméticos";
   const note=document.createElement("p");
-  note.textContent="Estos son los cosméticos que este creador ha decidido mostrar en su perfil.";
+  note.textContent="Aquí aparecen los cosméticos que ha conseguido. «Equipado» indica cuáles forman parte de su personalización activa."
   heading.append(title,note);
   section.appendChild(heading);
   if(items.length){
@@ -44,16 +44,16 @@ function mountPublicProfileDecorator(){
     const name=document.createElement("strong");
     name.textContent=item.name||"Cosmético";
     const meta=document.createElement("small");
-    meta.textContent=categoryLabel[item.category]||String(item.category||"Cosmético").replaceAll("_"," ");
+    meta.textContent=(categoryLabel[item.category]||String(item.category||"Cosmético").replaceAll("_"," "))+" · "+(item.equipped?"Equipado":"En colección");
     copy.append(name,meta);
     const rarity=document.createElement("span");
     rarity.className="gd24-cosmetic-rarity";
-    rarity.textContent=({common:"Común",rare:"Raro",epic:"Épico",legendary:"Legendario"})[item.rarity]||"Equipado";
+    rarity.textContent=({common:"Común",rare:"Raro",epic:"Épico",legendary:"Legendario"})[item.rarity]||"Cosmético";
     chip.append(icon,copy,rarity);
     list.appendChild(chip);
    }
    section.appendChild(list);
-   const nameStyle=items.find(item=>item.category==="name_style");
+   const nameStyle=items.find(item=>item.category==="name_style"&&item.equipped);
    const profileHeading=body.querySelector(".posthead h3");
    if(nameStyle&&profileHeading){
     const accent=safeColor(nameStyle.appearance?.color||nameStyle.appearance?.accent);
@@ -65,7 +65,7 @@ function mountPublicProfileDecorator(){
   }else{
    const empty=document.createElement("p");
    empty.className="gd24-cosmetics-empty";
-   empty.textContent="Todavía no tiene cosméticos equipados para mostrar.";
+   empty.textContent="Todavía no tiene cosméticos en su colección."
    section.appendChild(empty);
   }
   const profileHeader=body.querySelector(".posthead");
