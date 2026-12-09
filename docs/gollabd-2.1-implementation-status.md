@@ -142,8 +142,8 @@ No ejecutar el quinto antes del cuarto: el sistema de amistades y los catálogos
 - Los hitos seleccionados entregan un cosmético concreto además de XP/Orbs. La recompensa se acredita a gd_user_inventory de forma transaccional dentro de gd_claim_mission.
 - Cada misión muestra automáticamente los detalles del premio cosmético (nombre, rareza y categoría) o, cuando no tiene objeto especial, los importes de XP y GD Orbs.
 - Se agregó el artículo legendario Glow (name-style-glow) y se asignó como premio a mission-project-10-20.
-- Se agregó gd_public_equipped_cosmetics(uuid), una función de lectura pública que devuelve exclusivamente cosméticos equipados. El inventario que no está equipado no se expone.
-- Los perfiles públicos integran los cosméticos equipados y aplican el estilo Glow al nombre mostrado.
+- Se agregó gd_public_equipped_cosmetics(uuid), una función de lectura pública que devuelve la colección de cosméticos adquiridos o ganados e indica cuáles están equipados. No expone cartera ni otros datos privados.
+- Los perfiles públicos integran los cosméticos adquiridos/ganados y marcan cuáles están equipados; el estilo Glow se aplica al nombre solo cuando está equipado.
 - Se agregó el chat flotante Golli y la Edge Function supabase/functions/golli-chat/index.ts. La función valida sesión, aplica una cuota de 30 mensajes diarios por usuario, llama a OpenAI Responses API con búsqueda web disponible y desactiva el almacenamiento de la respuesta (store=false). El historial del chat permanece solamente en memoria de la página.
 - Migración requerida: supabase/migrations/20261208070000_gollabd_24_rewards_profiles.sql.
 - Configuración de servidor requerida: desplegar la función golli-chat y añadir OPENAI_API_KEY a los secretos del proyecto Supabase. OPENAI_MODEL es opcional; el valor predeterminado en el código es gpt-6.2-astra. La clave no debe añadirse al frontend ni al repositorio.
