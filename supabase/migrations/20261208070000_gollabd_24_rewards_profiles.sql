@@ -27,20 +27,26 @@ UPDATE public.gd_missions
 SET xp_reward = CASE id
   WHEN 'starter-post' THEN 35 WHEN 'starter-comment' THEN 40
   WHEN 'starter-follow' THEN 25 WHEN 'starter-message' THEN 25
-  WHEN 'starter-project' THEN 100 WHEN 'daily-post-3' THEN 75
+  WHEN 'starter-project' THEN 100 WHEN 'daily-post' THEN 35
+  WHEN 'daily-comment' THEN 30 WHEN 'daily-follow' THEN 25
+  WHEN 'daily-message' THEN 30 WHEN 'weekly-project' THEN 100
+  WHEN 'daily-post-3' THEN 75
   WHEN 'daily-comment-5' THEN 75 WHEN 'weekly-follow-5' THEN 130
   WHEN 'weekly-message-10' THEN 150 WHEN 'weekly-project-2' THEN 220
   ELSE xp_reward END,
     orb_reward = CASE id
   WHEN 'starter-post' THEN 30 WHEN 'starter-comment' THEN 35
   WHEN 'starter-follow' THEN 25 WHEN 'starter-message' THEN 25
-  WHEN 'starter-project' THEN 80 WHEN 'daily-post-3' THEN 65
+  WHEN 'starter-project' THEN 80 WHEN 'daily-post' THEN 30
+  WHEN 'daily-comment' THEN 25 WHEN 'daily-follow' THEN 20
+  WHEN 'daily-message' THEN 25 WHEN 'weekly-project' THEN 80
+  WHEN 'daily-post-3' THEN 65
   WHEN 'daily-comment-5' THEN 65 WHEN 'weekly-follow-5' THEN 100
   WHEN 'weekly-message-10' THEN 120 WHEN 'weekly-project-2' THEN 180
   ELSE orb_reward END
 WHERE id IN (
   'starter-post','starter-comment','starter-follow','starter-message','starter-project',
-  'daily-post-3','daily-comment-5','weekly-follow-5','weekly-message-10','weekly-project-2'
+  'daily-post','daily-comment','daily-follow','daily-message','weekly-project','daily-post-3','daily-comment-5','weekly-follow-5','weekly-message-10','weekly-project-2'
 );
 
 -- Los hitos 1, 10 y 20 de cada dificultad entregan un cosmético real.
