@@ -69,7 +69,10 @@ Deno.serve(async (request: Request) => {
     return json(413, { error: "La conversación es demasiado larga. Inicia un chat nuevo." });
   }
 
-  const supabase = createClient(supabaseUrl, publishableKey);
+  const supabase = createClient(supabaseUrl, publishableKey, {
+    global: { headers: { Authorization: "Bearer " + token } },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
   const { data: userData, error: authError } = await supabase.auth.getUser(token);
   if (authError || !userData.user) {
     return json(401, { error: "Tu sesión no es válida. Vuelve a iniciar sesión." });
