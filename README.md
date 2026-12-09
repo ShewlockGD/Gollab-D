@@ -26,7 +26,7 @@ El tutorial público de 21 etapas se inicia automáticamente en la primera visit
 
 - Las misiones muestran la recompensa antes de reclamarla: XP, GD Orbs y, en hitos especiales, una vista previa del cosmético.
 - La progresión de XP y Orbs escala de forma más notoria con la dificultad y la cantidad de acciones.
-- Al reclamar un hito, su cosmético se acredita en el inventario. El usuario puede equiparlo y el perfil público muestra los cosméticos equipados, sin exponer el resto del inventario privado.
+- Al reclamar un hito, su cosmético se acredita en el inventario. El usuario puede equiparlo y el perfil público muestra los cosméticos comprados o ganados y señala cuáles están equipados, sin exponer la cartera ni otros datos privados.
 - Se añade el artículo legendario Glow y una recompensa emblemática para una misión de proyectos de dificultad máxima.
 - Golli es un asistente virtual de Geometry Dash que usa OpenAI Responses API y búsqueda web cuando hacen falta datos actuales. El chat se mantiene en memoria del navegador, requiere sesión, cita fuentes cuando están disponibles y limita inicialmente a 30 preguntas por usuario y día.
 - Backend de Golli: supabase/functions/golli-chat/index.ts. La clave OPENAI_API_KEY debe configurarse como secreto de Supabase; nunca se coloca en el HTML o JavaScript público.
