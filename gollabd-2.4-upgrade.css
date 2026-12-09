@@ -1,0 +1,62 @@
+/* Gollab-D 2.4 — recompensas, perfiles públicos y Golli */
+.gd24-mission-card{overflow:hidden}
+.gd24-mission-reward{display:flex;align-items:center;gap:12px;margin:14px 0;padding:12px;border:1px solid rgba(125,233,216,.22);border-radius:15px;background:linear-gradient(110deg,rgba(89,214,202,.09),rgba(140,118,255,.08))}
+.gd24-mission-reward-item{border-color:color-mix(in srgb,var(--gd24-reward-accent) 45%,transparent);background:linear-gradient(110deg,color-mix(in srgb,var(--gd24-reward-accent) 12%,transparent),rgba(255,255,255,.025))}
+.gd24-reward-symbol{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:rgba(125,233,216,.14);color:#7de9d8;font-size:24px;font-weight:900}
+.gd24-mission-reward-item .gd24-reward-symbol{background:color-mix(in srgb,var(--gd24-reward-accent) 20%,transparent);color:var(--gd24-reward-accent);box-shadow:0 0 16px color-mix(in srgb,var(--gd24-reward-accent) 25%,transparent)}
+.gd24-reward-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
+.gd24-reward-copy small,.gd24-mission-reward-currency small{font-size:.67rem;letter-spacing:.1em;font-weight:850;opacity:.68}
+.gd24-reward-copy strong,.gd24-mission-reward-currency strong{font-size:.96rem;line-height:1.2}
+.gd24-reward-copy span{font-size:.77rem;line-height:1.35;opacity:.74}
+.gd24-public-cosmetics{margin:18px 0;padding:15px;border:1px solid rgba(125,233,216,.18);border-radius:18px;background:linear-gradient(135deg,rgba(40,68,87,.32),rgba(73,47,93,.2))}
+.gd24-public-cosmetics-heading h3{margin:0 0 5px}
+.gd24-public-cosmetics-heading p,.gd24-cosmetics-empty{margin:0 0 12px;color:var(--muted,#aab7c8);font-size:.82rem}
+.gd24-cosmetic-list{display:flex;flex-wrap:wrap;gap:9px}
+.gd24-cosmetic-chip{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--gd24-cosmetic-accent) 32%,transparent);border-radius:13px;background:rgba(6,14,27,.48)}
+.gd24-cosmetic-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--gd24-cosmetic-accent) 15%,transparent);color:var(--gd24-cosmetic-accent);font-weight:900;box-shadow:0 0 15px color-mix(in srgb,var(--gd24-cosmetic-accent) 24%,transparent)}
+.gd24-cosmetic-copy{display:flex;flex-direction:column;min-width:0;gap:2px}
+.gd24-cosmetic-copy strong{font-size:.84rem;color:var(--text,#f4f7ff)}
+.gd24-cosmetic-copy small{font-size:.7rem;opacity:.7}
+.gd24-cosmetic-rarity{font-size:.63rem;color:var(--gd24-cosmetic-accent);font-weight:800;text-transform:uppercase}
+.gd24-golli-launcher{position:fixed;right:22px;bottom:22px;z-index:1200;display:flex;align-items:center;gap:9px;padding:9px 16px 9px 9px;border:1px solid rgba(119,222,255,.48);border-radius:999px;background:linear-gradient(120deg,#17243d,#32234d);color:#f7fbff;box-shadow:0 9px 35px rgba(0,0,0,.45),0 0 22px rgba(122,114,255,.2);font:inherit;font-weight:850;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.gd24-golli-launcher:hover,.gd24-golli-launcher.is-active{transform:translateY(-3px);border-color:#9e9aff;box-shadow:0 12px 42px rgba(0,0,0,.5),0 0 28px rgba(151,124,255,.34)}
+.gd24-golli-orb,.gd24-golli-avatar{position:relative;display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#dbd6ff,#a17bff 48%,#4e70b9 100%);color:white;font-size:1.1rem;font-weight:950;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 0 18px rgba(154,123,255,.38)}
+.gd24-golli-launcher-spark{margin-left:-7px;color:#82f5e2;font-size:1rem}
+.gd24-golli-panel{position:fixed;right:22px;bottom:84px;z-index:1201;display:flex;width:min(420px,calc(100vw - 24px));max-height:min(690px,calc(100dvh - 112px));min-height:430px;flex-direction:column;overflow:hidden;border:1px solid rgba(144,154,255,.35);border-radius:22px;background:linear-gradient(155deg,#121b2b,#171629 72%,#1c1935);color:#f5f7ff;box-shadow:0 24px 75px rgba(0,0,0,.58),0 0 32px rgba(132,111,255,.15)}
+.gd24-golli-panel[hidden]{display:none}
+.gd24-golli-header{display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid rgba(255,255,255,.1);background:linear-gradient(110deg,rgba(91,196,205,.12),rgba(153,115,255,.18))}
+.gd24-golli-avatar{flex-basis:46px;width:46px;height:46px;font-size:1.25rem}
+.gd24-golli-avatar span{position:absolute;right:-1px;bottom:-2px;color:#86f3e0;font-size:.8rem}
+.gd24-golli-header-copy{display:flex;flex:1;flex-direction:column;gap:2px}
+.gd24-golli-header-copy strong{font-size:1.05rem}
+.gd24-golli-header-copy small{font-size:.74rem;opacity:.75}
+.gd24-golli-status{display:flex;align-items:center;gap:6px;color:#8ce9d7;font-size:.68rem}
+.gd24-golli-status i{width:6px;height:6px;border-radius:50%;background:#70e6b9;box-shadow:0 0 8px #70e6b9}
+.gd24-golli-close{width:34px;height:34px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:white;font-size:1.45rem;cursor:pointer}
+.gd24-golli-chat{display:flex;flex:1;min-height:0;flex-direction:column;gap:13px;overflow:auto;padding:16px 14px}
+.gd24-golli-message{display:flex;max-width:94%;flex-direction:column;gap:5px;align-self:flex-start}
+.gd24-golli-message.is-user{align-self:flex-end}
+.gd24-golli-message>small{padding:0 4px;color:#aab5c9;font-size:.68rem;font-weight:800}
+.gd24-golli-message.is-user>small{text-align:right}
+.gd24-golli-bubble{padding:11px 13px;border:1px solid rgba(127,220,219,.13);border-radius:15px 15px 15px 5px;background:rgba(62,91,119,.28);font-size:.86rem;line-height:1.52;white-space:pre-wrap;overflow-wrap:anywhere}
+.gd24-golli-message.is-user .gd24-golli-bubble{border-color:rgba(155,130,255,.25);border-radius:15px 15px 5px 15px;background:rgba(116,82,189,.25)}
+.gd24-golli-sources{display:flex;flex-direction:column;gap:5px;padding:7px 10px;border-left:2px solid #8a8bff}
+.gd24-golli-sources small{color:#b9c2d6;font-size:.67rem;font-weight:800}
+.gd24-golli-sources a{color:#9edfee;font-size:.73rem;text-decoration:underline;overflow-wrap:anywhere}
+.gd24-golli-typing{align-self:flex-start;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.07);color:#b7c3d4;font-size:.75rem}
+.gd24-golli-quick{display:flex;gap:7px;overflow-x:auto;padding:3px 13px 10px}
+.gd24-golli-quick button{flex:0 0 auto;padding:7px 10px;border:1px solid rgba(138,140,255,.28);border-radius:999px;background:rgba(105,103,191,.12);color:#d7def9;font-size:.72rem;cursor:pointer}
+.gd24-golli-composer{display:flex;align-items:flex-end;gap:9px;padding:12px;border-top:1px solid rgba(255,255,255,.1)}
+.gd24-golli-composer textarea{flex:1;min-height:45px;max-height:120px;resize:vertical;padding:11px 12px;border:1px solid rgba(255,255,255,.15);border-radius:13px;background:rgba(5,11,22,.6);color:white;font:inherit;font-size:.84rem}
+.gd24-golli-composer textarea:focus{outline:2px solid rgba(139,139,255,.6);outline-offset:1px}
+.gd24-golli-composer button{width:45px;height:45px;border:0;border-radius:13px;background:linear-gradient(135deg,#8c83ff,#51d9ca);color:#10182a;font-size:1.1rem;font-weight:950;cursor:pointer}
+.gd24-golli-composer button:disabled{opacity:.5;cursor:wait}
+.gd24-golli-footnote{padding:0 14px 12px;color:#93a1b8;font-size:.64rem;line-height:1.4}
+@media(max-width:600px){
+ .gd24-golli-launcher{right:12px;bottom:12px}
+ .gd24-golli-panel{right:12px;bottom:72px;max-height:calc(100dvh - 88px);min-height:min(430px,calc(100dvh - 88px))}
+ .gd24-mission-reward{padding:10px;gap:9px}
+ .gd24-reward-symbol{flex-basis:36px;width:36px;height:36px}
+ .gd24-cosmetic-chip{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){.gd24-golli-launcher{transition:none}}
