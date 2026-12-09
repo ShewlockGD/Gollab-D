@@ -156,7 +156,7 @@ function showGuidedStep(item){
  guideRoot.querySelector("#gd23GuideExample").textContent=item.example;
  guideRoot.querySelector('[data-gd23-action="prev"]').disabled=index===0;
  guideRoot.querySelector('[data-gd23-action="next"]').textContent=index===lessons.length-1?"Finalizar recorrido":"Continuar →";
- const target=findLessonTarget(item),page=target?.closest(".page");
+ let target=findLessonTarget(item);const page=target?.closest(".page");
  if(page&&!page.classList.contains("active")&&typeof window.go==="function")window.go(page.id);
  if(!target?.getClientRects().length)target=document.querySelector(".sidebar")||document.querySelector(".topbar");
  guideTarget=target;
