@@ -32,3 +32,11 @@ El tutorial público de 21 etapas se inicia automáticamente en la primera visit
 - Backend de Golli: supabase/functions/golli-chat/index.ts. La clave OPENAI_API_KEY debe configurarse como secreto de Supabase; nunca se coloca en el HTML o JavaScript público.
 - Migración nueva: supabase/migrations/20261208070000_gollabd_24_rewards_profiles.sql. Ejecutarla una vez en Supabase.
 - La integración de Golli no responde hasta desplegar la Edge Function y configurar el secreto de OpenAI. El proveedor de IA y sus búsquedas pueden generar cargos de API.
+
+
+### Activar el backend de Golli
+
+1. Despliega la función desde el directorio del repositorio con `supabase functions deploy golli-chat`.
+2. En Supabase Dashboard, abre Edge Functions → Secrets y crea `OPENAI_API_KEY` con una clave de la API de OpenAI.
+3. Opcionalmente, configura `OPENAI_MODEL` si necesitas cambiar el modelo predeterminado. No guardes la clave en GitHub, HTML, JavaScript ni en una variable pública.
+4. La función requiere una sesión autenticada y permite inicialmente 30 preguntas al día por usuario. El uso de la API y las búsquedas web puede generar cargos.
