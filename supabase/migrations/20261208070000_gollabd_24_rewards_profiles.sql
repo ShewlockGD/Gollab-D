@@ -157,11 +157,11 @@ DECLARE
   v_count integer;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Debes iniciar sesión.'; END IF;
-  INSERT INTO public.gd_golli_daily_usage(user_id,day_key,requests)
+  INSERT INTO public.gd_golli_daily_usage AS golli_usage(user_id,day_key,requests)
     VALUES(v_user,(now() AT TIME ZONE 'UTC')::date,1)
     ON CONFLICT(user_id,day_key)
-    DO UPDATE SET requests=public.gd_golli_daily_usage.requests+1
-      WHERE public.gd_golli_daily_usage.requests < v_limit
+    DO UPDATE SET requests=golli_usage.requests+1
+      WHERE golli_usage.requests < v_limit
     RETURNING requests INTO v_count;
   RETURN v_count IS NOT NULL;
 END;
