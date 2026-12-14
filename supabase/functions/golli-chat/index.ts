@@ -130,47 +130,49 @@ Deno.serve(async (request: Request) => {
   const hardestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:dificil|difícil)|hardest\s+(?:extreme\s+)?demon|number\s*1\s+demon/i.test(lastUserText);
   if (hardestDemonQuestion || easiestDemonQuestion) {
     try {
-      const firstPageResponse = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=100", {
-        headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6000),
-      });
-      if (firstPageResponse.ok) {
-        const firstPayload = await firstPageResponse.json();
-        const firstRows = Array.isArray(firstPayload) ? firstPayload : Array.isArray(firstPayload?.data) ? firstPayload.data : [];
-        let rankedRows = firstRows.filter((d: Record<string, unknown>) => Number.isInteger(d.position) && typeof d.name === "string");
-        if (easiestDemonQuestion && rankedRows.length) {
-          const lastPosition = Math.max(...rankedRows.map((d: Record<string, unknown>) => Number(d.position)));
-          const nextResponse = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=100&after=" + lastPosition, {
-            headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6000),
-          });
-          if (nextResponse.ok) {
-            const nextPayload = await nextResponse.json();
-            const nextRows = Array.isArray(nextPayload) ? nextPayload : Array.isArray(nextPayload?.data) ? nextPayload.data : [];
-            rankedRows = rankedRows.concat(nextRows.filter((d: Record<string, unknown>) => Number.isInteger(d.position) && typeof d.name === "string"));
-          }
-        }
-        rankedRows.sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
-          Number(a.position) - Number(b.position));
-        const selected = easiestDemonQuestion ? rankedRows[rankedRows.length - 1] : rankedRows[0];
-        if (selected && typeof selected.name === "string") {
-          const verifier = selected.verifier && typeof selected.verifier === "object"
-            ? String((selected.verifier as Record<string, unknown>).name || "") : "";
-          const rank = Number(selected.position);
-          const label = easiestDemonQuestion ? "más fácil" : "más difícil";
-          return json(200, {
-            reply: "**Según la Demonlist de Pointercrate, el Extreme Demon " + label + " actualmente listado es " + selected.name + "** (puesto #" + rank + ")." +
-              (verifier ? " Su verificador registrado es " + verifier + "." : "") +
-              "\n\nEste dato corresponde a la lista principal y extendida de Pointercrate; puede cambiar con futuras actualizaciones.",
-            sources: [{ title: "Pointercrate — Demonlist", url: "https://pointercrate.com/demonlist/" }],
-            searchQueries: ["Pointercrate Demonlist " + label],
-            model: "pointercrate-direct",
-          });
-        }
+      let pageUrl: string | null = "https://pointercrate.com/api/v2/demons/listed/?limit=100";
+      const rankedRows: Record<string, unknown>[] = [];
+      let pagesRead = 0;
+      while (pageUrl && pagesRead < 20) {
+        const pageResponse = await fetch(pageUrl, {
+          headers: { Accept: "application/json" }, signal: AbortSignal.timeout(7000),
+        });
+        if (!pageResponse.ok) break;
+        const payload = await pageResponse.json();
+        const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
+        rankedRows.push(...rows.filter((d: Record<string, unknown>) =>
+          Number.isInteger(d.position) && typeof d.name === "string"));
+        pagesRead += 1;
+
+        const linkHeader = pageResponse.headers.get("Link") || pageResponse.headers.get("link") || "";
+        const nextLink = linkHeader.split(",").map((part) => {
+          const match = part.match(/<([^>]+)>;\\s*rel=["']?next["']?/i);
+          return match?.[1] || null;
+        }).find((value) => value !== null);
+        pageUrl = nextLink;
+      }
+
+      rankedRows.sort((a, b) => Number(a.position) - Number(b.position));
+      const selected = easiestDemonQuestion ? rankedRows[rankedRows.length - 1] : rankedRows[0];
+      if (selected && typeof selected.name === "string" && pagesRead > 0) {
+        const verifier = selected.verifier && typeof selected.verifier === "object"
+          ? String((selected.verifier as Record<string, unknown>).name || "") : "";
+        const rank = Number(selected.position);
+        const label = easiestDemonQuestion ? "más fácil" : "más difícil";
+        return json(200, {
+          reply: "**Según la Demonlist de Pointercrate, el Extreme Demon " + label + " actualmente listado es " + selected.name + "** (puesto #" + rank + ")." +
+            (verifier ? " Su verificador registrado es " + verifier + "." : "") +
+            "\\n\\nLa consulta recorrió las páginas disponibles de la lista ordenada por posición; el dato puede cambiar con futuras actualizaciones.",
+          sources: [{ title: "Pointercrate — Demonlist", url: "https://pointercrate.com/demonlist/" }],
+          searchQueries: ["Pointercrate Demonlist " + label],
+          model: "pointercrate-direct",
+        });
       }
     } catch (error) {
       console.error("Pointercrate ranking lookup failed", String(error));
     }
     return json(503, {
-      error: "No pude consultar Pointercrate en este momento. No voy a inventar una posición; inténtalo de nuevo más tarde.",
+      error: "No pude verificar la Demonlist de Pointercrate en este momento. No voy a adivinar el nivel; inténtalo más tarde.",
     });
   }
   let liveContext = "";
@@ -243,16 +245,19 @@ Deno.serve(async (request: Request) => {
     );
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-    return json(timedOut ? 504 : 502, { error: timedOut ? "Golli tardó demasiado en generar esta respuesta. Inténtalo de nuevo con una pregunta más concreta." : "No pude conectar con Google Gemini. Inténtalo de nuevo." });
+    return json(timedOut ? 504 : 502, { error: timedOut ? "Golli tardó demasiado en responder. Inténtalo de nuevo más tarde." : "Golli no pudo conectarse al servicio de respuestas. Inténtalo más tarde." });
   }
 
   const responsePayload = await providerResponse.json().catch(() => ({}));
   if (!providerResponse.ok) {
-    const providerMessage = responsePayload?.error?.message;
-    return json(502, {
-      error: typeof providerMessage === "string"
-        ? "Google Gemini respondió: " + providerMessage.slice(0, 320)
-        : "Google Gemini no pudo completar la respuesta.",
+    // No exponer errores internos, cuotas, claves ni mensajes del proveedor en la interfaz.
+    console.error("Golli provider request failed", {
+      status: providerResponse.status,
+      providerCode: responsePayload?.error?.code || null,
+      providerStatus: responsePayload?.error?.status || null,
+    });
+    return json(providerResponse.status === 429 ? 503 : 502, {
+      error: "Golli está temporalmente no disponible para responder. No se perdió tu pregunta; inténtalo más tarde.",
     });
   }
 
@@ -292,10 +297,8 @@ Deno.serve(async (request: Request) => {
     });
     return json(502, {
       error: blockReason
-        ? "Google Gemini no pudo responder por sus filtros de seguridad (" + String(blockReason) + "). Reformula tu pregunta."
-        : finishReason === "MAX_TOKENS"
-          ? "La respuesta de Gemini agotó su límite de generación. Inténtalo otra vez."
-          : "Google Gemini terminó sin generar texto visible (" + String(finishReason) + "). Inténtalo de nuevo.",
+        ? "No pude responder esa pregunta tal como está formulada. Prueba a expresarla de otra manera."
+        : "Golli no pudo completar esta respuesta. Inténtalo de nuevo más tarde.",
     });
   }
 
