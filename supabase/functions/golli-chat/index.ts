@@ -129,8 +129,8 @@ Deno.serve(async (request: Request) => {
   const previousUserText = userMessages.slice(0, -1).slice(-4).join("\\n");
   // Entiende seguimientos breves como «¿y cuál es el más fácil?» usando el tema previo.
   const recentDemonRankingContext = /extreme\\s*demon|demonlist|pointercrate|aredl|hardest\\s*demon|más\\s+difícil|mas\\s+dificil/i.test(previousUserText);
-  const easiestFollowUp = /^(?:y\\s*)?(?:(?:cu[aá]l|cual)\\s+es\\s+)?(?:el\\s+)?(?:más|mas)\\s+(?:fácil|facil)(?:\\s+(?:entonces|actualmente|ahora))?[?!.\\s]*$/i.test(lastUserText.trim());
-  const hardestFollowUp = /^(?:y\\s*)?(?:(?:cu[aá]l|cual)\\s+es\\s+)?(?:el\\s+)?(?:más|mas)\\s+(?:difícil|dificil)(?:\\s+(?:entonces|actualmente|ahora))?[?!.\\s]*$/i.test(lastUserText.trim());
+  const easiestFollowUp = /^[¿¡\\s]*(?:y\\s*)?(?:(?:cu[aá]l|cual)\\s+es\\s+)?(?:el\\s+)?(?:más|mas)\\s+(?:fácil|facil)(?:\\s+(?:entonces|actualmente|ahora))?[?!.\\s]*$/i.test(lastUserText.trim());
+  const hardestFollowUp = /^[¿¡\\s]*(?:y\\s*)?(?:(?:cu[aá]l|cual)\\s+es\\s+)?(?:el\\s+)?(?:más|mas)\\s+(?:difícil|dificil)(?:\\s+(?:entonces|actualmente|ahora))?[?!.\\s]*$/i.test(lastUserText.trim());
   // Consultas directas de extremos del ranking: no necesitan Gemini.
   const easiestDemonQuestion = /(?:extreme\\s*demon|demon)\\s+(?:mas|más)\\s+(?:facil|fácil)|(?:cual|cu[aá]l)\\s+es\\s+(?:el\\s+)?(?:extreme\\s+demon\\s+)?(?:mas|más)\\s+(?:facil|fácil)|easiest\\s+(?:extreme\\s+)?demon|least\\s+difficult\\s+(?:extreme\\s+)?demon/i.test(lastUserText) || (recentDemonRankingContext && easiestFollowUp);
   const hardestDemonQuestion = /(?:extreme\\s*demon|demon)\\s+(?:mas|más)\\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\\s+es\\s+(?:el\\s+)?(?:extreme\\s+demon\\s+)?(?:mas|más)\\s+(?:dificil|difícil)|hardest\\s+(?:extreme\\s+)?demon|number\\s*1\\s*demon/i.test(lastUserText) || (recentDemonRankingContext && hardestFollowUp);
