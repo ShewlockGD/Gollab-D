@@ -123,7 +123,36 @@ Deno.serve(async (request: Request) => {
     return json(429, { error: "Has alcanzado el límite de 30 preguntas de hoy. Vuelve mañana; este límite evita gastos inesperados." });
   }
 
+
   const lastUserText = [...messages].reverse().find((message) => message.role === "user")?.parts[0]?.text || "";
+  // Preguntas factuales simples sobre el demon #1: responder directamente desde Pointercrate.
+  const hardestDemonQuestion = /(?:extreme\\s*demon|demon)\\s+(?:mas|más)\\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\\s+es\\s+(?:el\\s+)?(?:extreme\\s+demon\\s+)?(?:mas|más)\\s+(?:dificil|difícil)|hardest\\s+(?:extreme\\s+)?demon|number\\s*1\\s+demon/i.test(lastUserText);
+  if (hardestDemonQuestion) {
+    try {
+      const fastestList = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=1", {
+        headers: { Accept: "application/json" }, signal: AbortSignal.timeout(4500),
+      });
+      if (fastestList.ok) {
+        const pointerPayload = await fastestList.json();
+        const rows = Array.isArray(pointerPayload) ? pointerPayload : Array.isArray(pointerPayload?.data) ? pointerPayload.data : [];
+        const first = rows.find((d: Record<string, unknown>) => Number(d.position) === 1) || rows[0];
+        if (first && typeof first.name === "string") {
+          const verifier = first.verifier && typeof first.verifier === "object"
+            ? String((first.verifier as Record<string, unknown>).name || "") : "";
+          return json(200, {
+            reply: "**Según la Demonlist de Pointercrate, el Extreme Demon más difícil listado actualmente es " + first.name + "** (puesto #1)." +
+              (verifier ? " Su verificador registrado es " + verifier + "." : "") +
+              "\\n\\nEste dato corresponde al ranking de Pointercrate y puede cambiar cuando actualicen la lista.",
+            sources: [{ title: "Pointercrate — Demonlist", url: "https://pointercrate.com/demonlist/" }],
+            searchQueries: ["Pointercrate Demonlist puesto #1"],
+            model: "pointercrate-direct",
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Pointercrate #1 lookup failed", String(error));
+    }
+  }
   let liveContext = "";
   const sources: { title: string; url: string }[] = [];
   const verifierQuestion = lastUserText.match(/(?:verificador(?:a)?\s+(?:de|del)|quien\s+verifico|quién\s+verificó)\s+["“]?([a-z0-9][a-z0-9 '\-]{1,70})/i);
