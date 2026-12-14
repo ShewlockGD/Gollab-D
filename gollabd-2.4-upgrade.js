@@ -97,7 +97,7 @@ function mountGolli(){
   '<div class="gd24-golli-chat" id="golliChat" aria-live="polite"></div>'+
   '<div class="gd24-golli-quick" id="golliQuick"><button type="button" data-golli-prompt="Explícame cómo funcionan los triggers de Geometry Dash con ejemplos.">Triggers</button><button type="button" data-golli-prompt="Ayúdame a planear un nivel de Geometry Dash desde cero.">Crear un nivel</button><button type="button" data-golli-prompt="¿Qué novedades recientes hay en Geometry Dash? Busca fuentes actuales.">Novedades</button></div>'+
   '<form class="gd24-golli-composer" id="golliForm"><textarea id="golliInput" rows="2" maxlength="4000" placeholder="Pregúntale algo a Golli..." aria-label="Mensaje para Golli"></textarea><button id="golliSend" type="submit" aria-label="Enviar mensaje">➤</button></form>'+
-  '<div class="gd24-golli-footnote">Tus mensajes se envían al servicio de IA para generar respuestas; el chat no se guarda en tu perfil. Puede consultar la web. Verifica lo importante y no compartas contraseñas ni datos privados.</div>';
+  '<div class="gd24-golli-footnote">Tus mensajes se envían al servicio de IA para generar respuestas; el chat no se guarda en tu perfil. Puedo consultar la Demonlist actual de Pointercrate cuando sea relevante. Verifica datos importantes y no compartas contraseñas ni datos privados.</div>';
  document.body.append(launcher,panel);
 
  const chat=$("golliChat"),form=$("golliForm"),input=$("golliInput"),send=$("golliSend");
@@ -132,7 +132,7 @@ function mountGolli(){
  }
  function addWelcome(){
   if(chat.childElementCount)return;
-  addMessage("assistant","¡Hola! Soy Golli, tu asistente de Geometry Dash. Puedo explicarte triggers, ayudarte con layouts y decoración, planear niveles, resolver dudas del editor y buscar novedades recientes con fuentes. ¿Qué estás creando hoy?");
+  addMessage("assistant","¡Hola! Soy Golli, tu asistente de Geometry Dash. Puedo explicarte triggers, ayudarte con layouts y decoración, planear niveles y consultar la Demonlist actual de Pointercrate cuando me preguntes por sus posiciones. ¿Qué estás creando hoy?");
  }
  function open(){
   panel.hidden=false;
