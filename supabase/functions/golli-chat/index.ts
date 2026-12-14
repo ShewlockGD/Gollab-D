@@ -125,33 +125,53 @@ Deno.serve(async (request: Request) => {
 
 
   const lastUserText = [...messages].reverse().find((message) => message.role === "user")?.parts[0]?.text || "";
-  // Preguntas factuales simples sobre el demon #1: responder directamente desde Pointercrate.
+  // Consultas directas de extremos del ranking: no consumen cuota de Gemini.
+  const easiestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:facil|fácil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:facil|fácil)|easiest\s+(?:extreme\s+)?demon|least\s+difficult\s+(?:extreme\s+)?demon/i.test(lastUserText);
   const hardestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:dificil|difícil)|hardest\s+(?:extreme\s+)?demon|number\s*1\s+demon/i.test(lastUserText);
-  if (hardestDemonQuestion) {
+  if (hardestDemonQuestion || easiestDemonQuestion) {
     try {
-      const fastestList = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=10", {
-        headers: { Accept: "application/json" }, signal: AbortSignal.timeout(4500),
+      const firstPageResponse = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=100", {
+        headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6000),
       });
-      if (fastestList.ok) {
-        const pointerPayload = await fastestList.json();
-        const rows = Array.isArray(pointerPayload) ? pointerPayload : Array.isArray(pointerPayload?.data) ? pointerPayload.data : [];
-        const first = rows.find((d: Record<string, unknown>) => Number(d.position) === 1) || rows[0];
-        if (first && typeof first.name === "string") {
-          const verifier = first.verifier && typeof first.verifier === "object"
-            ? String((first.verifier as Record<string, unknown>).name || "") : "";
+      if (firstPageResponse.ok) {
+        const firstPayload = await firstPageResponse.json();
+        const firstRows = Array.isArray(firstPayload) ? firstPayload : Array.isArray(firstPayload?.data) ? firstPayload.data : [];
+        let rankedRows = firstRows.filter((d: Record<string, unknown>) => Number.isInteger(d.position) && typeof d.name === "string");
+        if (easiestDemonQuestion && rankedRows.length) {
+          const lastPosition = Math.max(...rankedRows.map((d: Record<string, unknown>) => Number(d.position)));
+          const nextResponse = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=100&after=" + lastPosition, {
+            headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6000),
+          });
+          if (nextResponse.ok) {
+            const nextPayload = await nextResponse.json();
+            const nextRows = Array.isArray(nextPayload) ? nextPayload : Array.isArray(nextPayload?.data) ? nextPayload.data : [];
+            rankedRows = rankedRows.concat(nextRows.filter((d: Record<string, unknown>) => Number.isInteger(d.position) && typeof d.name === "string"));
+          }
+        }
+        rankedRows.sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
+          Number(a.position) - Number(b.position));
+        const selected = easiestDemonQuestion ? rankedRows[rankedRows.length - 1] : rankedRows[0];
+        if (selected && typeof selected.name === "string") {
+          const verifier = selected.verifier && typeof selected.verifier === "object"
+            ? String((selected.verifier as Record<string, unknown>).name || "") : "";
+          const rank = Number(selected.position);
+          const label = easiestDemonQuestion ? "más fácil" : "más difícil";
           return json(200, {
-            reply: "**Según la Demonlist de Pointercrate, el Extreme Demon más difícil listado actualmente es " + first.name + "** (puesto #1)." +
+            reply: "**Según la Demonlist de Pointercrate, el Extreme Demon " + label + " actualmente listado es " + selected.name + "** (puesto #" + rank + ")." +
               (verifier ? " Su verificador registrado es " + verifier + "." : "") +
-              "\\n\\nEste dato corresponde al ranking de Pointercrate y puede cambiar cuando actualicen la lista.",
+              "\n\nEste dato corresponde a la lista principal y extendida de Pointercrate; puede cambiar con futuras actualizaciones.",
             sources: [{ title: "Pointercrate — Demonlist", url: "https://pointercrate.com/demonlist/" }],
-            searchQueries: ["Pointercrate Demonlist puesto #1"],
+            searchQueries: ["Pointercrate Demonlist " + label],
             model: "pointercrate-direct",
           });
         }
       }
     } catch (error) {
-      console.error("Pointercrate #1 lookup failed", String(error));
+      console.error("Pointercrate ranking lookup failed", String(error));
     }
+    return json(503, {
+      error: "No pude consultar Pointercrate en este momento. No voy a inventar una posición; inténtalo de nuevo más tarde.",
+    });
   }
   let liveContext = "";
   const sources: { title: string; url: string }[] = [];
