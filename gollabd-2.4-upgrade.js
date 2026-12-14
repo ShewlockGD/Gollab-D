@@ -199,8 +199,7 @@ function mountGolli(){
    else if(match[4]||match[5]){node=document.createElement("em");node.textContent=match[4]||match[5];}
    else if(match[6]||match[8]){node=document.createElement("u");node.textContent=match[6]||match[8];}
    else if(match[7]){node=document.createElement("span");node.className="gd24-golli-highlight";node.textContent=match[7];}
-   else if(match[9]){node=document.createElement("code");node.textContent=match[9];}
-   else {node=document.createElement("a");node.textContent=match[10];node.href=match[11];node.target="_blank";node.rel="noopener noreferrer";}
+   else {node=document.createElement("a");node.textContent=match[9];node.href=match[10];node.target="_blank";node.rel="noopener noreferrer";}
    parent.appendChild(node);last=pattern.lastIndex;
   }
   if(last<text.length)parent.append(document.createTextNode(text.slice(last)));
