@@ -146,7 +146,7 @@ Deno.serve(async (request: Request) => {
 
         const linkHeader = pageResponse.headers.get("Link") || pageResponse.headers.get("link") || "";
         const nextLink = linkHeader.split(",").map((part) => {
-          const match = part.match(/<([^>]+)>;\\s*rel=["']?next["']?/i);
+          const match = part.match(/<([^>]+)>;\s*rel=["']?next["']?/i);
           return match?.[1] || null;
         }).find((value) => value !== null);
         pageUrl = nextLink;
@@ -162,7 +162,7 @@ Deno.serve(async (request: Request) => {
         return json(200, {
           reply: "**Según la Demonlist de Pointercrate, el Extreme Demon " + label + " actualmente listado es " + selected.name + "** (puesto #" + rank + ")." +
             (verifier ? " Su verificador registrado es " + verifier + "." : "") +
-            "\\n\\nLa consulta recorrió las páginas disponibles de la lista ordenada por posición; el dato puede cambiar con futuras actualizaciones.",
+            "\n\nLa consulta recorrió las páginas disponibles de la lista ordenada por posición; el dato puede cambiar con futuras actualizaciones.",
           sources: [{ title: "Pointercrate — Demonlist", url: "https://pointercrate.com/demonlist/" }],
           searchQueries: ["Pointercrate Demonlist " + label],
           model: "pointercrate-direct",
