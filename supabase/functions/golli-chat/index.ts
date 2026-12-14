@@ -271,40 +271,64 @@ Deno.serve(async (request: Request) => {
     } catch { /* Golli reconoce que no pudo verificar los datos. */ }
   }
 
-  let providerResponse: Response;
+  let providerResponse: Response | null = null;
+  let responsePayload: Record<string, any> = {};
+  let activeModel = model;
+  const modelCandidates = [...new Set([model, "gemini-3.8-flash", "gemini-3.5-flash-lite"])];
+  let lastProviderStatus = 0;
   try {
-    providerResponse = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-      {
-        method: "POST",
-        headers: {
-          "x-goog-api-key": geminiKey,
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(20000),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT + (liveContext ? "\n\n" + liveContext : "") }] },
-          contents: messages,
-          ...(Deno.env.get("GOLLI_WEB_SEARCH_ENABLED") === "true" ? { tools: [{ googleSearch: {} }] } : {}),
-          generationConfig: { maxOutputTokens: 1400, thinkingConfig: { thinkingLevel: "LOW" } },
-        }),
-      },
-    );
+    for (const candidateModel of modelCandidates) {
+      let attempt: Response;
+      try {
+        attempt = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(candidateModel) + ":generateContent",
+          {
+            method: "POST",
+            headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(20000),
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SYSTEM_PROMPT + (liveContext ? "\\n\\n" + liveContext : "") }] },
+              contents: messages,
+              ...(Deno.env.get("GOLLI_WEB_SEARCH_ENABLED") === "true" ? { tools: [{ googleSearch: {} }] } : {}),
+              generationConfig: { maxOutputTokens: 1400, thinkingConfig: { thinkingLevel: "LOW" } },
+            }),
+          },
+        );
+      } catch (error) {
+        const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+        if (timedOut) {
+          console.warn("Golli model attempt timed out", { model: candidateModel });
+          continue;
+        }
+        throw error;
+      }
+      lastProviderStatus = attempt.status;
+      const attemptPayload = await attempt.json().catch(() => ({}));
+      if (attempt.ok) {
+        providerResponse = attempt;
+        responsePayload = attemptPayload;
+        activeModel = candidateModel;
+        if (candidateModel !== model) console.info("Golli fallback model selected", { model: candidateModel });
+        break;
+      }
+      console.warn("Golli model attempt failed", {
+        model: candidateModel,
+        status: attempt.status,
+        providerStatus: attemptPayload?.error?.status || null,
+      });
+      if (![400, 403, 404, 429, 500, 502, 503, 504].includes(attempt.status)) break;
+    }
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";
     return json(timedOut ? 504 : 502, { error: timedOut ? "Golli tardó demasiado en responder. Inténtalo de nuevo más tarde." : "Golli no pudo conectarse al servicio de respuestas. Inténtalo más tarde." });
   }
 
-  const responsePayload = await providerResponse.json().catch(() => ({}));
-  if (!providerResponse.ok) {
-    // No exponer errores internos, cuotas, claves ni mensajes del proveedor en la interfaz.
-    console.error("Golli provider request failed", {
-      status: providerResponse.status,
-      providerCode: responsePayload?.error?.code || null,
-      providerStatus: responsePayload?.error?.status || null,
-    });
-    return json(providerResponse.status === 429 ? 503 : 502, {
-      error: "Golli está temporalmente no disponible para responder. No se perdió tu pregunta; inténtalo más tarde.",
+  if (!providerResponse) {
+    console.error("Golli all model attempts failed", { modelCandidates, lastProviderStatus });
+    return json(lastProviderStatus === 429 ? 503 : 502, {
+      error: lastProviderStatus === 429
+        ? "Golli alcanzó temporalmente los límites de uso de los modelos disponibles. No se perdió tu pregunta; inténtalo más tarde."
+        : "Golli no pudo acceder a los modelos de respuesta disponibles. No se perdió tu pregunta; inténtalo más tarde.",
     });
   }
 
@@ -349,5 +373,5 @@ Deno.serve(async (request: Request) => {
     });
   }
 
-  return json(200, { reply, sources, searchQueries, model });
+  return json(200, { reply, sources, searchQueries, model: activeModel });
 });
