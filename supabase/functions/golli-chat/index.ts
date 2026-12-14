@@ -124,22 +124,29 @@ Deno.serve(async (request: Request) => {
   }
 
 
-  const lastUserText = [...messages].reverse().find((message) => message.role === "user")?.parts[0]?.text || "";
-  // Consultas directas de extremos del ranking: no consumen cuota de Gemini.
-  const easiestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:facil|fácil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:facil|fácil)|easiest\s+(?:extreme\s+)?demon|least\s+difficult\s+(?:extreme\s+)?demon/i.test(lastUserText);
-  const hardestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:dificil|difícil)|hardest\s+(?:extreme\s+)?demon|number\s*1\s+demon/i.test(lastUserText);
+  const userMessages = messages.filter((message) => message.role === "user").map((message) => message.parts[0].text);
+  const lastUserText = userMessages[userMessages.length - 1] || "";
+  const previousUserText = userMessages.slice(0, -1).slice(-4).join("\\n");
+  // Entiende seguimientos breves como «¿y cuál es el más fácil?» usando el tema previo.
+  const recentDemonRankingContext = /extreme\\s*demon|demonlist|pointercrate|aredl|hardest\\s*demon|más\\s+difícil|mas\\s+dificil/i.test(previousUserText);
+  const easiestFollowUp = /^(?:y\\s*)?(?:(?:cu[aá]l|cual)\\s+es\\s+)?(?:el\\s+)?(?:más|mas)\\s+(?:fácil|facil)(?:\\s+(?:entonces|actualmente|ahora))?[?!.\\s]*$/i.test(lastUserText.trim());
+  const hardestFollowUp = /^(?:y\\s*)?(?:(?:cu[aá]l|cual)\\s+es\\s+)?(?:el\\s+)?(?:más|mas)\\s+(?:difícil|dificil)(?:\\s+(?:entonces|actualmente|ahora))?[?!.\\s]*$/i.test(lastUserText.trim());
+  // Consultas directas de extremos del ranking: no necesitan Gemini.
+  const easiestDemonQuestion = /(?:extreme\\s*demon|demon)\\s+(?:mas|más)\\s+(?:facil|fácil)|(?:cual|cu[aá]l)\\s+es\\s+(?:el\\s+)?(?:extreme\\s+demon\\s+)?(?:mas|más)\\s+(?:facil|fácil)|easiest\\s+(?:extreme\\s+)?demon|least\\s+difficult\\s+(?:extreme\\s+)?demon/i.test(lastUserText) || (recentDemonRankingContext && easiestFollowUp);
+  const hardestDemonQuestion = /(?:extreme\\s*demon|demon)\\s+(?:mas|más)\\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\\s+es\\s+(?:el\\s+)?(?:extreme\\s+demon\\s+)?(?:mas|más)\\s+(?:dificil|difícil)|hardest\\s+(?:extreme\\s+)?demon|number\\s*1\\s*demon/i.test(lastUserText) || (recentDemonRankingContext && hardestFollowUp);
   if (easiestDemonQuestion) {
     try {
       // AREDL clasifica todos los Extreme Demons; Pointercrate solo cubre su Demonlist principal/extendida.
-      const aredlResponse = await fetch("https://api.aredl.net/v2/levels?exclude_legacy=true", {
-        headers: { Accept: "application/json" }, signal: AbortSignal.timeout(9000),
+      // GET /levels devuelve la lista completa; limit/offset no se aplican en este endpoint.
+      const aredlResponse = await fetch("https://api.aredl.net/v2/levels?exclude_legacy=true&exclude_pending=true&exclude_removed=true", {
+        headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000),
       });
       if (aredlResponse.ok) {
         const payload = await aredlResponse.json();
         const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
         const ranked = rows.filter((level: Record<string, unknown>) =>
           Number.isInteger(level.position) && typeof level.name === "string" &&
-          level.position > 0 && level.is_platformer !== true);
+          Number(level.position) > 0 && level.is_platformer !== true);
         ranked.sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
           Number(a.position) - Number(b.position));
         const selected = ranked[ranked.length - 1];
