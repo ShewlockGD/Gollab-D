@@ -103,6 +103,40 @@ function mountGolli(){
  const chat=$("golliChat"),form=$("golliForm"),input=$("golliInput"),send=$("golliSend");
  const history=[];
  let busy=false;
+ function appendInline(parent,text){
+  const pattern=/\\*\\*([^*]+?)\\*\\*|__([^_]+?)__|~~([^~]+?)~~|\\*([^*]+?)\\*|_([^_]+?)_|\\+\\+([^+]+?)\\+\\+|`([^`]+?)`|\\[([^\\]]+)\\]\\((https:\\/\\/[^\\s)]+)\\)/g;
+  let last=0,match;
+  while((match=pattern.exec(text))){
+   if(match.index>last)parent.append(document.createTextNode(text.slice(last,match.index)));
+   let node;
+   if(match[1]||match[2]){node=document.createElement("strong");node.textContent=match[1]||match[2];}
+   else if(match[3]){node=document.createElement("del");node.textContent=match[3];}
+   else if(match[4]||match[5]){node=document.createElement("em");node.textContent=match[4]||match[5];}
+   else if(match[6]){node=document.createElement("u");node.textContent=match[6];}
+   else if(match[7]){node=document.createElement("code");node.textContent=match[7];}
+   else {node=document.createElement("a");node.textContent=match[8];node.href=match[9];node.target="_blank";node.rel="noopener noreferrer";}
+   parent.appendChild(node);last=pattern.lastIndex;
+  }
+  if(last<text.length)parent.append(document.createTextNode(text.slice(last)));
+ }
+ function renderMarkdown(container,source){
+  const lines=String(source??"").replace(/\\r/g,"").split("\\n");
+  let paragraph=[],list=null,listType="";
+  const flushParagraph=()=>{if(!paragraph.length)return;const p=document.createElement("p");paragraph.forEach((line,i)=>{if(i)p.append(document.createElement("br"));appendInline(p,line);});container.appendChild(p);paragraph=[];};
+  const flushList=()=>{if(!list)return;container.appendChild(list);list=null;listType="";};
+  for(const raw of lines){
+   const line=raw.trim();
+   if(!line){flushParagraph();flushList();continue;}
+   const heading=line.match(/^(#{1,3})\\s+(.+)$/);
+   if(heading){flushParagraph();flushList();const h=document.createElement("h"+Math.min(heading[1].length+1,4));appendInline(h,heading[2]);container.appendChild(h);continue;}
+   if(/^([-*_])(?:\\s*\\1){2,}$/.test(line)){flushParagraph();flushList();container.appendChild(document.createElement("hr"));continue;}
+   const item=line.match(/^\\s*([-*+] |\\d+[.)] )(.+)$/);
+   if(item){flushParagraph();const type=/^\\d/.test(item[1])?"ol":"ul";if(!list||listType!==type){flushList();list=document.createElement(type);listType=type;}const li=document.createElement("li");appendInline(li,item[2]);list.appendChild(li);continue;}
+   if(line.startsWith(">")){flushParagraph();flushList();const q=document.createElement("blockquote");appendInline(q,line.replace(/^>\\s?/,""));container.appendChild(q);continue;}
+   flushList();paragraph.push(line);
+  }
+  flushParagraph();flushList();
+ }
  function addMessage(role,content,sources=[],searchQueries=[]){
   const row=document.createElement("article");
   row.className="gd24-golli-message "+(role==="user"?"is-user":"is-assistant");
@@ -110,7 +144,7 @@ function mountGolli(){
   label.textContent=role==="user"?"Tú":"Golli";
   const bubble=document.createElement("div");
   bubble.className="gd24-golli-bubble";
-  bubble.textContent=content;
+  if(role==="user")bubble.textContent=content;else renderMarkdown(bubble,content);
   row.append(label,bubble);
   if(searchQueries.length){
    const queryBox=document.createElement("div");
