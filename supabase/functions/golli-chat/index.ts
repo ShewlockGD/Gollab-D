@@ -212,16 +212,18 @@ Deno.serve(async (request: Request) => {
           "x-goog-api-key": geminiKey,
           "Content-Type": "application/json",
         },
+        signal: AbortSignal.timeout(20000),
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT + (liveContext ? "\n\n" + liveContext : "") }] },
           contents: messages,
           ...(Deno.env.get("GOLLI_WEB_SEARCH_ENABLED") === "true" ? { tools: [{ googleSearch: {} }] } : {}),
-          generationConfig: { maxOutputTokens: 3000, thinkingConfig: { thinkingLevel: "LOW" } },
+          generationConfig: { maxOutputTokens: 1400, thinkingConfig: { thinkingLevel: "LOW" } },
         }),
       },
     );
-  } catch {
-    return json(502, { error: "No pude conectar con Google Gemini. Inténtalo de nuevo." });
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    return json(timedOut ? 504 : 502, { error: timedOut ? "Golli tardó demasiado en generar esta respuesta. Inténtalo de nuevo con una pregunta más concreta." : "No pude conectar con Google Gemini. Inténtalo de nuevo." });
   }
 
   const responsePayload = await providerResponse.json().catch(() => ({}));
