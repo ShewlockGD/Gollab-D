@@ -188,8 +188,8 @@ function mountGolli(){
   addMessage("assistant","Chat guardado en Golli AI. Ya puedes encontrarlo en tu historial.");
  }
  function appendInline(parent,text){
-  text=String(text).replace(/\\\\([*_~+`=])/g,"$1");
-  const pattern=/\*\*([^*]+?)\*\*|__([^_]+?)__|~~([^~]+?)~~|\*([^*]+?)\*|_([^_]+?)_|\+\+([^+]+?)\+\+|`([^`]+?)`|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
+  text=String(text).replace(/\\([*_~+`=])/g,"$1");
+  const pattern=/\*\*([^*]+?)\*\*|__([^_]+?)__|~~([^~]+?)~~|\*([^*]+?)\*|_([^_]+?)_|\+\+([^+]+?)\+\+|==([^=]+?)==|<u>(.*?)<\/u>|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
   let last=0,match;
   while((match=pattern.exec(text))){
    if(match.index>last)parent.append(document.createTextNode(text.slice(last,match.index)));
