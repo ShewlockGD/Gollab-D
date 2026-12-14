@@ -186,6 +186,7 @@ function mountGolli(){
   const saved=await supabase.from("gd_golli_chat_messages").insert(rows);
   if(saved.error){await supabase.from("gd_golli_chats").delete().eq("id",data.id);addMessage("assistant","No se pudieron guardar todos los mensajes: "+saved.error.message);return;}
   addMessage("assistant","Chat guardado en Golli AI. Ya puedes encontrarlo en tu historial.");
+  const saveButton=$("golliSaveFast");if(saveButton){saveButton.textContent="Guardado ✓";saveButton.disabled=true;}
  }
  function appendInline(parent,text){
   text=String(text).replace(/\\([*_~+`=])/g,"$1");
@@ -293,6 +294,7 @@ function mountGolli(){
   if(!session){authPrompt();return;}
   const recent=[...history,{role:"user",content:value}].slice(-12);
   history.push({role:"user",content:value});
+  const saveButton=$("golliSaveFast");if(saveButton){saveButton.textContent="Guardar Chat";saveButton.disabled=false;}
   addMessage("user",value);
   input.value="";
   busy=true;send.disabled=true;send.textContent="…";input.disabled=true;
