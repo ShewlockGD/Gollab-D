@@ -182,7 +182,7 @@ function mountGolli(){
   if(!userId){if(typeof window.showAuth==="function")window.showAuth();return;}
   const first=history.find(m=>m.role==="user");const {data,error}=await supabase.from("gd_golli_chats").insert({user_id:userId,title:cleanTitle(first?.content),mode:"fast_saved"}).select("id").single();
   if(error){addMessage("assistant","No se pudo guardar el chat: "+error.message);return;}
-  const rows=history.map(m=>({chat_id:data.id,user_id:userId,role:m.role,content:m.content,sources:[],search_queries:[]}));
+  const rows=history.map(m=>({chat_id:data.id,user_id:userId,role:m.role,content:m.content,sources:Array.isArray(m.sources)?m.sources:[],search_queries:Array.isArray(m.searchQueries)?m.searchQueries:[]}));
   const saved=await supabase.from("gd_golli_chat_messages").insert(rows);
   if(saved.error){await supabase.from("gd_golli_chats").delete().eq("id",data.id);addMessage("assistant","No se pudieron guardar todos los mensajes: "+saved.error.message);return;}
   addMessage("assistant","Chat guardado en Golli AI. Ya puedes encontrarlo en tu historial.");
@@ -305,7 +305,7 @@ function mountGolli(){
    const {data,error}=await supabase.functions.invoke("golli-chat",{body:{messages:recent}});
    if(error){let details=null;try{details=await error.context?.clone?.().json();}catch(_){}throw new Error(details?.error||error.message||"No se pudo contactar con Golli.");}
    if(!data||typeof data.reply!=="string")throw new Error(data?.error||"Golli no pudo responder esta vez.");
-   history.push({role:"assistant",content:data.reply});
+   history.push({role:"assistant",content:data.reply,sources:Array.isArray(data.sources)?data.sources:[],searchQueries:Array.isArray(data.searchQueries)?data.searchQueries:[]});
    addMessage("assistant",data.reply,Array.isArray(data.sources)?data.sources:[],Array.isArray(data.searchQueries)?data.searchQueries:[]);
   }catch(error){
    const message=String(error?.message||"Error desconocido.");
