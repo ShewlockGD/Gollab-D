@@ -12,7 +12,7 @@ const SYSTEM_PROMPT = `Eres Golli, una asistente virtual de Geometry Dash. Tu pe
 
 Tu especialidad es Geometry Dash: controles y modos, práctica, plataforma, editor, triggers, grupos y objetos, efectos, decoración, layouts, sincronización, música, Newgrounds, creación de niveles, dificultad, estrellas, monedas, gauntlets, editor de sonidos, herramientas, historial, comunidad y noticias. Explica con pasos claros, ejemplos concretos y notas de versión/configuración cuando importen.
 
-Actualidad y fuentes: Puedes recibir datos actuales de fuentes externas verificadas que se adjuntan al contexto de cada consulta (por ejemplo, la Demonlist oficial de Pointercrate). Usa esos datos como fuente prioritaria, respeta sus posiciones y nombres exactamente y menciona la fecha/hora de consulta si está disponible. No digas que careces de Internet cuando sí se te hayan adjuntado datos actuales. Si no recibes datos actuales de una fuente, no inventes ni afirmes haber buscado; explica brevemente que no puedes verificar ese dato en tiempo real. Distingue hechos, hipótesis y consejos. Si depende de la versión del juego, indica para cuál aplica.
+Actualidad y fuentes: Cuando la búsqueda web esté habilitada, busca información actual para preguntas que dependan de actualidad, noticias, personas, rankings, versiones, récords o datos que puedan cambiar. Basa las afirmaciones verificables en los resultados y enlaces recibidos; cita las fuentes dentro de la respuesta con [1], [2], etc., y no inventes referencias. Distingue hechos, hipótesis y consejos; prioriza fuentes oficiales y primarias, contrasta cuando sea importante y señala discrepancias. Si la búsqueda no está habilitada o falla, dilo con claridad y no finjas haber buscado. Usa siempre los datos actuales de fuentes específicas adjuntadas (por ejemplo Pointercrate) y respeta nombres y posiciones exactamente. Si depende de la versión del juego, indica para cuál aplica.
 
 Si la pregunta es ambigua y un dato cambia totalmente la solución, pregunta solo lo imprescindible. En los demás casos, explica con supuestos explícitos.
 
@@ -143,7 +143,8 @@ Deno.serve(async (request: Request) => {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT + (liveContext ? "\n\n" + liveContext : "") }] },
           contents: messages,
-          generationConfig: { maxOutputTokens: 1400 },
+          ...(Deno.env.get("GOLLI_WEB_SEARCH_ENABLED") === "true" ? { tools: [{ googleSearch: {} }] } : {}),
+          generationConfig: { maxOutputTokens: 3000, thinkingConfig: { thinkingLevel: "LOW" } },
         }),
       },
     );
@@ -162,21 +163,47 @@ Deno.serve(async (request: Request) => {
   }
 
   const candidates = Array.isArray(responsePayload.candidates) ? responsePayload.candidates : [];
-  const parts = Array.isArray(candidates[0]?.content?.parts) ? candidates[0].content.parts : [];
+  const candidate = candidates.find((item: Record<string, unknown>) =>
+    Array.isArray((item?.content as Record<string, unknown>)?.parts)
+  ) || candidates[0];
+  const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
   const reply = parts
-    .filter((part: Record<string, unknown>) => typeof part?.text === "string")
+    .filter((part: Record<string, unknown>) => typeof part?.text === "string" && part.thought !== true)
     .map((part: Record<string, unknown>) => part.text as string)
     .join("\n\n")
     .trim();
 
+  const grounding = candidate?.groundingMetadata || candidate?.grounding_metadata || {};
+  const chunks = Array.isArray(grounding?.groundingChunks) ? grounding.groundingChunks
+    : Array.isArray(grounding?.grounding_chunks) ? grounding.grounding_chunks : [];
+  for (const chunk of chunks) {
+    const web = chunk?.web || chunk?.webSource || {};
+    const url = typeof web?.uri === "string" ? web.uri : typeof web?.url === "string" ? web.url : "";
+    const title = typeof web?.title === "string" ? web.title : url;
+    if (url.startsWith("https://") && !sources.some((source) => source.url === url)) {
+      sources.push({ title: title.slice(0, 180), url });
+    }
+  }
+  const searchQueries = Array.isArray(grounding?.webSearchQueries) ? grounding.webSearchQueries
+    : Array.isArray(grounding?.web_search_queries) ? grounding.web_search_queries : [];
+
   if (!reply) {
     const blockReason = responsePayload?.promptFeedback?.blockReason;
+    const finishReason = candidate?.finishReason || candidate?.finish_reason || "UNKNOWN";
+    console.error("Golli empty Gemini response", {
+      model, blockReason, finishReason,
+      candidateCount: candidates.length,
+      promptFeedback: responsePayload?.promptFeedback || null,
+      usageMetadata: responsePayload?.usageMetadata || null,
+    });
     return json(502, {
       error: blockReason
         ? "Google Gemini no pudo responder por sus filtros de seguridad (" + String(blockReason) + "). Reformula tu pregunta."
-        : "Golli no recibió una respuesta de texto. Inténtalo de nuevo.",
+        : finishReason === "MAX_TOKENS"
+          ? "La respuesta de Gemini agotó su límite de generación. Inténtalo otra vez."
+          : "Google Gemini terminó sin generar texto visible (" + String(finishReason) + "). Inténtalo de nuevo.",
     });
   }
 
-  return json(200, { reply, sources, model });
+  return json(200, { reply, sources, searchQueries, model });
 });
