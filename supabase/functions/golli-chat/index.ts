@@ -126,14 +126,14 @@ Deno.serve(async (request: Request) => {
 
   const userMessages = messages.filter((message) => message.role === "user").map((message) => message.parts[0].text);
   const lastUserText = userMessages[userMessages.length - 1] || "";
-  const previousUserText = userMessages.slice(0, -1).slice(-4).join("\\n");
+  const previousUserText = userMessages.slice(0, -1).slice(-4).join("\n");
   // Entiende seguimientos breves como «¿y cuál es el más fácil?» usando el tema previo.
-  const recentDemonRankingContext = /extreme\\s*demon|demonlist|pointercrate|aredl|hardest\\s*demon|más\\s+difícil|mas\\s+dificil/i.test(previousUserText);
-  const easiestFollowUp = /^[¿¡\\s]*(?:y\\s*)?(?:(?:cu[aá]l|cual)\\s+es\\s+)?(?:el\\s+)?(?:más|mas)\\s+(?:fácil|facil)(?:\\s+(?:entonces|actualmente|ahora))?[?!.\\s]*$/i.test(lastUserText.trim());
-  const hardestFollowUp = /^[¿¡\\s]*(?:y\\s*)?(?:(?:cu[aá]l|cual)\\s+es\\s+)?(?:el\\s+)?(?:más|mas)\\s+(?:difícil|dificil)(?:\\s+(?:entonces|actualmente|ahora))?[?!.\\s]*$/i.test(lastUserText.trim());
+  const recentDemonRankingContext = /extreme\s*demon|demonlist|pointercrate|aredl|hardest\s*demon|más\s+difícil|mas\s+dificil/i.test(previousUserText);
+  const easiestFollowUp = /^[¿¡\s]*(?:y\s*)?(?:(?:cu[aá]l|cual)\s+es\s+)?(?:el\s+)?(?:más|mas)\s+(?:fácil|facil)(?:\s+(?:entonces|actualmente|ahora))?[?!.\s]*$/i.test(lastUserText.trim());
+  const hardestFollowUp = /^[¿¡\s]*(?:y\s*)?(?:(?:cu[aá]l|cual)\s+es\s+)?(?:el\s+)?(?:más|mas)\s+(?:difícil|dificil)(?:\s+(?:entonces|actualmente|ahora))?[?!.\s]*$/i.test(lastUserText.trim());
   // Consultas directas de extremos del ranking: no necesitan Gemini.
-  const easiestDemonQuestion = /(?:extreme\\s*demon|demon)\\s+(?:mas|más)\\s+(?:facil|fácil)|(?:cual|cu[aá]l)\\s+es\\s+(?:el\\s+)?(?:extreme\\s+demon\\s+)?(?:mas|más)\\s+(?:facil|fácil)|easiest\\s+(?:extreme\\s+)?demon|least\\s+difficult\\s+(?:extreme\\s+)?demon/i.test(lastUserText) || (recentDemonRankingContext && easiestFollowUp);
-  const hardestDemonQuestion = /(?:extreme\\s*demon|demon)\\s+(?:mas|más)\\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\\s+es\\s+(?:el\\s+)?(?:extreme\\s+demon\\s+)?(?:mas|más)\\s+(?:dificil|difícil)|hardest\\s+(?:extreme\\s+)?demon|number\\s*1\\s*demon/i.test(lastUserText) || (recentDemonRankingContext && hardestFollowUp);
+  const easiestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:facil|fácil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:facil|fácil)|easiest\s+(?:extreme\s+)?demon|least\s+difficult\s+(?:extreme\s+)?demon/i.test(lastUserText) || (recentDemonRankingContext && easiestFollowUp);
+  const hardestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:dificil|difícil)|hardest\s+(?:extreme\s+)?demon|number\s*1\s*demon/i.test(lastUserText) || (recentDemonRankingContext && hardestFollowUp);
   if (easiestDemonQuestion) {
     try {
       // AREDL clasifica todos los Extreme Demons; Pointercrate solo cubre su Demonlist principal/extendida.
@@ -173,7 +173,7 @@ Deno.serve(async (request: Request) => {
           return json(200, {
             reply: "**Según la lista AREDL, el Extreme Demon clásico más fácil actualmente es " +
               selectedEntry.name + "** (puesto #" + selectedEntry.position + ")." +
-              "\\n\\nAREDL ordena los Extreme Demons de mayor a menor dificultad y abarca muchos más niveles que la Demonlist de Pointercrate. La posición puede cambiar con nuevas actualizaciones.",
+              "\n\nAREDL ordena los Extreme Demons de mayor a menor dificultad y abarca muchos más niveles que la Demonlist de Pointercrate. La posición puede cambiar con nuevas actualizaciones.",
             sources: [{ title: "AREDL — All Rated Extreme Demons List", url: "https://aredl.net/" }],
             searchQueries: ["AREDL easiest Extreme Demon"],
             model: "aredl-direct",
@@ -208,7 +208,7 @@ Deno.serve(async (request: Request) => {
             reply: "**Según la Demonlist de Pointercrate, el Extreme Demon más difícil actualmente listado es " +
               String(selected.name) + "** (puesto #1)." +
               (verifier ? " Su verificador registrado es " + verifier + "." : "") +
-              "\\n\\nLa posición puede cambiar con futuras actualizaciones.",
+              "\n\nLa posición puede cambiar con futuras actualizaciones.",
             sources: [{ title: "Pointercrate — Demonlist", url: "https://pointercrate.com/demonlist/" }],
             searchQueries: ["Pointercrate hardest Extreme Demon"],
             model: "pointercrate-direct",
