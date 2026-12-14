@@ -137,7 +137,7 @@ body.gd24-golli-viewport-lock{overflow:hidden!important;height:100%!important;ov
 .gd24-golli-history{position:relative;min-width:0;transition:width .22s ease,padding .22s ease,opacity .18s ease}
 .gd24-golli-history-brand{position:relative}
 .gd24-golli-history-toggle,.gd24-golli-history-show{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border:1px solid rgba(150,170,210,.22);border-radius:9px;background:rgba(255,255,255,.06);color:#dce7f8;font-size:19px;cursor:pointer}
-.gd24-golli-history-toggle{margin-left:auto}
+.gd24-golli-history-toggle{position:absolute;top:20px;right:13px;z-index:2}
 .gd24-golli-history-show{align-self:center;margin-right:12px}
 .gd24-golli-history-show[hidden]{display:none}
 .gd24-golli-full-shell.history-collapsed{grid-template-columns:0 minmax(0,1fr)}
@@ -154,7 +154,7 @@ body.gd24-sidebar-collapsed .layout>.main{min-width:0}
  .gd24-golli-full-shell{grid-template-columns:minmax(0,1fr)}
  .gd24-golli-history{position:absolute;z-index:5;inset:0 auto 0 0;width:min(82vw,300px);box-shadow:20px 0 50px rgba(0,0,0,.4)}
  .gd24-golli-full-shell.history-collapsed .gd24-golli-history{width:0}
- .gd24-golli-history-toggle{display:none}
+ .gd24-golli-history-toggle{display:grid;top:9px;right:9px}
  .gd24-golli-full-top{gap:6px;padding:9px 10px}
  .gd24-golli-full-actions{gap:5px}
  .gd24-golli-fast-link{padding:7px 8px;font-size:10px}
