@@ -328,7 +328,7 @@ function mountGolli(){
  $("golliClose").addEventListener("click",close);
  $("golliSaveFast").addEventListener("click",saveFastChat);
  if(fullForm){fullForm.addEventListener("submit",event=>{event.preventDefault();sendFullMessage(fullInput.value);});fullInput.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();fullForm.requestSubmit();}});}
- const golliShell=$(".gd24-golli-full-shell");
+ const golliShell=document.querySelector(".gd24-golli-full-shell");
  const setHistoryCollapsed=collapsed=>{golliShell?.classList.toggle("history-collapsed",collapsed);$("golliHistoryShow")?.toggleAttribute("hidden",!collapsed);};
  $("golliHistoryToggle")?.addEventListener("click",()=>setHistoryCollapsed(true));
  $("golliHistoryShow")?.addEventListener("click",()=>setHistoryCollapsed(false));
