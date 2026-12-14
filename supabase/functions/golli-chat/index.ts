@@ -128,48 +128,69 @@ Deno.serve(async (request: Request) => {
   // Consultas directas de extremos del ranking: no consumen cuota de Gemini.
   const easiestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:facil|fácil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:facil|fácil)|easiest\s+(?:extreme\s+)?demon|least\s+difficult\s+(?:extreme\s+)?demon/i.test(lastUserText);
   const hardestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:dificil|difícil)|hardest\s+(?:extreme\s+)?demon|number\s*1\s+demon/i.test(lastUserText);
-  if (hardestDemonQuestion || easiestDemonQuestion) {
+  if (easiestDemonQuestion) {
     try {
-      let pageUrl: string | null = "https://pointercrate.com/api/v2/demons/listed/?limit=100";
-      const rankedRows: Record<string, unknown>[] = [];
-      let pagesRead = 0;
-      while (pageUrl && pagesRead < 20) {
-        const pageResponse = await fetch(pageUrl, {
-          headers: { Accept: "application/json" }, signal: AbortSignal.timeout(7000),
-        });
-        if (!pageResponse.ok) break;
-        const payload = await pageResponse.json();
+      // AREDL clasifica todos los Extreme Demons; Pointercrate solo cubre su Demonlist principal/extendida.
+      const aredlResponse = await fetch("https://api.aredl.net/v2/levels?exclude_legacy=true", {
+        headers: { Accept: "application/json" }, signal: AbortSignal.timeout(9000),
+      });
+      if (aredlResponse.ok) {
+        const payload = await aredlResponse.json();
         const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
-        rankedRows.push(...rows.filter((d: Record<string, unknown>) =>
-          Number.isInteger(d.position) && typeof d.name === "string"));
-        pagesRead += 1;
-
-        const linkHeader = pageResponse.headers.get("Link") || pageResponse.headers.get("link") || "";
-        const nextLink = linkHeader.split(",").map((part) => {
-          const match = part.match(/<([^>]+)>;\s*rel=["']?next["']?/i);
-          return match?.[1] || null;
-        }).find((value) => value !== null);
-        pageUrl = nextLink;
-      }
-
-      rankedRows.sort((a, b) => Number(a.position) - Number(b.position));
-      const selected = easiestDemonQuestion ? rankedRows[rankedRows.length - 1] : rankedRows[0];
-      if (selected && typeof selected.name === "string" && pagesRead > 0) {
-        const verifier = selected.verifier && typeof selected.verifier === "object"
-          ? String((selected.verifier as Record<string, unknown>).name || "") : "";
-        const rank = Number(selected.position);
-        const label = easiestDemonQuestion ? "más fácil" : "más difícil";
-        return json(200, {
-          reply: "**Según la Demonlist de Pointercrate, el Extreme Demon " + label + " actualmente listado es " + selected.name + "** (puesto #" + rank + ")." +
-            (verifier ? " Su verificador registrado es " + verifier + "." : "") +
-            "\n\nLa consulta recorrió las páginas disponibles de la lista ordenada por posición; el dato puede cambiar con futuras actualizaciones.",
-          sources: [{ title: "Pointercrate — Demonlist", url: "https://pointercrate.com/demonlist/" }],
-          searchQueries: ["Pointercrate Demonlist " + label],
-          model: "pointercrate-direct",
-        });
+        const ranked = rows.filter((level: Record<string, unknown>) =>
+          Number.isInteger(level.position) && typeof level.name === "string" &&
+          level.position > 0 && level.is_platformer !== true);
+        ranked.sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
+          Number(a.position) - Number(b.position));
+        const selected = ranked[ranked.length - 1];
+        if (selected) {
+          return json(200, {
+            reply: "**Según la lista AREDL, el Extreme Demon clásico más fácil actualmente es " +
+              String(selected.name) + "** (puesto #" + Number(selected.position) + ")." +
+              "\\n\\nAREDL ordena los Extreme Demons de mayor a menor dificultad y abarca muchos más niveles que la Demonlist de Pointercrate. La posición puede cambiar con nuevas actualizaciones.",
+            sources: [{ title: "AREDL — All Rated Extreme Demons List", url: "https://aredl.net/" }],
+            searchQueries: ["AREDL easiest Extreme Demon"],
+            model: "aredl-direct",
+          });
+        }
       }
     } catch (error) {
-      console.error("Pointercrate ranking lookup failed", String(error));
+      console.error("AREDL easiest demon lookup failed", String(error));
+    }
+    return json(503, {
+      error: "No pude verificar la lista AREDL en este momento. No voy a adivinar el nivel; inténtalo más tarde.",
+    });
+  }
+
+  if (hardestDemonQuestion) {
+    try {
+      const firstPageResponse = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=100", {
+        headers: { Accept: "application/json" }, signal: AbortSignal.timeout(7000),
+      });
+      if (firstPageResponse.ok) {
+        const payload = await firstPageResponse.json();
+        const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
+        const ranked = rows.filter((d: Record<string, unknown>) =>
+          Number.isInteger(d.position) && typeof d.name === "string");
+        ranked.sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
+          Number(a.position) - Number(b.position));
+        const selected = ranked[0];
+        if (selected) {
+          const verifier = selected.verifier && typeof selected.verifier === "object"
+            ? String((selected.verifier as Record<string, unknown>).name || "") : "";
+          return json(200, {
+            reply: "**Según la Demonlist de Pointercrate, el Extreme Demon más difícil actualmente listado es " +
+              String(selected.name) + "** (puesto #1)." +
+              (verifier ? " Su verificador registrado es " + verifier + "." : "") +
+              "\\n\\nLa posición puede cambiar con futuras actualizaciones.",
+            sources: [{ title: "Pointercrate — Demonlist", url: "https://pointercrate.com/demonlist/" }],
+            searchQueries: ["Pointercrate hardest Extreme Demon"],
+            model: "pointercrate-direct",
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Pointercrate hardest demon lookup failed", String(error));
     }
     return json(503, {
       error: "No pude verificar la Demonlist de Pointercrate en este momento. No voy a adivinar el nivel; inténtalo más tarde.",
