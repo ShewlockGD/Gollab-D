@@ -114,13 +114,13 @@ Deno.serve(async (request: Request) => {
   }
 
   const { data: quotaAllowed, error: quotaError } = await supabase.rpc(
-    "gd_consume_golli_quota", { p_max: 30 }
+    "gd_consume_golli_quota", { p_max: 100 }
   );
   if (quotaError) {
     return json(503, { error: "No se pudo comprobar el límite diario de Golli. Ejecuta la migración 2.4 y vuelve a intentarlo." });
   }
   if (quotaAllowed !== true) {
-    return json(429, { error: "Has alcanzado el límite de 30 preguntas de hoy. Vuelve mañana; este límite evita gastos inesperados." });
+    return json(429, { error: "Has alcanzado el límite de 100 preguntas de hoy. Vuelve mañana; este límite evita gastos inesperados." });
   }
 
 
