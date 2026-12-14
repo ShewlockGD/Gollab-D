@@ -60,3 +60,25 @@
  .gd24-cosmetic-chip{max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){.gd24-golli-launcher{transition:none}}
+
+/* Golli — respuestas legibles con formato Markdown seguro */
+.gd24-golli-bubble{white-space:normal;overflow-wrap:anywhere;line-height:1.68;font-size:.88rem}
+.gd24-golli-bubble p{margin:0 0 10px}
+.gd24-golli-bubble p:last-child{margin-bottom:0}
+.gd24-golli-bubble h2,.gd24-golli-bubble h3,.gd24-golli-bubble h4{margin:15px 0 7px;line-height:1.3;color:#a9e9ff;font-weight:850;letter-spacing:-.02em}
+.gd24-golli-bubble h2{font-size:1.08rem}
+.gd24-golli-bubble h3{font-size:1rem}
+.gd24-golli-bubble h4{font-size:.92rem}
+.gd24-golli-bubble strong{color:#fff;font-weight:850}
+.gd24-golli-bubble em{color:#d7caff}
+.gd24-golli-bubble u{text-decoration-color:#6fe6d6;text-decoration-thickness:2px;text-underline-offset:3px}
+.gd24-golli-bubble del{opacity:.72}
+.gd24-golli-bubble ul,.gd24-golli-bubble ol{margin:7px 0 12px;padding-left:23px}
+.gd24-golli-bubble li{padding:2px 0 2px 3px}
+.gd24-golli-bubble li::marker{color:#79e6dc}
+.gd24-golli-bubble blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid #9c8cff;border-radius:0 9px 9px 0;background:rgba(151,132,255,.09);color:#d9d8f4}
+.gd24-golli-bubble hr{border:0;border-top:1px solid rgba(160,180,220,.24);margin:13px 0}
+.gd24-golli-bubble code{padding:2px 5px;border:1px solid rgba(125,220,220,.16);border-radius:5px;background:rgba(4,10,20,.55);color:#9ff1df;font-size:.83em}
+.gd24-golli-bubble a{color:#8ee6ff;text-decoration:underline;text-underline-offset:3px}
+.gd24-golli-bubble a:hover{color:#c5f5ff}
+.gd24-golli-sources{margin-top:3px}
