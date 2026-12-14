@@ -104,7 +104,7 @@ function mountGolli(){
  const history=[];
  let busy=false;
  function appendInline(parent,text){
-  const pattern=/\\*\\*([^*]+?)\\*\\*|__([^_]+?)__|~~([^~]+?)~~|\\*([^*]+?)\\*|_([^_]+?)_|\\+\\+([^+]+?)\\+\\+|`([^`]+?)`|\\[([^\\]]+)\\]\\((https:\\/\\/[^\\s)]+)\\)/g;
+  const pattern=/\*\*([^*]+?)\*\*|__([^_]+?)__|~~([^~]+?)~~|\*([^*]+?)\*|_([^_]+?)_|\+\+([^+]+?)\+\+|`([^`]+?)`|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
   let last=0,match;
   while((match=pattern.exec(text))){
    if(match.index>last)parent.append(document.createTextNode(text.slice(last,match.index)));
@@ -120,19 +120,19 @@ function mountGolli(){
   if(last<text.length)parent.append(document.createTextNode(text.slice(last)));
  }
  function renderMarkdown(container,source){
-  const lines=String(source??"").replace(/\\r/g,"").split("\\n");
+  const lines=String(source??"").replace(/\r/g,"").split("\n");
   let paragraph=[],list=null,listType="";
   const flushParagraph=()=>{if(!paragraph.length)return;const p=document.createElement("p");paragraph.forEach((line,i)=>{if(i)p.append(document.createElement("br"));appendInline(p,line);});container.appendChild(p);paragraph=[];};
   const flushList=()=>{if(!list)return;container.appendChild(list);list=null;listType="";};
   for(const raw of lines){
    const line=raw.trim();
    if(!line){flushParagraph();flushList();continue;}
-   const heading=line.match(/^(#{1,3})\\s+(.+)$/);
+   const heading=line.match(/^(#{1,3})\s+(.+)$/);
    if(heading){flushParagraph();flushList();const h=document.createElement("h"+Math.min(heading[1].length+1,4));appendInline(h,heading[2]);container.appendChild(h);continue;}
-   if(/^([-*_])(?:\\s*\\1){2,}$/.test(line)){flushParagraph();flushList();container.appendChild(document.createElement("hr"));continue;}
-   const item=line.match(/^\\s*([-*+] |\\d+[.)] )(.+)$/);
-   if(item){flushParagraph();const type=/^\\d/.test(item[1])?"ol":"ul";if(!list||listType!==type){flushList();list=document.createElement(type);listType=type;}const li=document.createElement("li");appendInline(li,item[2]);list.appendChild(li);continue;}
-   if(line.startsWith(">")){flushParagraph();flushList();const q=document.createElement("blockquote");appendInline(q,line.replace(/^>\\s?/,""));container.appendChild(q);continue;}
+   if(/^([-*_])(?:\s*\1){2,}$/.test(line)){flushParagraph();flushList();container.appendChild(document.createElement("hr"));continue;}
+   const item=line.match(/^\s*([-*+] |\d+[.)] )(.+)$/);
+   if(item){flushParagraph();const type=/^\d/.test(item[1])?"ol":"ul";if(!list||listType!==type){flushList();list=document.createElement(type);listType=type;}const li=document.createElement("li");appendInline(li,item[2]);list.appendChild(li);continue;}
+   if(line.startsWith(">")){flushParagraph();flushList();const q=document.createElement("blockquote");appendInline(q,line.replace(/^>\s?/,""));container.appendChild(q);continue;}
    flushList();paragraph.push(line);
   }
   flushParagraph();flushList();
