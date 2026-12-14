@@ -97,7 +97,7 @@ function mountGolli(){
   '<div class="gd24-golli-chat" id="golliChat" aria-live="polite"></div>'+
   '<div class="gd24-golli-quick" id="golliQuick"><button type="button" data-golli-prompt="Explícame cómo funcionan los triggers de Geometry Dash con ejemplos.">Triggers</button><button type="button" data-golli-prompt="Ayúdame a planear un nivel de Geometry Dash desde cero.">Crear un nivel</button><button type="button" data-golli-prompt="¿Qué novedades recientes hay en Geometry Dash? Busca fuentes actuales.">Novedades</button></div>'+
   '<form class="gd24-golli-composer" id="golliForm"><textarea id="golliInput" rows="2" maxlength="4000" placeholder="Pregúntale algo a Golli..." aria-label="Mensaje para Golli"></textarea><button id="golliSend" type="submit" aria-label="Enviar mensaje">➤</button></form>'+
-  '<div class="gd24-golli-footnote">Tus mensajes se envían al servicio de IA para generar respuestas; el chat no se guarda en tu perfil. Puedo consultar la Demonlist de Pointercrate cuando sea relevante. La búsqueda web general todavía no está activada; por eso no puedo prometer consultar cualquier novedad de internet. Verifica datos importantes y no compartas contraseñas ni datos privados.</div>';
+  '<div class="gd24-golli-footnote">Fast-Chat no se guarda automáticamente: pulsa «Guardar Chat» para conservarlo en Golli AI. En Golli AI tus conversaciones se guardan en tu cuenta. Puedo consultar datos de Pointercrate cuando sean relevantes; la búsqueda web general todavía no está activada. No compartas contraseñas ni datos privados.</div>';
  document.body.append(launcher,panel);
 
  const sidebar=document.querySelector(".sidebar");
@@ -264,7 +264,7 @@ function mountGolli(){
  }
  function addWelcome(){
   if(chat.childElementCount)return;
-  addMessage("assistant","¡Hola! Soy Golli, tu asistente de Geometry Dash. Puedo explicarte triggers, ayudarte con layouts y decoración, planear niveles y consultar la Demonlist de Pointercrate cuando sea relevante. La búsqueda web general aún no está activada. ¿Qué estás creando hoy?");
+  addMessage("assistant","¡Hola! Soy Golli, tu asistente de Geometry Dash. Puedo explicarte triggers, ayudarte con layouts y decoración, planear niveles y consultar la Demonlist de Pointercrate cuando sea relevante. Puedo ayudarte con Geometry Dash y explicarte cómo usar Gollab-D. La búsqueda web general aún no está activada, pero puedo consultar algunas fuentes especializadas. ¿Qué estás creando hoy?");
  }
  function open(){
   panel.hidden=false;
