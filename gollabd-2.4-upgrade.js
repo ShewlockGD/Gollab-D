@@ -103,7 +103,7 @@ function mountGolli(){
  const chat=$("golliChat"),form=$("golliForm"),input=$("golliInput"),send=$("golliSend");
  const history=[];
  let busy=false;
- function addMessage(role,content,sources=[]){
+ function addMessage(role,content,sources=[],searchQueries=[]){
   const row=document.createElement("article");
   row.className="gd24-golli-message "+(role==="user"?"is-user":"is-assistant");
   const label=document.createElement("small");
@@ -112,6 +112,19 @@ function mountGolli(){
   bubble.className="gd24-golli-bubble";
   bubble.textContent=content;
   row.append(label,bubble);
+  if(searchQueries.length){
+   const queryBox=document.createElement("div");
+   queryBox.className="gd24-golli-sources";
+   const queryCaption=document.createElement("small");
+   queryCaption.textContent="Búsquedas realizadas";
+   queryBox.appendChild(queryCaption);
+   for(const query of searchQueries.slice(0,5)){
+    const item=document.createElement("span");
+    item.textContent=String(query).slice(0,180);
+    queryBox.appendChild(item);
+   }
+   row.appendChild(queryBox);
+  }
   if(sources.length){
    const sourceBox=document.createElement("div");
    sourceBox.className="gd24-golli-sources";
@@ -132,7 +145,7 @@ function mountGolli(){
  }
  function addWelcome(){
   if(chat.childElementCount)return;
-  addMessage("assistant","¡Hola! Soy Golli, tu asistente de Geometry Dash. Puedo explicarte triggers, ayudarte con layouts y decoración, planear niveles y consultar la Demonlist actual de Pointercrate cuando me preguntes por sus posiciones. ¿Qué estás creando hoy?");
+  addMessage("assistant","¡Hola! Soy Golli, tu asistente de Geometry Dash. Puedo explicarte triggers, ayudarte con layouts y decoración, planear niveles y consultar fuentes especializadas y ayudarte a investigar Geometry Dash. ¿Qué estás creando hoy?");
  }
  function open(){
   panel.hidden=false;
@@ -172,11 +185,11 @@ function mountGolli(){
    if(error){let details=null;try{details=await error.context?.clone?.().json();}catch(_){}throw new Error(details?.error||error.message||"No se pudo contactar con Golli.");}
    if(!data||typeof data.reply!=="string")throw new Error(data?.error||"Golli no pudo responder esta vez.");
    history.push({role:"assistant",content:data.reply});
-   addMessage("assistant",data.reply,Array.isArray(data.sources)?data.sources:[]);
+   addMessage("assistant",data.reply,Array.isArray(data.sources)?data.sources:[],Array.isArray(data.searchQueries)?data.searchQueries:[]);
   }catch(error){
    const message=String(error?.message||"Error desconocido.");
-   addMessage("assistant",message.includes("OPENAI_API_KEY")||message.includes("Falta configurar")
-    ?"Golli está instalada, pero falta configurar su clave de OpenAI en los secretos de Supabase."
+   addMessage("assistant",message.includes("GEMINI_API_KEY")||message.includes("Falta configurar")
+    ?"Golli está instalada, pero falta configurar GEMINI_API_KEY en los secretos de Supabase."
     :"No pude completar la respuesta: "+message);
   }finally{
    $("golliTyping")?.remove();
