@@ -138,12 +138,12 @@ Deno.serve(async (request: Request) => {
     try {
       // AREDL clasifica todos los Extreme Demons; Pointercrate solo cubre su Demonlist principal/extendida.
       // GET /levels devuelve la lista completa; limit/offset no se aplican en este endpoint.
-      let aredlResponse = await fetch("https://api.aredl.net/v2/levels?exclude_legacy=true&exclude_pending=true&exclude_removed=true", {
+      let aredlResponse = await fetch("https://api.aredl.net/v2/api/aredl/levels?exclude_legacy=true&exclude_pending=true&exclude_removed=true", {
         headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000),
       });
       if (aredlResponse.status === 429 || aredlResponse.status >= 500) {
         await new Promise((resolve) => setTimeout(resolve, 900));
-        aredlResponse = await fetch("https://api.aredl.net/v2/levels?exclude_legacy=true&exclude_pending=true&exclude_removed=true", {
+        aredlResponse = await fetch("https://api.aredl.net/v2/api/aredl/levels?exclude_legacy=true&exclude_pending=true&exclude_removed=true", {
           headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000),
         });
       }
