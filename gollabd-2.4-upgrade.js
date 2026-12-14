@@ -93,17 +93,102 @@ function mountGolli(){
  panel.setAttribute("role","dialog");
  panel.setAttribute("aria-label","Chat con Golli");
  panel.innerHTML=
-  '<header class="gd24-golli-header"><div class="gd24-golli-avatar">G<span>✦</span></div><div class="gd24-golli-header-copy"><strong>Golli</strong><small>Tu asistente de Geometry Dash</small><span class="gd24-golli-status"><i></i> Lista para ayudarte</span></div><button type="button" class="gd24-golli-close" id="golliClose" aria-label="Cerrar Golli">×</button></header>'+
+  '<header class="gd24-golli-header"><div class="gd24-golli-avatar">G<span>✦</span></div><div class="gd24-golli-header-copy"><strong>Fast-Chat</strong><small>Tu asistente rápido</small><span class="gd24-golli-status"><i></i> Lista para ayudarte</span></div><button type="button" class="gd24-golli-save" id="golliSaveFast">Guardar Chat</button><button type="button" class="gd24-golli-close" id="golliClose" aria-label="Cerrar Golli">×</button></header>'+
   '<div class="gd24-golli-chat" id="golliChat" aria-live="polite"></div>'+
   '<div class="gd24-golli-quick" id="golliQuick"><button type="button" data-golli-prompt="Explícame cómo funcionan los triggers de Geometry Dash con ejemplos.">Triggers</button><button type="button" data-golli-prompt="Ayúdame a planear un nivel de Geometry Dash desde cero.">Crear un nivel</button><button type="button" data-golli-prompt="¿Qué novedades recientes hay en Geometry Dash? Busca fuentes actuales.">Novedades</button></div>'+
   '<form class="gd24-golli-composer" id="golliForm"><textarea id="golliInput" rows="2" maxlength="4000" placeholder="Pregúntale algo a Golli..." aria-label="Mensaje para Golli"></textarea><button id="golliSend" type="submit" aria-label="Enviar mensaje">➤</button></form>'+
   '<div class="gd24-golli-footnote">Tus mensajes se envían al servicio de IA para generar respuestas; el chat no se guarda en tu perfil. Puedo consultar la Demonlist de Pointercrate cuando sea relevante. La búsqueda web general todavía no está activada; por eso no puedo prometer consultar cualquier novedad de internet. Verifica datos importantes y no compartas contraseñas ni datos privados.</div>';
  document.body.append(launcher,panel);
 
+ const sidebar=document.querySelector(".sidebar");
+ if(sidebar&&!document.getElementById("golliAiNav")){
+  const nav=document.createElement("button");nav.id="golliAiNav";nav.className="navbtn";nav.dataset.page="golli-ai";nav.innerHTML="<span>✦</span> Golli AI";
+  const rewards=sidebar.querySelector('[data-page="rewards"]');if(rewards)rewards.insertAdjacentElement("afterend",nav);else sidebar.appendChild(nav);
+  nav.addEventListener("click",()=>window.go("golli-ai"));
+ }
+ const main=document.querySelector("main.main");
+ if(main&&!document.getElementById("golli-ai")){
+  const page=document.createElement("section");page.id="golli-ai";page.className="page gd24-golli-full-page";
+  page.innerHTML='<div class="gd24-golli-full-shell"><aside class="gd24-golli-history"><div class="gd24-golli-history-brand"><span>G</span><div><strong>Golli AI</strong><small>GEOMETRY DASH COPILOT</small></div></div><button type="button" class="gd24-golli-new-chat" id="golliNewChat">＋ Nuevo chat</button><div class="gd24-golli-history-label">TUS CONVERSACIONES</div><div id="golliChatList" class="gd24-golli-chat-list"><div class="gd24-golli-history-empty">Tus conversaciones aparecerán aquí.</div></div><div class="gd24-golli-history-foot">Tus chats se guardan en tu cuenta.</div></aside><section class="gd24-golli-full-main"><header class="gd24-golli-full-top"><div><span class="gd24-golli-full-orb">G</span><div><strong>Golli AI</strong><small>Tu espacio de conversación</small></div></div><button type="button" id="golliFullFast" class="gd24-golli-fast-link">Abrir Fast-Chat ↗</button></header><div id="golliFullMessages" class="gd24-golli-full-messages"><div class="gd24-golli-empty-state"><span>✦</span><h2>¿Qué vamos a crear hoy?</h2><p>Pregúntame sobre Geometry Dash o sobre cualquier función de Gollab-D.</p><div class="gd24-golli-starters"><button data-full-prompt="¿Cómo hago una publicación en Gollab-D?">Cómo publicar</button><button data-full-prompt="¿Cómo creo un proyecto y encuentro colaboradores?">Crear un proyecto</button><button data-full-prompt="Explícame cómo funcionan las misiones y recompensas.">Misiones y recompensas</button></div></div></div><form id="golliFullForm" class="gd24-golli-full-composer"><textarea id="golliFullInput" rows="1" maxlength="4000" placeholder="Pregúntale a Golli..." aria-label="Mensaje para Golli AI"></textarea><button type="submit" id="golliFullSend">↑</button></form><div class="gd24-golli-full-disclaimer">Golli puede equivocarse. No compartas contraseñas ni información privada.</div></section></div>';
+  main.appendChild(page);
+ }
+
  const chat=$("golliChat"),form=$("golliForm"),input=$("golliInput"),send=$("golliSend");
  const history=[];
  let busy=false;
+ const fullPage=$("golli-ai"),fullChat=$("golliFullMessages"),fullForm=$("golliFullForm"),fullInput=$("golliFullInput"),fullSend=$("golliFullSend"),chatList=$("golliChatList");
+ let fullHistory=[],activeChatId=null,fullBusy=false;
+ const cleanTitle=value=>String(value||"Nueva conversación").replace(/\\s+/g," ").trim().slice(0,54)||"Nueva conversación";
+ async function persistMessage(chatId,role,content,sources=[],searchQueries=[]){
+  const supabase=client();if(!supabase||!chatId)return;
+  const {data:sessionData}=await supabase.auth.getSession();const userId=sessionData?.session?.user?.id;if(!userId)return;
+  const {error}=await supabase.from("gd_golli_chat_messages").insert({chat_id:chatId,user_id:userId,role,content,sources,search_queries:searchQueries});
+  if(error)console.warn("Golli chat save:",error.message);
+  await supabase.from("gd_golli_chats").update({updated_at:new Date().toISOString()}).eq("id",chatId);
+ }
+ async function createFullChat(){
+  const supabase=client();if(!supabase)return null;
+  const {data:sessionData}=await supabase.auth.getSession();const userId=sessionData?.session?.user?.id;if(!userId){if(typeof window.showAuth==="function")window.showAuth();return null;}
+  const {data,error}=await supabase.from("gd_golli_chats").insert({user_id:userId,title:"Nueva conversación",mode:"full"}).select("id").single();
+  if(error){console.error(error);return null;}return data.id;
+ }
+ async function loadChatList(){
+  if(!chatList)return;const supabase=client();if(!supabase)return;
+  const {data:sessionData}=await supabase.auth.getSession();if(!sessionData?.session){chatList.innerHTML='<div class="gd24-golli-history-empty">Inicia sesión para ver tus conversaciones.</div>';return;}
+  const {data,error}=await supabase.from("gd_golli_chats").select("id,title,updated_at").order("updated_at",{ascending:false}).limit(80);
+  if(error){chatList.innerHTML='<div class="gd24-golli-history-empty">No se pudo cargar el historial.</div>';return;}
+  chatList.replaceChildren();
+  if(!data?.length){chatList.innerHTML='<div class="gd24-golli-history-empty">Todavía no tienes conversaciones.</div>';return;}
+  for(const item of data){const row=document.createElement("div");row.className="gd24-golli-history-row";
+   const openBtn=document.createElement("button");openBtn.type="button";openBtn.className="gd24-golli-history-item";openBtn.textContent=item.title;openBtn.addEventListener("click",()=>openFullChat(item.id));
+   const del=document.createElement("button");del.type="button";del.className="gd24-golli-delete-chat";del.textContent="×";del.title="Eliminar conversación";del.addEventListener("click",async()=>{if(!confirm("¿Eliminar esta conversación?"))return;await supabase.from("gd_golli_chats").delete().eq("id",item.id);if(activeChatId===item.id)startFullChat();await loadChatList();});
+   row.append(openBtn,del);chatList.appendChild(row);
+  }
+ }
+ async function startFullChat(){
+  activeChatId=await createFullChat();fullHistory=[];if(fullChat)fullChat.replaceChildren();if(!activeChatId)return;
+  const welcome=document.createElement("div");welcome.className="gd24-golli-empty-state";welcome.innerHTML='<span>✦</span><h2>¿Qué vamos a crear hoy?</h2><p>Pregúntame sobre Geometry Dash o sobre cualquier función de Gollab-D.</p>';fullChat.appendChild(welcome);await loadChatList();
+ }
+ async function openFullChat(chatId){
+  const supabase=client();if(!supabase)return;activeChatId=chatId;fullHistory=[];fullChat.replaceChildren();
+  const {data,error}=await supabase.from("gd_golli_chat_messages").select("role,content,sources,search_queries").eq("chat_id",chatId).order("created_at",{ascending:true});
+  if(error){addMessage("assistant","No pude abrir esta conversación.",[],[],fullChat);return;}
+  for(const msg of data||[]){fullHistory.push({role:msg.role,content:msg.content});addMessage(msg.role,msg.content,Array.isArray(msg.sources)?msg.sources:[],Array.isArray(msg.search_queries)?msg.search_queries:[],fullChat);}
+  await loadChatList();
+ }
+ async function sendFullMessage(raw){
+  const value=String(raw||"").trim();if(!value||fullBusy)return;
+  const supabase=client();if(!supabase)return;
+  const {data:sessionData}=await supabase.auth.getSession();if(!sessionData?.session){if(typeof window.showAuth==="function")window.showAuth();return;}
+  if(!activeChatId){activeChatId=await createFullChat();if(!activeChatId)return;}
+  const welcome=fullChat.querySelector(".gd24-golli-empty-state");welcome?.remove();
+  fullHistory.push({role:"user",content:value});addMessage("user",value,[],[],fullChat);await persistMessage(activeChatId,"user",value);
+  fullInput.value="";fullBusy=true;fullSend.disabled=true;
+  const typing=document.createElement("div");typing.className="gd24-golli-typing";typing.textContent="Golli está pensando…";fullChat.appendChild(typing);
+  try{
+   const recent=fullHistory.slice(-12);const {data,error}=await supabase.functions.invoke("golli-chat",{body:{messages:recent}});
+   if(error){let details=null;try{details=await error.context?.clone?.().json();}catch(_){}throw new Error(details?.error||error.message||"No se pudo contactar con Golli.");}
+   if(!data||typeof data.reply!=="string")throw new Error(data?.error||"Golli no pudo responder.");
+   fullHistory.push({role:"assistant",content:data.reply});addMessage("assistant",data.reply,data.sources||[],data.searchQueries||[],fullChat);
+   await persistMessage(activeChatId,"assistant",data.reply,data.sources||[],data.searchQueries||[]);
+   const first=fullHistory.find(m=>m.role==="user");if(first){await supabase.from("gd_golli_chats").update({title:cleanTitle(first.content),updated_at:new Date().toISOString()}).eq("id",activeChatId);}
+   await loadChatList();
+  }catch(e){addMessage("assistant","No pude completar la respuesta: "+String(e?.message||e),[],[],fullChat);}
+  finally{typing.remove();fullBusy=false;fullSend.disabled=false;fullInput.focus();}
+ }
+ async function saveFastChat(){
+  if(!history.length){addMessage("assistant","Primero envíame un mensaje para poder guardar este chat.");return;}
+  const supabase=client();if(!supabase)return;const {data:sessionData}=await supabase.auth.getSession();const userId=sessionData?.session?.user?.id;
+  if(!userId){if(typeof window.showAuth==="function")window.showAuth();return;}
+  const first=history.find(m=>m.role==="user");const {data,error}=await supabase.from("gd_golli_chats").insert({user_id:userId,title:cleanTitle(first?.content),mode:"fast_saved"}).select("id").single();
+  if(error){addMessage("assistant","No se pudo guardar el chat: "+error.message);return;}
+  const rows=history.map(m=>({chat_id:data.id,user_id:userId,role:m.role,content:m.content,sources:[],search_queries:[]}));
+  const saved=await supabase.from("gd_golli_chat_messages").insert(rows);
+  if(saved.error){await supabase.from("gd_golli_chats").delete().eq("id",data.id);addMessage("assistant","No se pudieron guardar todos los mensajes: "+saved.error.message);return;}
+  addMessage("assistant","Chat guardado en Golli AI. Ya puedes encontrarlo en tu historial.");
+ }
  function appendInline(parent,text){
+  text=String(text).replace(/\\\\([*_~+`=])/g,"$1");
   const pattern=/\*\*([^*]+?)\*\*|__([^_]+?)__|~~([^~]+?)~~|\*([^*]+?)\*|_([^_]+?)_|\+\+([^+]+?)\+\+|`([^`]+?)`|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
   let last=0,match;
   while((match=pattern.exec(text))){
@@ -112,9 +197,10 @@ function mountGolli(){
    if(match[1]||match[2]){node=document.createElement("strong");node.textContent=match[1]||match[2];}
    else if(match[3]){node=document.createElement("del");node.textContent=match[3];}
    else if(match[4]||match[5]){node=document.createElement("em");node.textContent=match[4]||match[5];}
-   else if(match[6]){node=document.createElement("u");node.textContent=match[6];}
-   else if(match[7]){node=document.createElement("code");node.textContent=match[7];}
-   else {node=document.createElement("a");node.textContent=match[8];node.href=match[9];node.target="_blank";node.rel="noopener noreferrer";}
+   else if(match[6]||match[8]){node=document.createElement("u");node.textContent=match[6]||match[8];}
+   else if(match[7]){node=document.createElement("span");node.className="gd24-golli-highlight";node.textContent=match[7];}
+   else if(match[9]){node=document.createElement("code");node.textContent=match[9];}
+   else {node=document.createElement("a");node.textContent=match[10];node.href=match[11];node.target="_blank";node.rel="noopener noreferrer";}
    parent.appendChild(node);last=pattern.lastIndex;
   }
   if(last<text.length)parent.append(document.createTextNode(text.slice(last)));
@@ -137,7 +223,7 @@ function mountGolli(){
   }
   flushParagraph();flushList();
  }
- function addMessage(role,content,sources=[],searchQueries=[]){
+ function addMessage(role,content,sources=[],searchQueries=[],targetChat=chat){
   const row=document.createElement("article");
   row.className="gd24-golli-message "+(role==="user"?"is-user":"is-assistant");
   const label=document.createElement("small");
@@ -174,8 +260,8 @@ function mountGolli(){
    }
    row.appendChild(sourceBox);
   }
-  chat.appendChild(row);
-  chat.scrollTop=chat.scrollHeight;
+  targetChat.appendChild(row);
+  targetChat.scrollTop=targetChat.scrollHeight;
  }
  function addWelcome(){
   if(chat.childElementCount)return;
@@ -232,6 +318,13 @@ function mountGolli(){
  }
  launcher.addEventListener("click",()=>panel.hidden?open():close());
  $("golliClose").addEventListener("click",close);
+ $("golliSaveFast").addEventListener("click",saveFastChat);
+ if(fullForm){fullForm.addEventListener("submit",event=>{event.preventDefault();sendFullMessage(fullInput.value);});fullInput.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();fullForm.requestSubmit();}});}
+ $("golliNewChat")?.addEventListener("click",startFullChat);
+ $("golliFullFast")?.addEventListener("click",()=>{open();});
+ fullPage?.querySelectorAll("[data-full-prompt]").forEach(button=>button.addEventListener("click",()=>sendFullMessage(button.dataset.fullPrompt)));
+ if(fullPage){const observer=new MutationObserver(()=>{if(fullPage.classList.contains("active"))loadChatList();});observer.observe(fullPage,{attributes:true,attributeFilter:["class"]});}
+
  form.addEventListener("submit",event=>{event.preventDefault();sendMessage(input.value);});
  input.addEventListener("keydown",event=>{
   if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}
@@ -242,6 +335,8 @@ function mountGolli(){
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)close();});
  window.gdGolliOpen=open;
  window.gdGolliClose=close;
+ window.gdGolliSaveFast=saveFastChat;
+ window.gdGolliOpenFull=()=>window.go("golli-ai");
 }
 
 function boot(){
