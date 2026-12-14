@@ -82,3 +82,44 @@
 .gd24-golli-bubble a{color:#8ee6ff;text-decoration:underline;text-underline-offset:3px}
 .gd24-golli-bubble a:hover{color:#c5f5ff}
 .gd24-golli-sources{margin-top:3px}
+
+/* Golli AI full-screen workspace */
+.gd24-golli-save{border:1px solid rgba(125,233,216,.3);border-radius:9px;background:rgba(95,220,205,.12);color:#a9f7e9;padding:8px 10px;font-size:.72rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.gd24-golli-full-page{padding:0!important;min-height:calc(100vh - 76px);overflow:hidden}
+.gd24-golli-full-shell{display:grid;grid-template-columns:270px minmax(0,1fr);height:calc(100vh - 76px);min-height:560px;margin:-1px}
+.gd24-golli-history{display:flex;flex-direction:column;min-height:0;padding:18px 13px;background:linear-gradient(180deg,#111c2d,#101727);border-right:1px solid rgba(148,166,205,.16)}
+.gd24-golli-history-brand{display:flex;align-items:center;gap:10px;padding:5px 5px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+.gd24-golli-history-brand>span,.gd24-golli-full-orb{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#75eddb,#8c83ff);color:#101a2b;font-weight:1000;font-size:20px}
+.gd24-golli-history-brand strong,.gd24-golli-history-brand small{display:block}.gd24-golli-history-brand strong{font-size:14px}.gd24-golli-history-brand small{margin-top:3px;color:#8294b0;font-size:8px;letter-spacing:1.5px}
+.gd24-golli-new-chat{margin:16px 0 20px;padding:11px 12px;border:1px solid rgba(121,226,219,.28);border-radius:11px;background:linear-gradient(110deg,rgba(82,214,197,.16),rgba(132,117,255,.12));color:#dffffa;text-align:left;font-weight:800;cursor:pointer}
+.gd24-golli-history-label{padding:0 7px 9px;color:#71839f;font-size:9px;font-weight:900;letter-spacing:1.4px}
+.gd24-golli-chat-list{display:flex;flex:1;flex-direction:column;gap:5px;overflow:auto}
+.gd24-golli-history-row{display:flex;align-items:center;gap:4px}
+.gd24-golli-history-item{flex:1;min-width:0;overflow:hidden;padding:10px;border:0;border-radius:9px;background:transparent;color:#b9c7dc;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-size:12px}
+.gd24-golli-history-item:hover{background:rgba(255,255,255,.07);color:white}
+.gd24-golli-delete-chat{border:0;background:transparent;color:#73849d;cursor:pointer;font-size:18px}
+.gd24-golli-delete-chat:hover{color:#ff9caa}
+.gd24-golli-history-empty{padding:12px;color:#8391a8;font-size:12px;line-height:1.5}
+.gd24-golli-history-foot{padding:13px 5px 0;border-top:1px solid rgba(255,255,255,.08);color:#71839b;font-size:10px}
+.gd24-golli-full-main{display:flex;min-width:0;min-height:0;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,rgba(81,125,175,.14),transparent 42%),#0c1422}
+.gd24-golli-full-top{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid rgba(255,255,255,.08)}
+.gd24-golli-full-top>div{display:flex;align-items:center;gap:11px}.gd24-golli-full-top strong,.gd24-golli-full-top small{display:block}.gd24-golli-full-top strong{font-size:14px}.gd24-golli-full-top small{margin-top:3px;color:#8b9bb3;font-size:11px}
+.gd24-golli-fast-link{border:1px solid rgba(141,157,255,.25);border-radius:9px;background:rgba(125,122,255,.1);color:#c9d4ff;padding:8px 11px;font-size:11px;font-weight:750;cursor:pointer}
+.gd24-golli-full-messages{display:flex;flex:1;min-height:0;flex-direction:column;gap:14px;overflow:auto;padding:30px max(7%,calc((100% - 780px)/2))}
+.gd24-golli-full-messages .gd24-golli-message{width:min(100%,780px);max-width:100%;align-self:center}
+.gd24-golli-full-messages .gd24-golli-bubble{font-size:14px;line-height:1.75;padding:15px 18px;border-radius:17px}
+.gd24-golli-full-messages .gd24-golli-message.is-user{align-self:center}
+.gd24-golli-empty-state{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;text-align:center;margin:auto;max-width:580px;min-height:360px}
+.gd24-golli-empty-state>span{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:linear-gradient(135deg,rgba(99,238,215,.2),rgba(143,126,255,.25));color:#a7f3e4;font-size:27px}
+.gd24-golli-empty-state h2{margin:18px 0 8px;color:#f2f6ff;font-size:clamp(23px,3vw,34px)}
+.gd24-golli-empty-state p{margin:0;color:#a4b2c8;font-size:14px}
+.gd24-golli-starters{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:22px}
+.gd24-golli-starters button{padding:9px 12px;border:1px solid rgba(134,158,206,.24);border-radius:999px;background:rgba(112,138,181,.09);color:#cbd8eb;font-size:11px;cursor:pointer}
+.gd24-golli-full-composer{display:flex;align-items:flex-end;gap:10px;width:min(820px,calc(100% - 42px));margin:0 auto;padding:10px;border:1px solid rgba(140,165,205,.24);border-radius:18px;background:#141f31;box-shadow:0 15px 45px rgba(0,0,0,.25)}
+.gd24-golli-full-composer textarea{flex:1;max-height:160px;min-height:44px;resize:vertical;border:0;outline:0;background:transparent;color:white;font:inherit;padding:10px 8px}
+.gd24-golli-full-composer button{width:42px;height:42px;border:0;border-radius:13px;background:linear-gradient(135deg,#7fe9d8,#9b8bff);color:#102033;font-size:22px;font-weight:900;cursor:pointer}
+.gd24-golli-full-composer button:disabled{opacity:.5}
+.gd24-golli-full-disclaimer{padding:9px 12px 14px;color:#71819b;text-align:center;font-size:10px}
+.gd24-golli-highlight{color:#9ff4df;background:rgba(91,222,201,.12);border-radius:4px;padding:0 3px}
+@media(max-width:850px){.gd24-golli-full-shell{grid-template-columns:210px minmax(0,1fr)}}
+@media(max-width:650px){.gd24-golli-full-page{min-height:calc(100vh - 150px)}.gd24-golli-full-shell{grid-template-columns:1fr;height:auto;min-height:calc(100vh - 150px)}.gd24-golli-history{max-height:185px;padding:10px}.gd24-golli-history-brand{display:none}.gd24-golli-new-chat{margin:0 0 9px;padding:8px}.gd24-golli-chat-list{max-height:82px}.gd24-golli-history-foot{display:none}.gd24-golli-full-messages{min-height:300px;padding:18px 12px}.gd24-golli-full-top{padding:10px 12px}}
