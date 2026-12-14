@@ -126,10 +126,10 @@ Deno.serve(async (request: Request) => {
 
   const lastUserText = [...messages].reverse().find((message) => message.role === "user")?.parts[0]?.text || "";
   // Preguntas factuales simples sobre el demon #1: responder directamente desde Pointercrate.
-  const hardestDemonQuestion = /(?:extreme\\s*demon|demon)\\s+(?:mas|más)\\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\\s+es\\s+(?:el\\s+)?(?:extreme\\s+demon\\s+)?(?:mas|más)\\s+(?:dificil|difícil)|hardest\\s+(?:extreme\\s+)?demon|number\\s*1\\s+demon/i.test(lastUserText);
+  const hardestDemonQuestion = /(?:extreme\s*demon|demon)\s+(?:mas|más)\s+(?:dificil|difícil)|(?:cual|cu[aá]l)\s+es\s+(?:el\s+)?(?:extreme\s+demon\s+)?(?:mas|más)\s+(?:dificil|difícil)|hardest\s+(?:extreme\s+)?demon|number\s*1\s+demon/i.test(lastUserText);
   if (hardestDemonQuestion) {
     try {
-      const fastestList = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=1", {
+      const fastestList = await fetch("https://pointercrate.com/api/v2/demons/listed/?limit=10", {
         headers: { Accept: "application/json" }, signal: AbortSignal.timeout(4500),
       });
       if (fastestList.ok) {
