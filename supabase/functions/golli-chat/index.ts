@@ -138,22 +138,41 @@ Deno.serve(async (request: Request) => {
     try {
       // AREDL clasifica todos los Extreme Demons; Pointercrate solo cubre su Demonlist principal/extendida.
       // GET /levels devuelve la lista completa; limit/offset no se aplican en este endpoint.
-      const aredlResponse = await fetch("https://api.aredl.net/v2/levels?exclude_legacy=true&exclude_pending=true&exclude_removed=true", {
+      let aredlResponse = await fetch("https://api.aredl.net/v2/levels?exclude_legacy=true&exclude_pending=true&exclude_removed=true", {
         headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000),
       });
+      if (aredlResponse.status === 429 || aredlResponse.status >= 500) {
+        await new Promise((resolve) => setTimeout(resolve, 900));
+        aredlResponse = await fetch("https://api.aredl.net/v2/levels?exclude_legacy=true&exclude_pending=true&exclude_removed=true", {
+          headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000),
+        });
+      }
       if (aredlResponse.ok) {
         const payload = await aredlResponse.json();
-        const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
-        const ranked = rows.filter((level: Record<string, unknown>) =>
-          Number.isInteger(level.position) && typeof level.name === "string" &&
-          Number(level.position) > 0 && level.is_platformer !== true);
-        ranked.sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
-          Number(a.position) - Number(b.position));
-        const selected = ranked[ranked.length - 1];
-        if (selected) {
+        const rows = Array.isArray(payload) ? payload
+          : Array.isArray(payload?.data) ? payload.data
+          : Array.isArray(payload?.levels) ? payload.levels : [];
+        const ranked = rows.map((level: Record<string, unknown>) => ({
+          level,
+          position: Number(level.position ?? level.rank ?? level.placement),
+          name: typeof level.name === "string" ? level.name
+            : typeof level.level_name === "string" ? level.level_name : "",
+        })).filter((entry) =>
+          Number.isFinite(entry.position) && entry.position > 0 && entry.name.length > 0 &&
+          entry.level.is_platformer !== true && entry.level.is_platformer !== "true");
+        ranked.sort((a, b) => a.position - b.position);
+        console.info("AREDL easiest lookup", {
+          httpStatus: aredlResponse.status,
+          receivedRows: rows.length,
+          rankedRows: ranked.length,
+          lastPosition: ranked.length ? ranked[ranked.length - 1].position : null,
+        });
+        const selectedEntry = ranked[ranked.length - 1];
+        const selected = selectedEntry?.level;
+        if (selected && selectedEntry) {
           return json(200, {
             reply: "**Según la lista AREDL, el Extreme Demon clásico más fácil actualmente es " +
-              String(selected.name) + "** (puesto #" + Number(selected.position) + ")." +
+              selectedEntry.name + "** (puesto #" + selectedEntry.position + ")." +
               "\\n\\nAREDL ordena los Extreme Demons de mayor a menor dificultad y abarca muchos más niveles que la Demonlist de Pointercrate. La posición puede cambiar con nuevas actualizaciones.",
             sources: [{ title: "AREDL — All Rated Extreme Demons List", url: "https://aredl.net/" }],
             searchQueries: ["AREDL easiest Extreme Demon"],
@@ -165,7 +184,7 @@ Deno.serve(async (request: Request) => {
       console.error("AREDL easiest demon lookup failed", String(error));
     }
     return json(503, {
-      error: "No pude verificar la lista AREDL en este momento. No voy a adivinar el nivel; inténtalo más tarde.",
+      error: "La lista de Geometry Dash no respondió correctamente. Golli no inventará el resultado; inténtalo otra vez en un momento.",
     });
   }
 
