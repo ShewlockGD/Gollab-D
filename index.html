@@ -448,13 +448,15 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
 </style>
+
+<link rel="stylesheet" href="./gollabd-redesign.css?v=20261226">
 </head>
 <body>
 
 <header class="topbar">
   <button class="logo logo-home" type="button" data-page="home" onclick="go(this.dataset.page)" aria-label="Ir al inicio">GOLLAB<span>-D</span></button>
   <input class="search" id="search" type="search" aria-label="Buscar creadores y proyectos" placeholder="Buscar creadores y proyectos..." autocomplete="off">
-  <div class="gd23-header-actions"><button class="btn secondary" id="gd23TutorialButton" type="button">▣ Tutorial</button><button class="btn secondary" id="accountBtn" onclick="showAuth()">Iniciar sesión</button></div>
+  <div class="gd23-header-actions"><button class="btn secondary" id="gdTopNotifications" type="button" onclick="go('messages')" aria-label="Notificaciones">♧ <span id="gdNotifCount">3</span></button><button class="btn secondary" id="gd23TutorialButton" type="button">▷ Tutoriales</button><button class="btn" id="gdTopCreateProject" type="button" onclick="newProject()">Crear proyecto ＋</button><button class="btn secondary" id="accountBtn" onclick="showAuth()">Golli+ · Iniciar sesión</button></div>
 </header>
 
 <div class="layout">
@@ -480,34 +482,34 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
 
 <section class="page active" id="home">
   <div class="hero">
-    <div class="hero-orbit hero-orbit-one"></div><div class="hero-orbit hero-orbit-two"></div>
     <div class="hero-content">
-      <span class="gd-hero-eyebrow"><span class="gd-online-dot"></span> EL PUNTO DE ENCUENTRO DE CREADORES</span>
-      <h1>Las ideas se<br><em>convierten en niveles.</em></h1>
-      <p>Encuentra equipo, comparte tu trabajo y construye algo increíble en Geometry Dash.</p>
+      <span class="gd-hero-eyebrow"><span class="gd-online-dot"></span> ✦ PLATAFORMA PARA CREADORES DE GEOMETRY DASH</span>
+      <h1>Crea algo que <em>nadie pueda hacer solo.</em></h1>
+      <p>Encuentra colaboradores, une talentos en música, decoración y gameplay, y lleva tus proyectos mucho más lejos.</p>
       <div class="actions">
-        <button class="btn" onclick="go('projects')">Explorar proyectos <span>↗</span></button>
-        <button class="btn secondary" onclick="go('creators')">Descubrir creadores</button>
+        <button class="btn" onclick="go('projects')">Explorar proyectos 🚀<br><small>Descubre colaboraciones</small></button>
+        <button class="btn secondary" onclick="go('creators')">Descubrir creadores ♧<br><small>Encuentra a tu equipo</small></button>
       </div>
+      <div class="gd-home-tags"><span>#Decoradores</span><span>#Layouts</span><span>#Música</span><span>#Verificadores</span><span>#Collabs</span></div>
     </div>
-    <div class="gd-hero-art" aria-hidden="true"><div class="gd-art-frame"><div class="gd-art-diamond"></div><div class="gd-art-cube"></div><span>CREATE<br>TOGETHER</span></div></div>
+    <div class="gd-hero-art" aria-label="Vista previa de una colaboración de Geometry Dash">
+      <div class="gd-art-frame"><div class="gd-art-diamond"></div><div class="gd-art-cube"></div><span>BUILD<br>TOGETHER</span><div class="gd-art-caption"><strong>PROYECTO DESTACADO</strong><small>Tu próxima colaboración empieza aquí</small><button type="button" onclick="go('projects')">Ver proyectos ↗</button></div></div>
+    </div>
   </div>
-
-  <div class="sectionhead gd-home-sectionhead"><div><span class="gd-kicker">TU CENTRO DE CREACIÓN</span><h2>¿Qué quieres hacer hoy?</h2></div><span class="tag">GOLLAB-D</span></div>
-  <div class="grid">
-    <div class="card tile" onclick="go('projects')"><div class="symbol">▣</div><h3>Proyectos</h3><p>Encuentra niveles y participa en colaboraciones.</p></div>
-    <div class="card tile" onclick="go('creators')"><div class="symbol">♟</div><h3>Creadores</h3><p>Conecta con decoradores, layouters y verificadores.</p></div>
-    <div class="card tile" onclick="go('collection')"><div class="symbol">✧</div><h3>Colección</h3><p>Descubre los objetos y personalizaciones que podrás desbloquear.</p></div>
+  <div class="sectionhead gd-home-sectionhead"><div><span class="gd-kicker">LA COMUNIDAD ESTÁ EN MOVIMIENTO</span><h2>Explora lo que puedes hacer</h2></div><span class="tag">GOLLAB-D</span></div>
+  <div class="grid gd-home-quick">
+    <div class="card tile" onclick="go('projects')"><div class="symbol">🔥</div><h3>Ver proyectos destacados</h3><p>Encuentra niveles que buscan colaboradores.</p></div>
+    <div class="card tile" onclick="go('creators')"><div class="symbol">♧</div><h3>Descubrir creadores</h3><p>Conecta con talento de toda la comunidad.</p></div>
+    <div class="card tile" onclick="go('groups')"><div class="symbol">⚡</div><h3>Unirse a un grupo</h3><p>Organiza ideas y trabaja en equipo.</p></div>
   </div>
-
   <div class="feed">
     <div>
-      <div class="sectionhead"><h2>Actividad de la comunidad</h2><button class="btn secondary" onclick="openPostModal()">Publicar</button></div>
+      <div class="sectionhead"><div><span class="gd-kicker">LO QUE SUCEDE AHORA</span><h2>Muro de actividad</h2></div><button class="btn secondary" onclick="openPostModal()">＋ Publicar</button></div>
       <div id="feedList"><div class="empty">Cargando publicaciones...</div></div>
     </div>
-    <div>
-      <div class="wallet"><span class="muted">Tu cartera</span><br><strong>0 GD Orbs</strong><p class="muted">Las recompensas llegarán con el sistema de progresión.</p></div>
-      <div class="card" style="margin-top:13px"><h3>Proyectos recientes</h3><div id="sideProjects" class="muted">Cargando...</div></div>
+    <div class="gd-home-aside">
+      <div class="wallet"><span class="muted">Tu cartera</span><br><strong>0 GD Orbs</strong><p class="muted">Consigue recompensas participando en la comunidad.</p></div>
+      <div class="card" style="margin-top:13px"><h3>Proyectos recientes</h3><div id="sideProjects" class="muted">Cargando...</div><button class="btn secondary" style="width:100%;margin-top:8px" onclick="go('projects')">Ver todos ↗</button></div>
     </div>
   </div>
 </section>
