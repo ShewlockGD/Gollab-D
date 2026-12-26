@@ -450,6 +450,92 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
 </style>
 
 <link rel="stylesheet" href="./gollabd-redesign.css?v=20261226">
+<style id="gollabd-reference-redesign">
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+:root{--ref-bg:#090f1d;--ref-panel:#111d30;--ref-line:rgba(148,169,205,.16);--ref-text:#f5f7ff;--ref-muted:#a6b2c7;--ref-cyan:#25e1d0;--ref-purple:#9878ff}
+html,body{background:#090f1d!important;color:var(--ref-text)!important;font-family:Inter,system-ui,sans-serif!important}
+body{background-image:radial-gradient(ellipse at 84% 27%,rgba(0,194,180,.13),transparent 34%),radial-gradient(ellipse at 34% 25%,rgba(119,74,210,.15),transparent 37%),linear-gradient(135deg,#090f1d,#0b1425 58%,#081722)!important}
+.topbar{height:78px!important;position:fixed!important;inset:0 0 auto 0!important;z-index:1000!important;padding:0 28px 0 244px!important;display:flex!important;gap:20px!important;background:rgba(8,15,29,.96)!important;border-bottom:1px solid var(--ref-line)!important;backdrop-filter:blur(18px)}
+.logo-home{position:fixed!important;left:25px!important;top:20px!important;z-index:1002!important;font-size:23px!important;letter-spacing:-1.3px!important}
+.logo-home:before{content:"◈";display:inline-grid;place-items:center;width:31px;height:31px;margin-right:9px;border-radius:9px;background:linear-gradient(135deg,#25e1d0,#8d75ff);color:#081526;font-size:20px;vertical-align:middle}
+.logo-home span{color:#26e4d0!important}
+.topbar .search{width:min(390px,38vw)!important;height:42px!important;background:#111e32!important;border:1px solid var(--ref-line)!important;border-radius:11px!important;color:white!important;font-size:13px!important}
+.gd23-header-actions{display:flex!important;align-items:center!important;gap:10px!important}
+.gd23-header-actions .btn{height:40px!important;padding:0 15px!important;border-radius:11px!important;font-size:12px!important;white-space:nowrap}
+#gdTopNotifications,#gd23TutorialButton{background:#17243a!important;border:1px solid var(--ref-line)!important;color:#eef4ff!important}
+#gdTopCreateProject{background:linear-gradient(110deg,#1bd9d0,#2be4a9)!important;color:#06202a!important}
+#accountBtn{background:#17243a!important;border:1px solid var(--ref-line)!important;color:#eff5ff!important}
+.layout{display:block!important;min-height:100vh!important;padding-top:78px!important}
+.sidebar{position:fixed!important;left:0!important;top:78px!important;bottom:0!important;width:218px!important;overflow-y:auto!important;padding:18px 13px 20px!important;background:rgba(10,19,34,.98)!important;border-right:1px solid var(--ref-line)!important;z-index:900!important}
+.gd-nav-brand{height:58px!important;display:flex!important;align-items:center!important;gap:11px!important;padding:0 8px 15px!important;margin-bottom:14px!important;border-bottom:1px solid var(--ref-line)!important}
+.gd-nav-mark{width:37px!important;height:37px!important;display:grid!important;place-items:center!important;border-radius:11px!important;background:linear-gradient(135deg,#25e1d0,#4b9fff)!important;color:#071827!important;font-size:19px!important;font-weight:900!important;box-shadow:0 0 24px #28e3d044}
+.gd-nav-brand strong{display:block!important;font-size:13px!important;letter-spacing:.7px}.gd-nav-brand small{display:block!important;margin-top:2px!important;color:#8798b3!important;font-size:9px!important;letter-spacing:1.1px}
+.navtitle{margin:20px 9px 8px!important;color:#8291aa!important;font-size:9px!important;letter-spacing:1.4px!important;font-weight:800!important}
+.navbtn{height:41px!important;margin:2px 0!important;padding:0 12px!important;border-radius:9px!important;color:#bac6d8!important;font-size:12px!important;font-weight:550!important;display:flex!important;align-items:center!important;gap:11px!important}
+.navbtn span:first-child{width:17px;text-align:center;color:#91a2bb;font-size:16px}
+.navbtn:hover{background:#15273c!important;color:#fff!important}
+.navbtn.active{background:linear-gradient(90deg,rgba(33,218,201,.16),rgba(33,218,201,.045))!important;color:#5df0df!important;box-shadow:inset 3px 0 #27e3d1!important}
+.navbtn.active span:first-child{color:#55eddf}
+.gd23-sidebar-tutorial{width:100%!important;margin-top:16px!important;padding:10px!important;border:1px solid var(--ref-line)!important;border-radius:9px!important;background:#121f33!important;color:#aebbd0!important;font-size:11px!important}
+.main{width:auto!important;max-width:none!important;margin:0 0 0 218px!important;padding:32px clamp(22px,3.4vw,52px) 42px!important;min-width:0!important}
+#home{min-height:calc(100vh - 78px)}
+#home .gd-reference-hero{display:grid!important;grid-template-columns:minmax(0,1.02fr) minmax(390px,.98fr)!important;align-items:center!important;gap:30px!important;min-height:445px!important;padding:36px!important;border:1px solid rgba(137,159,204,.18)!important;border-radius:22px!important;overflow:hidden!important;background:radial-gradient(circle at 8% 0%,rgba(130,83,208,.22),transparent 37%),radial-gradient(circle at 92% 25%,rgba(0,206,190,.2),transparent 38%),linear-gradient(120deg,#10162a,#0d1a2b 62%,#0b2832)!important;box-shadow:0 24px 65px #0004!important;position:relative}
+#home .gd-reference-hero:before{inset:0!important;height:auto!important;opacity:.34!important;background-image:linear-gradient(rgba(151,174,211,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(151,174,211,.1) 1px,transparent 1px)!important;background-size:38px 38px!important}
+#home .hero-content{max-width:620px!important;color:#f6f8ff!important;z-index:2}
+#home .gd-hero-eyebrow{display:inline-flex!important;align-items:center!important;padding:7px 13px!important;border:1px solid #37dcca!important;border-radius:99px!important;background:rgba(30,207,193,.1)!important;color:#e8fffc!important;font-size:10px!important;letter-spacing:.65px!important;font-weight:800!important}
+#home .hero h1{margin:23px 0 17px!important;font-size:clamp(39px,4.2vw,64px)!important;line-height:1.08!important;letter-spacing:-2.8px!important;font-weight:900!important;color:#f8f9ff!important;text-shadow:none!important}
+#home .hero h1 em{font-style:normal!important;background:linear-gradient(95deg,#28e2d2 5%,#4aaeff 50%,#a17bff 94%)!important;background-clip:text!important;-webkit-background-clip:text!important;color:transparent!important}
+#home .hero-content>p{max-width:540px!important;margin:0!important;color:#aebbd0!important;font-size:15px!important;font-weight:450!important;line-height:1.7!important;letter-spacing:0!important}
+#home .hero .actions{margin-top:25px!important;gap:12px!important}
+#home .hero .actions .btn{min-width:190px!important;min-height:62px!important;font-size:14px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important}
+#home .hero .actions .btn small{display:block!important;margin-top:3px!important;font-size:11px!important;font-weight:500!important;opacity:.8}
+#home .hero .actions .btn:not(.secondary){background:linear-gradient(110deg,#19d9d0,#28e5a9)!important;color:#06202a!important;box-shadow:0 8px 25px #14d7c333!important}
+#home .hero .actions .btn.secondary{background:#18263b!important;color:#edf4ff!important;border:1px solid rgba(148,171,211,.28)!important}
+#home .gd-home-tags{display:flex!important;gap:7px!important;flex-wrap:wrap!important;margin-top:19px!important}
+#home .gd-home-tags span{padding:6px 10px!important;border:1px solid rgba(143,163,202,.18)!important;border-radius:99px!important;background:rgba(116,138,179,.1)!important;color:#aebbd0!important;font-size:10px!important}
+.gd-featured-panel{position:relative!important;z-index:2!important;padding:17px!important;border:1px solid rgba(148,172,208,.24)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(21,34,55,.96),rgba(14,26,43,.96))!important;box-shadow:0 18px 48px #0005!important}
+.gd-featured-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 0 15px!important;font-size:13px!important}
+.gd-featured-heading span{font-size:10px!important;color:#48e0aa!important;white-space:nowrap}
+.gd-featured-project{display:grid!important;grid-template-columns:138px minmax(0,1fr)!important;gap:12px!important;padding:13px!important;border:2px solid transparent!important;border-radius:14px!important;background:linear-gradient(135deg,#172d4a,#29234b) padding-box,linear-gradient(110deg,#26e2d0,#9c7cff) border-box!important;box-shadow:0 0 22px #568aff22!important}
+.gd-featured-thumb{height:84px!important;position:relative!important;display:grid!important;place-items:center!important;overflow:hidden!important;border:1px solid #6b8cff!important;border-radius:9px!important;background:linear-gradient(135deg,#101c43,#153d58 48%,#40265d)!important;color:#6ff9e8!important;font-size:27px!important;font-weight:900!important}
+.gd-featured-thumb:before{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 45%,#34e8d433 46% 48%,transparent 49%),linear-gradient(-45deg,transparent 45%,#9d82ff55 46% 48%,transparent 49%);background-size:30px 30px}
+.gd-featured-thumb i{position:absolute;right:12px;top:7px;font-style:normal;color:#b49aff}.gd-featured-thumb b{position:absolute;bottom:7px;left:8px;font-size:8px;letter-spacing:1px;color:#e8f8ff}
+.gd-featured-info{min-width:0;display:flex!important;flex-direction:column!important;gap:4px!important}
+.gd-featured-info h3{margin:2px 0 0!important;font-size:14px!important;letter-spacing:.1px!important;color:#f6f8ff!important}
+.gd-featured-info small{font-size:10px!important;color:#a6b5cb!important}
+.gd-featured-info>strong{margin-top:7px!important;font-size:11px!important;color:#edf6ff!important}
+.gd-progress{height:7px!important;border-radius:99px!important;background:#33415b!important;overflow:hidden!important;margin-top:2px!important}
+.gd-progress span{display:block!important;width:78%!important;height:100%!important;border-radius:99px!important;background:linear-gradient(90deg,#27d9d1,#2be6ae)!important}
+.gd-featured-needs{grid-column:1/-1!important;display:flex!important;align-items:center!important;gap:7px!important;margin-top:2px!important;color:#9eacc1!important;font-size:10px!important}
+.gd-featured-needs b{padding:5px 9px!important;border:1px solid #ffffff19!important;border-radius:99px!important;background:#ffffff0c!important;color:#d9e4f4!important;font-weight:600!important}
+.gd-featured-bottom{grid-column:1/-1!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+.gd-mini-avatars{display:flex!important;padding-left:3px!important}.gd-mini-avatars i{display:grid!important;place-items:center!important;width:27px!important;height:27px!important;margin-left:-3px!important;border:2px solid #172640!important;border-radius:50%!important;background:linear-gradient(135deg,#31d9d0,#9b7cff)!important;color:#091728!important;font-size:10px!important;font-style:normal!important;font-weight:900!important}
+.gd-featured-bottom .btn{padding:9px 14px!important;font-size:11px!important;background:linear-gradient(110deg,#20d9d0,#30e5a8)!important;color:#06202a!important}
+.gd-featured-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;margin-top:13px!important}
+.gd-featured-stats>div{min-width:0!important;padding:11px!important;border:1px solid var(--ref-line)!important;border-radius:10px!important;background:#ffffff08!important}
+.gd-featured-stats small{display:block!important;color:#aab7cb!important;font-size:9px!important;line-height:1.3!important}
+.gd-featured-stats strong{display:block!important;margin-top:5px!important;color:#f5f8ff!important;font-size:14px!important}
+#home .gd-home-sectionhead{margin:32px 0 12px!important}
+#home .gd-home-sectionhead h2{display:none!important}
+#home .gd-home-sectionhead .gd-kicker{font-size:10px!important;letter-spacing:1.3px!important;color:#9baac0!important}
+#home .gd-reference-quick{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:13px!important}
+#home .gd-reference-quick .tile{min-height:118px!important;display:flex!important;align-items:center!important;gap:12px!important;padding:15px!important;border-radius:14px!important;cursor:pointer!important}
+#home .gd-reference-quick .tile .symbol{flex:0 0 42px!important;width:42px!important;height:42px!important;display:grid!important;place-items:center!important;border-radius:11px!important;background:#ffffff22!important;color:white!important;font-size:21px!important}
+#home .gd-reference-quick .tile h3{margin:0 0 5px!important;font-size:13px!important;line-height:1.25!important;color:#f8faff!important}
+#home .gd-reference-quick .tile p{margin:0!important;color:#e1e8f6!important;font-size:10px!important;line-height:1.35!important}
+#home .gd-reference-quick .tile:nth-child(1){background:linear-gradient(120deg,#0d9eaa,#1d6c9d)!important;border:1px solid #35e7dc!important;box-shadow:0 0 20px #21ded522!important}
+#home .gd-reference-quick .gd-tile-purple{background:linear-gradient(120deg,#7345c6,#43318c)!important;border:1px solid #9d7bff!important}
+#home .gd-reference-quick .gd-tile-green{background:linear-gradient(120deg,#079e7d,#087d66)!important;border:1px solid #24e4ae!important}
+#home .gd-reference-quick .gd-tile-gold{background:linear-gradient(120deg,#b57b0d,#80520b)!important;border:1px solid #ffc64b!important}
+#home .feed{margin-top:34px!important;grid-template-columns:minmax(0,1fr) 285px!important;gap:16px!important}
+#home .card:not(.tile),#home .wallet{background:linear-gradient(145deg,#16253a,#101c2e)!important;border:1px solid var(--ref-line)!important;border-radius:15px!important}
+.page:not(#home) .card{background:linear-gradient(145deg,#16253a,#101c2e)!important;border-color:var(--ref-line)!important}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #28e1d1!important;outline-offset:3px}
+@media(max-width:1100px){#home .gd-reference-hero{grid-template-columns:minmax(0,1fr) minmax(330px,.9fr)!important;gap:18px!important;padding:27px!important}#home .hero h1{font-size:clamp(35px,4.5vw,52px)!important}#home .gd-reference-quick{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:850px){.topbar{padding:0 14px 0 205px!important}.layout{padding-top:72px!important}.sidebar{position:fixed!important;top:72px!important;bottom:auto!important;left:12px!important;width:min(300px,85vw)!important;max-height:calc(100dvh - 90px)!important;border:1px solid var(--ref-line)!important;border-radius:15px!important;box-shadow:0 20px 50px #0008!important;transform:translateX(-120%)!important;transition:transform .2s!important}.body-menu-open .sidebar{transform:translateX(0)!important}.main{margin:0!important;padding:24px 16px!important}.topbar .search{width:min(300px,34vw)!important}}
+@media(max-width:700px){#home .gd-reference-hero{grid-template-columns:1fr!important;min-height:0!important;padding:23px!important}.gd-featured-panel{margin-top:8px!important}.gd-featured-project{grid-template-columns:110px minmax(0,1fr)!important}.gd-featured-thumb{height:78px!important}.gd-featured-stats{gap:6px!important}.gd-featured-stats>div{padding:8px!important}.gd-featured-stats strong{font-size:11px!important}.gd-featured-stats small{font-size:8px!important}#home .hero h1{font-size:40px!important;letter-spacing:-2px!important}#home .hero-content>p{font-size:13px!important}#home .hero .actions .btn{min-width:0!important;flex:1!important;padding:10px!important;font-size:11px!important}#home .gd-reference-quick{grid-template-columns:1fr!important}#home .gd-reference-quick .tile{min-height:90px!important}.gd23-header-actions{gap:5px!important}.gd23-header-actions .btn{padding:0 8px!important;font-size:10px!important}}
+@media(max-width:480px){.topbar{height:66px!important;padding:0 9px!important;gap:7px!important}.logo-home{position:static!important;font-size:0!important;padding:0!important}.logo-home:before{margin:0!important}.topbar .search{width:min(45vw,220px)!important}.layout{padding-top:66px!important}.sidebar{top:73px!important}.gd23-header-actions #gd23TutorialButton{display:none!important}.gd23-header-actions .btn{height:36px!important}.main{padding:15px 11px!important}.gd-featured-heading{font-size:11px!important}.gd-featured-bottom .btn{font-size:10px!important;padding:8px 10px!important}}
+</style>
 </head>
 <body>
 
@@ -481,26 +567,34 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gd-cyan)
 <main class="main">
 
 <section class="page active" id="home">
-  <div class="hero">
+  <div class="hero gd-reference-hero">
     <div class="hero-content">
-      <span class="gd-hero-eyebrow"><span class="gd-online-dot"></span> ✦ PLATAFORMA PARA CREADORES DE GEOMETRY DASH</span>
+      <span class="gd-hero-eyebrow">✨ PLATAFORMA #1 PARA CREADORES DE GEOMETRY DASH</span>
       <h1>Crea algo que <em>nadie pueda hacer solo.</em></h1>
-      <p>Encuentra colaboradores, une talentos en música, decoración y gameplay, y lleva tus proyectos mucho más lejos.</p>
+      <p>Encuentra colaboradores, une talentos en música, decoración y gameplay, y lleva tus proyectos más lejos.</p>
       <div class="actions">
-        <button class="btn" onclick="go('projects')">Explorar proyectos 🚀<br><small>Descubre colaboraciones</small></button>
-        <button class="btn secondary" onclick="go('creators')">Descubrir creadores ♧<br><small>Encuentra a tu equipo</small></button>
+        <button class="btn gd-hero-primary" onclick="go('projects')">Explorar Proyectos 🚀<small>Descubre colaboraciones</small></button>
+        <button class="btn secondary gd-hero-secondary" onclick="go('creators')">Descubrir Creadores ♧<small>Encuentra a tu equipo</small></button>
       </div>
       <div class="gd-home-tags"><span>#Decoradores</span><span>#Layouts</span><span>#Música</span><span>#Verificadores</span><span>#Collabs</span></div>
     </div>
-    <div class="gd-hero-art" aria-label="Vista previa de una colaboración de Geometry Dash">
-      <div class="gd-art-frame"><div class="gd-art-diamond"></div><div class="gd-art-cube"></div><span>BUILD<br>TOGETHER</span><div class="gd-art-caption"><strong>PROYECTO DESTACADO</strong><small>Tu próxima colaboración empieza aquí</small><button type="button" onclick="go('projects')">Ver proyectos ↗</button></div></div>
-    </div>
+    <aside class="gd-featured-panel">
+      <div class="gd-featured-heading"><strong>🔥 Proyectos Destacados en Colaboración</strong><span>● Online</span></div>
+      <article class="gd-featured-project">
+        <div class="gd-featured-thumb"><span>GD</span><i>✦</i><b>CYBERPUNK</b></div>
+        <div class="gd-featured-info"><h3>CYBERPUNK DASH</h3><small>NEON HARMONY</small><strong>78% Completado</strong><div class="gd-progress"><span></span></div></div>
+        <div class="gd-featured-needs"><span>Buscando:</span><b>Decorador</b><b>Músico</b></div>
+        <div class="gd-featured-bottom"><div class="gd-mini-avatars"><i>G</i><i>A</i><i>S</i><i>M</i></div><button type="button" class="btn" onclick="go('projects')">Unirse al equipo</button></div>
+      </article>
+      <div class="gd-featured-stats"><div><small>Proyectos Activos</small><strong>Explora</strong></div><div><small>Creadores Buscando</small><strong>Colabora</strong></div><div><small>Nivel del Mes</small><strong>✦ GOLLAB</strong></div></div>
+    </aside>
   </div>
-  <div class="sectionhead gd-home-sectionhead"><div><span class="gd-kicker">LA COMUNIDAD ESTÁ EN MOVIMIENTO</span><h2>Explora lo que puedes hacer</h2></div><span class="tag">GOLLAB-D</span></div>
-  <div class="grid gd-home-quick">
-    <div class="card tile" onclick="go('projects')"><div class="symbol">🔥</div><h3>Ver proyectos destacados</h3><p>Encuentra niveles que buscan colaboradores.</p></div>
-    <div class="card tile" onclick="go('creators')"><div class="symbol">♧</div><h3>Descubrir creadores</h3><p>Conecta con talento de toda la comunidad.</p></div>
-    <div class="card tile" onclick="go('groups')"><div class="symbol">⚡</div><h3>Unirse a un grupo</h3><p>Organiza ideas y trabaja en equipo.</p></div>
+  <div class="sectionhead gd-home-sectionhead"><div><span class="gd-kicker">LA COMUNIDAD ESTÁ EN MOVIMIENTO</span></div></div>
+  <div class="grid gd-home-quick gd-reference-quick">
+    <div class="card tile" onclick="go('projects')"><div class="symbol">🔥</div><div><h3>Ver Proyectos Destacados</h3><p>Encuentra tu próxima colaboración.</p></div></div>
+    <div class="card tile gd-tile-purple" onclick="go('groups')"><div class="symbol">♜</div><div><h3>Torneos y Collabs</h3><p>Participa y crea en comunidad.</p></div></div>
+    <div class="card tile gd-tile-green" onclick="go('groups')"><div class="symbol">⚡</div><div><h3>Unirse a un Grupo</h3><p>Organiza ideas y trabaja en equipo.</p></div></div>
+    <div class="card tile gd-tile-gold" onclick="go('explore')"><div class="symbol">◉</div><div><h3>Muro de Actividad</h3><p>Mira lo que está pasando.</p></div></div>
   </div>
   <div class="feed">
     <div>
